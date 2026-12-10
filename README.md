@@ -1,4 +1,4 @@
-# FC Star 27
+# Étoile de foot
 
 Jeu de football 3D qui tourne directement dans le navigateur (HTML + JavaScript + [Three.js](https://threejs.org/) r128). Tout le jeu tient dans un seul fichier, `index.html`.
 
@@ -24,7 +24,14 @@ Puis ouvrir http://localhost:8080 dans le navigateur. Une connexion Internet est
 
 ## Modes de jeu
 
-Match rapide, Carrière (manager), Ligue des champions, Ligue 1, Liga, Serie A, Coupe des nations et 2 joueurs sur le même clavier. Les paramètres (durée, difficulté de l'IA, assistance, météo, moment de la journée, caméra, son, voix) sont dans la page Paramètres. Les noms des joueurs se modifient dans le menu « Modifier les joueurs ».
+La page d'accueil regroupe les modes par rubrique :
+
+- **Jouer** : Match rapide et 2 joueurs sur le même clavier.
+- **Carrières** : carrière entraîneur (manager) et carrière joueur (crée ton joueur, joue tes matchs en ne contrôlant que lui, progresse, change de club, sois appelé en sélection).
+- **Championnats** : Ligue 1, Liga, Serie A.
+- **Coupes** : Ligue des champions, Coupe des nations.
+- **Trophées, équipes et joueurs** : palmarès, base de joueurs filtrable par équipe, pays et région, et création de ta propre équipe (nom, code, pays, couleurs, onze joueurs).
+ Les paramètres (durée, difficulté de l'IA, assistance, météo, moment de la journée, caméra, son, voix) sont dans la page Paramètres. Les noms des joueurs se modifient dans le menu « Modifier les joueurs ».
 
 ## Commandes
 
