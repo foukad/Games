@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>FC Star 27</title>
+<title>Étoile de foot</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -166,7 +166,7 @@ html.pad input:focus{outline:3px solid var(--acc)}
 </head>
 <body>
 <main id="home" class="scr">
-  <div class="hero"><div><h1>FC <span>Star</span> 27</h1><p class="sub">Choisis ton mode de jeu.</p></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
+  <div class="hero"><div><h1>Étoile <span>de foot</span></h1><p class="sub">Choisis ton mode de jeu.</p></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
   <h2 class="hh">Jouer</h2>
   <div class="tiles">
     <button class="tile big t1" data-h="quick"><i>Jouer</i><b>Match rapide</b><small>Choisis deux équipes, ou une équipe créée par toi, et lance le match</small></button>
@@ -5544,7 +5544,7 @@ function drawWorld(){
     else if(p.k==='flare'){const r=.5+rnd()*.35;const g=ctx.createRadialGradient(p.x,-p.h,0,p.x,-p.h,r*2.2);g.addColorStop(0,'#fff6d0');g.addColorStop(.3,p.c);g.addColorStop(1,'rgba(255,60,20,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,-p.h,r*2.2,0,7);ctx.fill()}
     else if(p.k==='flash'){ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(p.x,-p.h,.22,0,7);ctx.fill()}}
   ctx.fillStyle='#0b2236';ctx.fillRect(-12,-1.1,129,1.1);ctx.font='800 .8px "Saira Condensed",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-  for(let x=7;x<PW;x+=15){ctx.fillStyle=(x/15|0)%2?'#ffd23f':'#ffffff';ctx.fillText('FC STAR 27',x,-.55)}
+  for(let x=7;x<PW;x+=15){ctx.fillStyle=(x/15|0)%2?'#ffd23f':'#ffffff';ctx.fillText('ÉTOILE DE FOOT',x,-.55,13)}
   ctx.fillStyle='#00000099';ctx.fillRect(-30,-11.6,165,.8);
 }
 function goalNet(s,front){
@@ -5682,7 +5682,7 @@ function initR3(){
     const fl=new T.Mesh(new T.CylinderGeometry(.025,.025,1.5,6),lam('#dddddd'));fl.position.copy(W(x,y,.75));sc.add(fl);
     const fg=new T.Mesh(new T.PlaneGeometry(.45,.32),new T.MeshLambertMaterial({color:'#ffd23f',side:T.DoubleSide}));fg.position.copy(W(x,y,1.33));fg.position.x+=.23*sx;sc.add(fg)}
   // panneaux LED
-  const led=ctex(1024,64,(c,w,h)=>{c.fillStyle='#05070d';c.fillRect(0,0,w,h);c.font='800 44px "Saira Condensed",Impact,sans-serif';c.textBaseline='middle';for(let i=0;i<4;i++){c.fillStyle=i%2?'#ffd23f':'#ffffff';c.fillText('FC STAR 27',i*256+20,34)}},6,1);
+  const led=ctex(1024,64,(c,w,h)=>{c.fillStyle='#05070d';c.fillRect(0,0,w,h);c.font='800 44px "Saira Condensed",Impact,sans-serif';c.textBaseline='middle';for(let i=0;i<4;i++){c.fillStyle=i%2?'#ffd23f':'#ffffff';c.fillText('ÉTOILE DE FOOT',i*256+16,34,224)}},6,1);
   const ledM=new T.MeshBasicMaterial({map:led});
   const board=(x,y,len,rot)=>{const m=new T.Mesh(new T.BoxGeometry(len,.9,.12),ledM);m.position.copy(W(x,y,.45));m.rotation.y=rot;sc.add(m)};
   board(52.5,-4.5,104,0);board(52.5,PH+4.5,104,0);board(-4.5,34,44,Math.PI/2);board(PW+4.5,34,44,Math.PI/2);
