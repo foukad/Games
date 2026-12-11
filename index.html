@@ -5466,15 +5466,25 @@ function celStep(p,tm,dt){const cp=G.celP;if(!cp)return;const since=G.time-G.goa
     if(p===cp){const T=G.celTg,d=Math.hypot(T.x-p.x,T.y-p.y);if(G.celK==='genoux'&&d<7&&!p.cs){p.cs=1}if(p.cs){p.dvx=p.dvy=0;return}if(d>1.2)steer(p,T.x,T.y,d>6?1.3:.7);else p.cs=2;return}
     if(since<p.celD)return;const a=p.i*1.9,r=1.35+(p.i%3)*.45,tx=cp.x+Math.cos(a)*r,ty=cp.y+Math.sin(a)*r;if(Math.hypot(tx-p.x,ty-p.y)>.6)steer(p,tx,ty,Math.hypot(tx-p.x,ty-p.y)>8?1.25:.8)}
   else{if(since<.8||p.role==='GK')return;const hx=tm.dir>0?Math.min(p.x,48):Math.max(p.x,57);steer(p,hx,p.y,.32)}}
+/* relance du gardien : toujours vers un coéquipier (main courte ou dégagement au pied long) */
+function gkLongT(p){const tm=p.team,opp=other(tm);let best=null,bs=-1e9;
+  for(const m of tm.pl){if(m===p||m.off||m.stun>0)continue;const D=dist(p,m),prog=(m.x-p.x)*tm.dir;if(D<20||D>64||prog<12)continue;
+    const op=Math.min(...opp.pl.map(o=>Math.hypot(o.x-m.x,o.y-m.y)),30),sc=Math.min(op,9)*1.3+prog*.06-Math.abs(D-42)*.04+(m.role==='FW'?.8:m.role==='MF'?.5:0)+(Math.abs(m.y-34)>18?.6:0)+rnd()*1.2;
+    if(sc>bs){bs=sc;best=m}}return best}
+function gkRelease(p,hand){const tm=p.team,r=pickPass(p,tm.dir,0,false),opp=other(tm);
+  const shortOk=r&&dist(p,r.m)<(hand?34:28)&&r.m.role!=='FW'&&Math.min(...opp.pl.map(o=>dist(o,r.m)))>4;
+  const L=gkLongT(p),long=!shortOk||(rnd()<(hand?.3:.45)&&L);
+  if(long&&L){passTo(p,L,'lob');G.skTxt={p,txt:(hand?'Dégagement au pied vers ':'Long dégagement vers ')+(L.name||'un coéquipier'),t:G.time};return}
+  if(r){passTo(p,r.m,hand&&dist(p,r.m)>20?'lob':undefined);if(hand)G.skTxt={p,txt:'Relance à la main vers '+(r.m.name||'un coéquipier'),t:G.time};return}
+  const m=tm.pl.filter(q=>q!==p).sort((a,c)=>dist(p,a)-dist(p,c))[0];if(m)passTo(p,m,'lob')}
 function gkAI(p,dt){
   const tm=p.team,b=G.ball,gx=tm.dir>0?0:PW,S4=tm.T.s[4];p.faceB=0;
   if(b.owner===p){p.hold+=dt;const h=p.hold;
-    if(!p.hand){p.dvx=p.dvy=0;if(h>1.1+(p.i%3)*.2){const r=pickPass(p,tm.dir,0,false);if(r)passTo(p,r.m);else kick(p,tm.dir*20,0,6)}return}
+    if(!p.hand){p.dvx=p.dvy=0;if(h>1.1+(p.i%3)*.2)gkRelease(p,false);return}
     if(h<.15)p.gkRel=2.6+rnd()*1.4;const up=p.stun>0||h<.85;
     const fx=gx+tm.dir*(10.5+(p.i%3)),fy=clamp(34+(p.y-34)*.45,24,44),d=Math.hypot(fx-p.x,fy-p.y);
     if(up||d<.6){p.dvx*=.5;p.dvy*=.5;if(!up){p.fx+=(tm.dir-p.fx)*.1;p.fy*=.9}}else steer(p,fx,fy,d>3?.34:.22);
-    if(h>p.gkRel||(d<.6&&h>2.2)){const r=pickPass(p,tm.dir,0,false),mate=r&&dist(p,r.m)<32&&r.m.role!=='FW';
-      if(mate&&rnd()<.7)passTo(p,r.m);else{const ty=clamp(34+(rnd()-.5)*36,8,60),dx=(tm.dir>0?PW*.62:PW*.38)-p.x,dy=ty-p.y,m=Math.hypot(dx,dy)||1;kick(p,dx/m*23,dy/m*23,9+rnd()*2)}}
+    if(h>p.gkRel||(d<.6&&h>2.2))gkRelease(p,true);
     return}
   const bA=tm.dir>0?b.x:PW-b.x,spd=1+(S4-75)*.012;
   if(G.pen&&G.pen.team!==tm){if(G.penDive&&G.time-G.lastShot>.12)steer(p,gx+(tm.dir>0?.4:-.4),G.penDive.y,2*spd);else{p.dvx=p.dvy=0;p.x=gx+(tm.dir>0?.3:-.3);p.y=34;p.ready=1}return}
@@ -5501,7 +5511,7 @@ function carrierAI(p,dt){
   if(p.locked){p.dvx=p.dvy=0;p.lockT+=dt;if(p.lockT>(G.spType==='pen'||G.spType==='free'?2.2:1.5)){const dG0=Math.hypot(gx-p.x,34-p.y),sd=rnd()<.5?-1:1;
     if(G.spType==='pen'){shoot(p,.68,34+sd*(1.8+rnd()*1.4));return}
     if(G.spType==='free'&&dG0<30&&rnd()<.75){shoot(p,.8,34+sd*(1.8+rnd()*1.3));return}
-    const r=pickPass(p,d,0,false);if(r)passTo(p,r.m);else kick(p,d*14,0,0)}return}
+    if(p.role==='GK'){gkRelease(p,false);return}const r=pickPass(p,d,0,false);if(r)passTo(p,r.m);else kick(p,d*14,0,0)}return}
   if(p.skill){skillStep(p,dt);return}
   p.dec-=dt;const dG=Math.hypot(gx-p.x,34-p.y);
   if(p.dec<=0){
