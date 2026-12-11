@@ -5329,7 +5329,8 @@ function kick(p,vx,vy,vz,spin){if(p.locked||(p.role==='GK'&&p.hand))G.calmT=G.ti
 function segD(o,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy||1,t=clamp(((o.x-a.x)*dx+(o.y-a.y)*dy)/l,0,1);return Math.hypot(a.x+dx*t-o.x,a.y+dy*t-o.y)}
 function pickPass(p,dx,dy,human,free){if(free){dx=p.team.dir;dy=0}
   let best=null,bs=-1e9;const opp=other(p.team),AS=human?(cfg.assist??1):0,offL=AS?offsideSet(p):[];
-  for(const m of p.team.pl){if(m===p)continue;
+  const fromGK=G.time-(p.team.gkRelT||-99)<6&&p.role!=='GK';
+  for(const m of p.team.pl){if(m===p||(fromGK&&!human&&(m.role==='GK'||(m.x-p.x)*p.team.dir<-2)))continue;
     const ox=m.x-p.x,oy=m.y-p.y,d=Math.hypot(ox,oy);if(d<3||d>55)continue;
     const ang=Math.acos(clamp((ox*dx+oy*dy)/d,-1,1));if(human&&!free&&ang>1.1+.25*(cfg.assist??1))continue;
     let open=8,blk=0;for(const o of opp.pl){open=Math.min(open,dist(o,m));if(segD(o,p,m)<1.5)blk++}
@@ -5471,7 +5472,7 @@ function gkLongT(p){const tm=p.team,opp=other(tm);let best=null,bs=-1e9;
   for(const m of tm.pl){if(m===p||m.off||m.stun>0)continue;const D=dist(p,m),prog=(m.x-p.x)*tm.dir;if(D<20||D>64||prog<12)continue;
     const op=Math.min(...opp.pl.map(o=>Math.hypot(o.x-m.x,o.y-m.y)),30),sc=Math.min(op,9)*1.3+prog*.06-Math.abs(D-42)*.04+(m.role==='FW'?.8:m.role==='MF'?.5:0)+(Math.abs(m.y-34)>18?.6:0)+rnd()*1.2;
     if(sc>bs){bs=sc;best=m}}return best}
-function gkRelease(p,hand){const tm=p.team,r=pickPass(p,tm.dir,0,false),opp=other(tm);
+function gkRelease(p,hand){p.team.gkRelT=G.time;const tm=p.team,r=pickPass(p,tm.dir,0,false),opp=other(tm);
   const shortOk=r&&dist(p,r.m)<(hand?34:28)&&r.m.role!=='FW'&&Math.min(...opp.pl.map(o=>dist(o,r.m)))>4;
   const L=gkLongT(p),long=!shortOk||(rnd()<(hand?.3:.45)&&L);
   if(long&&L){passTo(p,L,'lob');G.skTxt={p,txt:(hand?'Dégagement au pied vers ':'Long dégagement vers ')+(L.name||'un coéquipier'),t:G.time};return}
@@ -5662,12 +5663,13 @@ function possess(p){p.hand=false;p.bpk=p.role==='GK'&&G.ball.bp;if(p.bpk){G.skTx
   if(b.offs&&b.offs.includes(p)&&b.touch&&(b.touch.team===p.team||b.sv)){offside(p);return}
   b.offs=null;b.sv=0;if(b.ind&&b.ind!==p)b.ind=null;clearPen();
   const bz0=b.z,bs0=Math.hypot(b.vx,b.vy);
-  {const ax=Math.abs((p.team.dir>0?PW:0)-p.x);if(p.role!=='GK'&&G.phase==='play'&&!p.locked&&bz0>.45&&bz0<2.4&&bs0>4&&!b.shot&&ax>14&&G.time-(p.ctlT||-9)>1.2&&!(p.qs>0)){p.ctlT=G.time;const k=bz0>1.55?0:bz0>1?1:2,fx=p.fx||p.team.dir,fy=p.fy||0,v=[1.6,1.2,1.4][k],q=clamp((p.team.T.s[1]||80)/100,.6,1),e=(1-q)*3;
+  {const ax=Math.abs((p.team.dir>0?PW:0)-p.x);if(p.role!=='GK'&&G.phase==='play'&&!p.locked&&bz0>.45&&bz0<2.4&&bs0>4&&!b.shot&&ax>14&&G.time-(p.ctlT||-9)>1.2&&!(p.qs>0)){p.ctlT=G.time;const k=bz0>1.55?0:bz0>1?1:2,fl0=Math.hypot(p.vx,p.vy)>1.5?[p.vx,p.vy]:[p.team.dir,(34-p.y)*.02],fl1=[fl0[0]/Math.hypot(...fl0)+p.team.dir*.7,fl0[1]/Math.hypot(...fl0)],fn=Math.hypot(...fl1)||1,fx=fl1[0]/fn,fy=fl1[1]/fn,v=[1.6,1.2,1.4][k],q=clamp((p.team.T.s[1]||80)/100,.6,1),e=(1-q)*3;
     Object.assign(b,{owner:null,target:null,shot:false,vx:fx*v+p.vx*.6+(rnd()-.5)*e,vy:fy*v+p.vy*.6+(rnd()-.5)*e,vz:[2.4,1.1,1.5][k],z:Math.max(.3,Math.min(bz0,1.8)),spin:0,kicker:p,kt:G.time+.1,touch:p,lastTeam:p.team});
     p.anim={n:['headc','chestc','thighc'][k],t:G.time};G.skTxt={p,txt:['Contrôle de la tête','Amorti de la poitrine','Contrôle de la cuisse'][k],t:G.time};sfxKick(.22);
     if(p.team.human)p.team.ctrl=p;if(pt&&pt!==p&&pt.team===p.team){MS(pt).pa++;comPass(pt,p)}return}}
   {const bs=Math.hypot(b.vx,b.vy),bz=b.z;if(p.role==='GK'&&!p.bpk&&inBox(p.team,p.x,p.y)){if(!(p.anim&&G.time-p.anim.t<.05&&p.anim.n!=='gkcatch'))p.anim={n:bz>.45||bs>9?'gkcatch':'gkscoop',t:G.time,z:bz}}else if(p.role==='GK'&&(bs>9||bz>.5))p.anim={n:'gkcatch',t:G.time,z:bz};else if(bz>1.1)p.anim={n:'head',t:G.time};else if(bs>7&&rnd()<.7)p.anim={n:'receive',t:G.time}}
   Object.assign(b,{owner:p,target:null,shot:false,z:0,vz:0,touch:p,lastTeam:p.team});p.hold=0;p.dec=.12;p.charge=0;
+  if(pt&&pt.role==='GK'&&pt.team===p.team&&p.role!=='GK'){const a=Math.hypot(p.team.dir,(34-p.y)*.15)||1;p.fx=p.team.dir/a;p.fy=(34-p.y)*.15/a;p.dec=.5}
   if(p.team.human&&p.role!=='GK')p.team.ctrl=p;
   if(pt&&pt!==p&&pt.team===p.team&&p.role!=='GK'&&G.phase==='play')comPass(pt,p);
   p.ftIn={bz:bz0,bs:bs0,t:G.time};if(pt&&pt!==p&&pt.team===p.team){MS(pt).pa++;b.ast=pt}else b.ast=null;
