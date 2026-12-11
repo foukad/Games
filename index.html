@@ -4897,6 +4897,10 @@ function prepMX(g){const T=THREE,sc=g.scene;sc.updateMatrixWorld(true);const B={
   MX.backZ=backZ;MX.frontZ=frontZ;MX.chestY=wp('Spine2').y;MX.tpl=sc;MX.clips={};for(const c of g.animations)MX.clips[c.name]=c;
   MX.mat=new T.MeshLambertMaterial({vertexColors:true,skinning:true});}
 const MXV1=window.THREE?new THREE.Vector3():null,MXV2=window.THREE?new THREE.Vector3():null,MXQ1=window.THREE?new THREE.Quaternion():null,MXQ2=window.THREE?new THREE.Quaternion():null,MXQ3=window.THREE?new THREE.Quaternion():null;
+// gardien : tient le ballon contre la poitrine, à deux mains, quand il marche avec
+function gkHold(p,m){if(p.role!=='GK'||!p.hand||G.ball.owner!==p||!m.B||!m.B.LeftArm)return;if(m.one)return;
+  const B=m.B,fx=p.fx,fy=p.fy,Lx=fy,Lz=-fx;m.g.updateMatrixWorld(true);
+  for(const s of[1,-1]){const A=s>0?'Left':'Right';mxAim(B[A+'Arm'],B[A+'ForeArm'],fx*.5+Lx*s*.12,-.85,fy*.5+Lz*s*.12);mxAim(B[A+'ForeArm'],B[A+'Hand'],fx*.75-Lx*s*.55,.25,fy*.75-Lz*s*.55)}}
 function mxAim(bone,child,x,y,z){bone.updateWorldMatrix(true,false);child.updateWorldMatrix(false,false);const bp=bone.getWorldPosition(MXV1),cur=child.getWorldPosition(MXV2).sub(bp).normalize();const d=MXV1.set(x,y,z).normalize();
   const q=MXQ1.setFromUnitVectors(cur,d),wq=bone.getWorldQuaternion(MXQ2);q.multiply(wq);const pq=bone.parent.getWorldQuaternion(MXQ3).invert();bone.quaternion.copy(pq.multiply(q));bone.updateMatrixWorld(true)}
 /* ---------- joueurs humains (personnage Mixamo « Ch38 » + 47 animations) ---------- */
@@ -4968,14 +4972,14 @@ function hmLoco(p,m,v,dt,ow){const A=m.act,k=1-ow,b=G.ball,own=b.owner===p,gk=p.
 function mxPlay(m,n,start,speed,hold){const a=m.act[n];if(!a)return;const c=a.getClip();a.reset();a.time=start||0;a.timeScale=speed||1;a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.enabled=true;a.setEffectiveWeight(0);a.play();
   if(m.one&&m.one.a!==a)m.one.a.stop();m.one={a,n,t0:G.time,end:G.time+(c.duration-(start||0))/(speed||1),hold}}
 function mxUpdate(p,m,sp,dt,lat){
-  if(m.hm&&p.anim&&p.anim.t!==m.lastA){m.lastA=p.anim.t;let q=p.anim.n;if(q==='gkcatch'&&G.ball.z<.45)q='gkscoop';const skipD=(q==='gkcatch'||q==='gkscoop')&&p.dive>0&&m.one&&/^dive/.test(m.one.n);const L=skipD?null:HMC[q];if(L){const e=L[(rnd()*L.length)|0];let cn=e[0];if(q==='gkblock')cn=p.anim.left?'diveL':'diveR';mxPlay(m,cn,e[1],q==='gkblock'?1+rnd()*.3:1.05,p.anim.hold)}}
+  if(m.hm&&p.anim&&p.anim.t!==m.lastA){m.lastA=p.anim.t;let q=p.anim.n;if(q==='gkcatch'&&(p.anim.z??G.ball.z)<.45&&rnd()<.6)q='gkscoop';const skipD=(q==='gkcatch'||q==='gkscoop')&&p.dive>0&&m.one&&/^dive/.test(m.one.n);const L=skipD?null:HMC[q];if(L){const e=L[(rnd()*L.length)|0];let cn=e[0];if(q==='gkblock')cn=p.anim.left?'diveL':'diveR';mxPlay(m,cn,e[1],q==='gkblock'?1+rnd()*.3:1.05,p.anim.hold)}}
   if(!m.hm&&p.anim&&p.anim.t!==m.lastA){m.lastA=p.anim.t;const n=p.anim.n,S={strike:[.36,1.1],pass:[.36,1.15],receive:[.25,1.3],spin:[0,1.25],head:[.25,1.1],tackle:[.35,1.25],fallen:[0,1],gkcatch:[.55,1.2],gkblock:[.75,1.5],gkplace:[0,1]}[n]||[0,1];
     if(n==='gkblock')m.root.scale.x=Math.abs(m.root.scale.x)*(p.anim.left?1:-1);mxPlay(m,n,S[0],S[1],p.anim.hold)}
   if(m.one&&!(m.one.n==='gkblock'&&p.dive>0)&&m.root.scale.x<0)m.root.scale.x*=-1;
   m.ss=(m.ss??0)+(sp-(m.ss??0))*Math.min(1,dt*7);const v=m.ss,A=m.act;
   if(G.phase!=='goal'){m.cel1=0;m.celQ=null}
   let ow=0;if(m.one){const o=m.one;if(o.hold&&o.hold())o.end=Math.max(o.end,G.time+.15);ow=Math.max(0,Math.min(1,(G.time-o.t0)/.12,(o.end-G.time)/.18));if(m.celQ&&G.time>o.end-.2){const q=m.celQ;m.celQ=null;mxPlay(m,q,0,1,()=>G&&G.phase==='goal');ow=1}else if(G.time>o.end){o.a.stop();m.one=null;ow=0}else o.a.setEffectiveWeight(ow)}
-  if(m.hm){hmLoco(p,m,v,dt,ow);const far=R3.tgt&&!m.one&&Math.abs(p.x-52.5-R3.tgt.x)>30;if(far){m.acc=(m.acc||0)+dt;if((m.fc=(m.fc||0)+1)%2)return;m.mixer.update(m.acc);m.acc=0}else{if(m.acc){dt+=m.acc;m.acc=0}m.mixer.update(dt)}return}
+  if(m.hm){hmLoco(p,m,v,dt,ow);const far=R3.tgt&&!m.one&&Math.abs(p.x-52.5-R3.tgt.x)>30;if(far){m.acc=(m.acc||0)+dt;if((m.fc=(m.fc||0)+1)%2)return;m.mixer.update(m.acc);m.acc=0}else{if(m.acc){dt+=m.acc;m.acc=0}m.mixer.update(dt)}gkHold(p,m);return}
   const wI=clamp(1-v/1.1,0,1),wR=clamp((v-1.7)/1.7,0,1),wW=Math.max(0,1-wI-wR),ws=v>1&&v<5.5&&Math.abs(lat)>.55?Math.min(1,(Math.abs(lat)-.55)*3):0,k=(1-ow);
   A.idle.setEffectiveWeight(wI*k*(1-ws));A.walk.setEffectiveWeight(wW*k*(1-ws));A.run.setEffectiveWeight(wR*k*(1-ws));A.strafeL.setEffectiveWeight(lat>0?ws*k:0);A.strafeR.setEffectiveWeight(lat<0?ws*k:0);
   A.walk.timeScale=clamp(v/1.4,.5,1.6);A.run.timeScale=clamp(v/3.7,.7,1.9);A.strafeL.timeScale=A.strafeR.timeScale=clamp(v/3,.7,1.5);
@@ -5616,12 +5620,12 @@ function movePl(p,dt){
   else if(sp>.4&&!p.locked){const t=Math.min(1,dt*(G.ball.owner===p?7.5:9)*(sp>6?.75:1));p.fx+=(p.vx/sp-p.fx)*t;p.fy+=(p.vy/sp-p.fy)*t;const m=Math.hypot(p.fx,p.fy)||1;p.fx/=m;p.fy/=m}
   p.x=clamp(p.x+p.vx*dt,-3,PW+3);p.y=clamp(p.y+p.vy*dt,-3,PH+3);
 }
-function possess(p){p.hand=false;if(p.role==='GK'&&G.ball.bp){G.skTxt={p,txt:'Passe en retrait : pas de main',t:G.time}}G.ball.bp=false;if(G.koPass&&p.team===G.koPass)G.koPass=null;
+function possess(p){p.hand=false;p.bpk=p.role==='GK'&&G.ball.bp;if(p.bpk){G.skTxt={p,txt:'Passe en retrait : pas de main',t:G.time}}G.ball.bp=false;if(G.koPass&&p.team===G.koPass)G.koPass=null;
   const b=G.ball,prev=b.lastTeam,pt=b.touch;
   if(b.offs&&b.offs.includes(p)&&b.touch&&b.touch.team===p.team){offside(p);return}
   b.offs=null;clearPen();
   const bz0=b.z,bs0=Math.hypot(b.vx,b.vy);
-  {const bs=Math.hypot(b.vx,b.vy),bz=b.z;if(p.role==='GK'&&(bs>9||bz>.5))p.anim={n:'gkcatch',t:G.time};else if(bz>1.1)p.anim={n:'head',t:G.time};else if(bs>7&&rnd()<.7)p.anim={n:'receive',t:G.time}}
+  {const bs=Math.hypot(b.vx,b.vy),bz=b.z;if(p.role==='GK'&&!p.bpk&&inBox(p.team,p.x,p.y)){if(!(p.anim&&G.time-p.anim.t<.05&&p.anim.n!=='gkcatch'))p.anim={n:bz>.45||bs>9?'gkcatch':'gkscoop',t:G.time,z:bz}}else if(p.role==='GK'&&(bs>9||bz>.5))p.anim={n:'gkcatch',t:G.time,z:bz};else if(bz>1.1)p.anim={n:'head',t:G.time};else if(bs>7&&rnd()<.7)p.anim={n:'receive',t:G.time}}
   Object.assign(b,{owner:p,target:null,shot:false,z:0,vz:0,touch:p,lastTeam:p.team});p.hold=0;p.dec=.12;p.charge=0;
   if(p.team.human&&p.role!=='GK')p.team.ctrl=p;
   if(pt&&pt!==p&&pt.team===p.team&&p.role!=='GK'&&G.phase==='play')comPass(pt,p);
@@ -6270,7 +6274,7 @@ function initR3(){
       else{anim(m,sp,dt);if(up){m.arms[1].rotation.x=-2.9;m.elbows[1].rotation.x=0}else if(r.k!=='ref'){m.arms[1].rotation.x=-.3}}if(r.card){r.card.visible=up;if(up)r.card.material.color.set(G.cardShow.c)}}
     for(const c of coaches){anim(c,0,dt);c.g.rotation.y=Math.atan2(b.x-52.5-c.g.position.x,b.y-34-c.g.position.z)}
     // ballon
-    const bs=Math.hypot(b.vx,b.vy);ball.position.copy(W(b.x,b.y,b.z+.2));if(bs>.05){tmpV.set(b.vy,0,-b.vx).normalize();ball.rotateOnWorldAxis(tmpV,-bs*dt/.2)}
+    const bs=Math.hypot(b.vx,b.vy),go=b.owner,gm=go&&go.role==='GK'&&go.hand&&go.m3&&go.m3.B&&go.m3.B.LeftHand?go.m3:null;if(gm){gm.g.updateMatrixWorld(true);const B=gm.B,l=B.LeftHand.getWorldPosition(tmpV),lx=l.x,ly=l.y,lz=l.z,r=B.RightHand.getWorldPosition(tmpV);ball.position.set((lx+r.x)/2+go.fx*.1,Math.max(.2,(ly+r.y)/2),(lz+r.z)/2+go.fy*.1)}else ball.position.copy(W(b.x,b.y,b.z+.2));if(bs>.05){tmpV.set(b.vy,0,-b.vx).normalize();ball.rotateOnWorldAxis(tmpV,-bs*dt/.2)}
     bsh.position.copy(W(b.x,b.y,.015));bsh.scale.setScalar(1+b.z*.15);bsh.material.opacity=.35/(1+b.z*.4);
     // filets
     for(const n of nets){const pa=n.back.geometry.attributes.position,net=G.net&&G.net.s===n.s?G.net:null,age=net?t-net.t:9;
