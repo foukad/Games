@@ -4922,7 +4922,7 @@ function prepHM(g){const T=THREE,sc=g.scene;sc.updateMatrixWorld(true);const B={
     const H=HM.H,hair=o.material&&o.material.name==='hair';let k=ms.length===7?['shorts','shirt','socks','body','shoes','lash','hair'][ms.indexOf(o)]:null;if(!k)
     if(hair)k=y1-y0<H*.03?'lash':'hair';else if(y1<H*.1)k='shoes';else if(y1<H*.25)k='socks';else if(y0>H*.27&&y1<H*.6)k='shorts';else if(y0>H*.45&&y1<H*.9)k='shirt';else k='body';
     o.userData.part=k;if(k==='shirt'){for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);if(Math.abs(v.y-HM.chestY)<H*.05&&Math.abs(v.x)<H*.06){backZ=Math.min(backZ,v.z);frontZ=Math.max(frontZ,v.z)}}}
-    if(k==='body'){const SI=o.geometry.attributes.skinIndex,SW=o.geometry.attributes.skinWeight,R=new Uint8Array(P.count);for(let i=0;i<P.count;i++){let j=0,w=-1;for(let q=0;q<4;q++){const ww=SW.array[i*4+q];if(ww>w){w=ww;j=SI.array[i*4+q]}}R[i]=/Hand/.test(o.skeleton.bones[j].name)?1:0}HM.R=R}}
+    if(k==='body'){const SI=o.geometry.attributes.skinIndex,SW=o.geometry.attributes.skinWeight,R=new Uint8Array(P.count);for(let i=0;i<P.count;i++){let j=0,w=-1;for(let q=0;q<4;q++){const ww=SW.array[i*4+q];if(ww>w){w=ww;j=SI.array[i*4+q]}}const bn=o.skeleton.bones[j].name;R[i]=/Hand/.test(bn)?1:/(Fore)?Arm$/.test(bn)?2:0}HM.R=R}}
   HM.backZ=backZ;HM.frontZ=frontZ;HM.tpl=sc;HM.clips={};const FG=/Hand(Thumb|Index|Middle|Ring|Pinky)/;
   {const id=g.animations.find(c=>c.name==='idle');if(id)for(const t of id.tracks){const nm=t.name.split('.')[0];if(FG.test(nm)&&t.name.endsWith('quaternion')){const o=sc.getObjectByName(nm);if(o)o.quaternion.fromArray(t.values,0)}}}
   for(const c of g.animations){c.tracks=c.tracks.filter(t=>!FG.test(t.name));HM.clips[c.name]=c}HM.parts=ms.map(o=>o.userData.part).join(',');for(const o of ms){const ge=o.geometry;ge.boundingSphere=new T.Sphere(new T.Vector3(0,HM.H*.5,0).applyMatrix4(o.matrixWorld.clone().invert()),HM.H*.9/Math.max(.0001,o.matrixWorld.getMaxScaleOnAxis()))}
@@ -4940,7 +4940,7 @@ function hmBuild(T,sc,pal,num,name,ctex,GEO,cd){if(!HM.numT)HM.numT=(pal,num,nam
   const lin=c=>new T.Color(c).convertSRGBToLinear(),bl=lin('#b59079'),sk=lin(pal[3]),gl=lin(pal[6]||pal[3]),rs=[sk.r/bl.r,sk.g/bl.g,sk.b/bl.b],rg=[gl.r/bl.r,gl.g/bl.g,gl.b/bl.b];
   root.traverse(o=>{if(!o.isSkinnedMesh)return;const k=o.userData.part;o.castShadow=k==='body'||k==='shirt'||k==='shorts';o.frustumCulled=true;
     if(k==='body'){const R=HM.R,src=o.geometry,ge=new T.BufferGeometry();for(const a in src.attributes)ge.setAttribute(a,src.attributes[a]);ge.setIndex(src.index);ge.boundingSphere=src.boundingSphere;
-      const ca=new Float32Array(R.length*3);for(let i=0;i<R.length;i++){const r=R[i]?rg:rs;ca[i*3]=r[0];ca[i*3+1]=r[1];ca[i*3+2]=r[2]}ge.setAttribute('color',new T.BufferAttribute(ca,3));o.geometry=ge;o.material=HM.mBody}
+      const ls=pal[8],sl=lin(pal[0]),rl=[sl.r/bl.r*.85,sl.g/bl.g*.85,sl.b/bl.b*.85],ca=new Float32Array(R.length*3);for(let i=0;i<R.length;i++){const r=R[i]===1?rg:R[i]===2&&ls?rl:rs;ca[i*3]=r[0];ca[i*3+1]=r[1];ca[i*3+2]=r[2]}ge.setAttribute('color',new T.BufferAttribute(ca,3));o.geometry=ge;o.material=HM.mBody}
     else if(k==='shirt')o.material=num!=null&&HM.numT?HM.shirtN(pal[0],HM.numT(pal,num,name)):HM.kit(pal[0]);else if(k==='shorts')o.material=HM.kit(pal[1]);else if(k==='socks')o.material=HM.kit(pal[2]);else if(k==='shoes')o.material=HM.kit(pal[4]);
     else{o.material=HM.hairM(k==='lash'?'#1a120c':pal[5]);if(k==='hair'&&pal[5]==='none')o.visible=false}});
   const g=new T.Group();g.rotation.order='YXZ';g.add(root);sc.add(g);const mixer=new T.AnimationMixer(root),act={};for(const n in HM.clips)act[n]=mixer.clipAction(HM.clips[n]);
@@ -5304,15 +5304,15 @@ function slideStep(p,dt){
 function kick(p,vx,vy,vz,spin){if(p.locked||(p.role==='GK'&&p.hand))G.calmT=G.time+1.6;G.spOn=null;G.ball.bp=false;G.ball.spin=spin||0;if(G.ko&&p.team===G.ko){G.koPass=G.ko;G.koT=G.time}G.ko=null;const b=G.ball,spT=p.locked?G.spType:null;const offs=spT==='throw'||spT==='corner'||spT==='gk'?null:offsideSet(p);G.spType=null;for(const t of G.teams)for(const q of t.pl)q.wall=null;if(spT){b.x=clamp(b.x,.15,PW-.15);b.y=clamp(b.y,.15,PH-.15)}Object.assign(b,{owner:null,vx,vy,vz:vz||0,z:vz?.1:0,kicker:p,kt:G.time,lastTeam:p.team,touch:p,target:null,shot:false});b.offs=offs;p.ka=.32;p.anim={n:p.role==='GK'&&p.hand?(vz>2?'gkdrop':'gkthrow'):'pass',t:G.time};p.locked=false;p.hold=0;sfxKick(clamp(Math.hypot(vx,vy)/25,.3,1));
   const o=other(p.team);if(o.human)switchCtrl(o,false)}
 function segD(o,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy||1,t=clamp(((o.x-a.x)*dx+(o.y-a.y)*dy)/l,0,1);return Math.hypot(a.x+dx*t-o.x,a.y+dy*t-o.y)}
-function pickPass(p,dx,dy,human){
+function pickPass(p,dx,dy,human,free){if(free){dx=p.team.dir;dy=0}
   let best=null,bs=-1e9;const opp=other(p.team),AS=human?(cfg.assist??1):0,offL=AS?offsideSet(p):[];
   for(const m of p.team.pl){if(m===p)continue;
     const ox=m.x-p.x,oy=m.y-p.y,d=Math.hypot(ox,oy);if(d<3||d>55)continue;
-    const ang=Math.acos(clamp((ox*dx+oy*dy)/d,-1,1));if(human&&ang>1.1+.25*(cfg.assist??1))continue;
+    const ang=Math.acos(clamp((ox*dx+oy*dy)/d,-1,1));if(human&&!free&&ang>1.1+.25*(cfg.assist??1))continue;
     let open=8,blk=0;for(const o of opp.pl){open=Math.min(open,dist(o,m));if(segD(o,p,m)<1.5)blk++}
     if(d>26)blk*=.3;
     const prog=(m.x-p.x)*p.team.dir;
-    const s=human?(AS?-ang*1.5-d*.012+Math.min(open,6)*.32-blk*1.5+prog*.045-(d>38?1.2:0)-(m.role==='GK'?2.5:0)-(offL.includes(m)?3:0):-ang*3-d*.02+open*.08-blk*.5):-ang*.5+prog*.08+open*.25-blk*1.6-Math.abs(d-18)*.03-(d>26?.9:0)-(m.role==='GK'?3:0);
+    const s=free?-ang*.45-d*.012+Math.min(open,6)*.34-blk*1.6+prog*.06-(d>38?1.2:0)-(m.role==='GK'?3:0)-(offL.includes(m)?3:0):human?(AS?-ang*1.5-d*.012+Math.min(open,6)*.32-blk*1.5+prog*.045-(d>38?1.2:0)-(m.role==='GK'?2.5:0)-(offL.includes(m)?3:0):-ang*3-d*.02+open*.08-blk*.5):-ang*.5+prog*.08+open*.25-blk*1.6-Math.abs(d-18)*.03-(d>26?.9:0)-(m.role==='GK'?3:0);
     if(s>bs){bs=s;best=m}}
   return best?{m:best,s:bs}:null;
 }
@@ -5582,8 +5582,8 @@ function human(tm,map,dt,first){
     if(own&&edge(map.skill)&&!c.locked){skill(c,im?ix:0,im?iy:0);return}
     spRun(tm);if(own&&G.spC&&G.spC.tm===tm){const C=G.spC;if(im&&G.time-(C.selT||0)>.22){const a=Math.atan2(iy,ix);let bi=C.sel,bs=9;C.L.forEach((q,i)=>{let d=Math.abs(Math.atan2(q.y-c.y,q.x-c.x)-a);if(d>Math.PI)d=2*Math.PI-d;if(d<bs){bs=d;bi=i}});if(bi!==C.sel){C.sel=bi;C.selT=G.time}}
       if(edge(map.pass)||edge(map.lob)||edge(map.thru)||(G.spType!=='free'&&edge(map.shoot))){spGo(C.L[C.sel],edge(map.lob)||edge(map.shoot));return}tm.hint=null}
-    else if(own){if(G.time-(tm.hintT||0)>.12){tm.hintT=G.time;let r=pickPass(c,im?ix:c.fx,im?iy:c.fy,true);if(!r)r=pickPass(c,im?ix:c.fx,im?iy:c.fy,false);tm.hint=r?r.m:null}}else tm.hint=null;
-    if(edge(map.pass)||(own&&(edge(map.lob)||edge(map.thru)))){if(own){const lob=edge(map.lob),dx=im?ix:c.fx,dy=im?iy:c.fy;let r=pickPass(c,dx,dy,true);if(!r&&c.locked)r=pickPass(c,dx,dy,false);
+    else if(own){if(G.time-(tm.hintT||0)>.12){tm.hintT=G.time;const fr=!im&&!c.locked;let r=pickPass(c,im?ix:c.fx,im?iy:c.fy,true,fr);if(!r)r=pickPass(c,im?ix:c.fx,im?iy:c.fy,false);tm.hint=r?r.m:null}}else tm.hint=null;
+    if(edge(map.pass)||(own&&(edge(map.lob)||edge(map.thru)))){if(own){const lob=edge(map.lob),dx=im?ix:c.fx,dy=im?iy:c.fy;let r=pickPass(c,dx,dy,true,!im&&!c.locked);if(!r&&c.locked)r=pickPass(c,dx,dy,false);
         if(r)passTo(c,r.m,lob?'lob':(any(map.sprint)||edge(map.thru))&&!c.locked?'through':AS&&!c.locked?passType(c,r.m):'ground');else if(lob)kick(c,dx*14,dy*14,7);else kick(c,dx*15,dy*15,0);return}
       else if(oppBall)tackle(c,b.owner,true);else if(G.meP===c&&b.owner&&b.owner.team===tm&&b.owner!==c&&!b.owner.locked){passTo(b.owner,c,'ground');G.skTxt={p:c,txt:'Ballon demandé',t:G.time}}}
     if(edge(map.shoot)&&!own){if(b.owner&&b.owner.team!==tm&&dist(c,b.owner)<4.5){const dx=im?ix:b.owner.x-c.x,dy=im?iy:b.owner.y-c.y;startSlide(c,dx,dy);return}c.qs=.45;c.qy=iy}
@@ -6176,7 +6176,7 @@ function initR3(){
       const fr=new T.Mesh(GEO.front,new T.MeshBasicMaterial({map:ft,transparent:true,depthWrite:false}));fr.scale.set(.8,.8,1);fr.position.set(0,MX.chestY*s,MX.frontZ*s+.015);sc.add(fr);B.Spine2.attach(fr)}
     return{mx:true,g,root,mixer,act,B,ph:0}}
   R3.mxHuman=mxHuman;
-  const mkP=p=>{const tm=p.team;const gk=p.role==='GK';if(MX.ok){const h=(p.i*7+tm.T.c.charCodeAt(1))%13,st=pskin(tm.T.c,p.i),sk=SKT[st-1],sh=gk?tm.gkc:tm.sh;if(st>=4&&!p.hairSet){p.hair=['#111111','#1b120c','#2c1b10'][p.i%3];p.hairSet=1}p.m3=mxHuman([sh,gk?'#1a1a1a':tm.so,gk?'#222':(tm.pat==='str'?tm.so:tm.sh),sk,BOOTS[h%BOOTS.length],p.hair,gk?'#f0f0f0':sk,gk?sh:sk],p.num,p.name);return}const h=(p.i*7+tm.T.c.charCodeAt(1))%13;p.m3=human(gk?tm.gkc:tm.sh,gk?'#1a1a1a':tm.so,gk?'#222':(tm.pat==='str'?tm.so:tm.sh),SKT[pskin(tm.T.c,p.i)-1],p.hair,p.num,gk,p.name,h,BOOTS[h%BOOTS.length],!gk&&tm.pat==='str'?tm.pc:null)};
+  const mkP=p=>{const tm=p.team;const gk=p.role==='GK';if(MX.ok){const h=(p.i*7+tm.T.c.charCodeAt(1))%13,st=pskin(tm.T.c,p.i),sk=SKT[st-1],sh=gk?tm.gkc:tm.sh;if(st>=4&&!p.hairSet){p.hair=['#111111','#1b120c','#2c1b10'][p.i%3];p.hairSet=1}const tp=G.wx?G.wx.temp:20,ls=gk||tp<11||(tp<16&&(p.i*5+tm.T.c.charCodeAt(0))%3===0);p.m3=mxHuman([sh,gk?'#1a1a1a':tm.so,gk?'#222':(tm.pat==='str'?tm.so:tm.sh),sk,BOOTS[h%BOOTS.length],p.hair,gk?'#f0f0f0':sk,gk?sh:sk,ls],p.num,p.name);return}const h=(p.i*7+tm.T.c.charCodeAt(1))%13;p.m3=human(gk?tm.gkc:tm.sh,gk?'#1a1a1a':tm.so,gk?'#222':(tm.pat==='str'?tm.so:tm.sh),SKT[pskin(tm.T.c,p.i)-1],p.hair,p.num,gk,p.name,h,BOOTS[h%BOOTS.length],!gk&&tm.pat==='str'?tm.pc:null)};
   for(const tm of G.teams)for(const p of tm.pl)mkP(p);R3.rebuild=p=>{if(p.m3)sc.remove(p.m3.g);mkP(p)};
   const refC=[G.A.sh,G.B.sh].some(c=>cd(c,'#d7ff3a')<140)?'#151515':'#d7ff3a';
   const RH=(c,sk,hr)=>MX.ok?mxHuman([c,'#111','#111',sk,'#111',hr,sk,sk],null):human(c,'#111','#111',sk,hr,null);
