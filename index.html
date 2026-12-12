@@ -179,6 +179,7 @@ html.pad input:focus{outline:3px solid var(--acc)}
 <body>
 <main id="home" class="scr">
   <div class="hero"><div><h1>Étoile <span>de foot</span></h1><p class="sub">Choisis ton mode de jeu.</p></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
+  <p class="note hidden" id="padBlk" style="border:1px solid #ffd23f;border-radius:12px;padding:10px 14px;color:#ffe9a6"></p>
   <h2 class="hh">Jouer</h2>
   <div class="tiles">
     <button class="tile big t1" data-h="quick"><i>Jouer</i><b>Match rapide</b><small>Choisis deux équipes, ou une équipe créée par toi, et lance le match</small></button>
@@ -6572,6 +6573,14 @@ function padMove(dx,dy){
   for(const e of els){if(e===a)continue;const q=e.getBoundingClientRect(),ex=q.left+q.width/2,ey=q.top+q.height/2,vx=ex-cx,vy=ey-cy;const along=vx*dx+vy*dy;if(along<=4)continue;const perp=Math.abs(vx*dy-vy*dx);const sc=along+perp*2.2;if(sc<bs){bs=sc;best=e}}
   if(best){best.focus();best.scrollIntoView({block:'nearest'})}
 }
+/* diagnostic manettes : la fenêtre intégrée peut bloquer l'API Gamepad */
+const PADBLK=(()=>{try{const fp=document.permissionsPolicy||document.featurePolicy;if(fp&&fp.allowsFeature&&!fp.allowsFeature('gamepad'))return 'policy';if(!navigator.getGamepads)return 'api';navigator.getGamepads();return ''}catch(e){return 'err'}})();
+function padDiag(){const el=$('#padBlk');if(!el)return;const n=padList().length;let t='';
+  if(PADBLK){t='🎮 Les manettes sont bloquées dans cette fenêtre intégrée. Ouvre le jeu dans son propre onglet (version GitHub Pages : https://foukad.github.io/Games/) pour jouer à la manette.'}
+  else if(!n&&!TOUCH)t='🎮 Aucune manette détectée par le navigateur. Branche-la, puis appuie sur un de ses boutons (✕) avec la fenêtre du jeu active.';
+  else if(n)t='🎮 '+n+' manette'+(n>1?'s':'')+' détectée'+(n>1?'s':'')+'.';
+  el.textContent=t;el.classList.toggle('hidden',!t)}
+setInterval(()=>{if(!G)try{padDiag()}catch(e){}},1000);
 addEventListener('gamepadconnected',e=>{if(G)banner('Manette connectée',`Manette ${e.gamepad.index+1}`,1.6);else try{updIn()}catch(_){}});addEventListener('gamepaddisconnected',()=>{if(!G)try{updIn()}catch(_){}});
 requestAnimationFrame(padUI);
 
