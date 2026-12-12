@@ -33,6 +33,8 @@ h1 span{color:var(--acc)}
 .vs{align-self:center;font:800 40px "Saira Condensed",sans-serif;color:var(--acc)}
 .tp{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
 .tp h2{margin:0;font:600 15px Barlow,sans-serif;color:var(--mut)}
+.inrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}.inrow:empty{display:none}.inl{color:var(--mut)}.inseg button{padding:4px 10px;font-size:12px}.indev{font-weight:600}.rdy{margin-left:auto;padding:2px 10px;border-radius:99px;background:#ffffff14;color:var(--mut);font-weight:600}.rdy.on{background:#3ddc84;color:#04121a}
+.tp .ch.cur2{outline:3px solid var(--acc);outline-offset:1px}
 .tp h2 i{font-style:normal;padding:2px 9px;border-radius:99px;margin-left:8px;color:#04121a;font-weight:600}
 .cur{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:10px;align-items:center}
 .arr{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#0a1c12;font-size:18px}
@@ -248,7 +250,7 @@ html.pad input:focus{outline:3px solid var(--acc)}
   <p class="sub">Match à 11 contre 11 avec les règles du football. Choisis une compétition, ton mode et tes équipes : match amical, championnat avec classement ou coupe à élimination directe.</p>
   <div class="modes" id="modesRow" role="group" aria-label="Mode de jeu">
     <button class="mode" id="mCpu" aria-pressed="true"><b>Contre l'ordinateur</b><small>Tu affrontes une IA, trois niveaux de difficulté</small></button>
-    <button class="mode" id="mPvp" aria-pressed="false"><b>2 joueurs</b><small>Sur le même clavier, chacun ses touches</small></button>
+    <button class="mode" id="mPvp" aria-pressed="false"><b>2 joueurs</b><small>Clavier partagé ou manettes. Chacun choisit son équipe en même temps : ZQSD puis C, flèches puis K, ou croix puis ✕ à la manette</small></button>
   </div>
   <div class="opt" id="compRow" style="margin-bottom:14px">Équipes <div class="seg" id="comp"><button data-v="nat">Sélections</button><button data-v="l1">Ligue 1</button><button data-v="liga">Liga</button><button data-v="sa">Serie A</button><button data-v="pl">Premier League</button><button data-v="bl">Bundesliga</button><button data-v="ldc">Ligue des champions</button><button data-v="uel">Ligue Europa</button><button data-v="cdf">Coupe de France</button><button data-v="cdr">Coupe du Roi</button><button data-v="cit">Coupe d'Italie</button><button data-v="fac">FA Cup</button><button data-v="dfb">Coupe d'Allemagne</button><button data-v="euro">Euro</button><button data-v="can">CAN</button><button data-v="copa">Copa América</button><button data-v="my">Toutes</button></div></div>
   <div class="teams">
@@ -4457,8 +4459,19 @@ const P1={u:['KeyW'],d:['KeyS'],l:['KeyA'],r:['KeyD'],pass:['KeyC'],lob:['KeyV']
 const P2={u:['ArrowUp'],d:['ArrowDown'],l:['ArrowLeft'],r:['ArrowRight'],pass:['KeyK'],lob:['KeyO'],shoot:['KeyL'],skill:['KeyU'],sprint:['KeyJ','ShiftRight'],sw:['KeyI']};
 for(const[k,c]of[['pass','TouchA1'],['lob','TouchA2'],['shoot','TouchA3'],['skill','TouchA4'],['sprint','TouchSprint']])P1[k].push(c);
 P1.thru=[];P2.thru=[];for(const[M,i]of[[P1,0],[P2,1]]){for(const k of['pass','lob','shoot','skill','sprint','sw','thru'])M[k].push('Pad'+i+'_'+k);M.pad=i}
+/* commandes par joueur : clavier (moitié gauche / droite / entier), manette n, tactile */
+const KB={L:{},R:{}};for(const[n,M]of[['L',P1],['R',P2]])for(const k in M)if(Array.isArray(M[k]))KB[n][k]=M[k].filter(c=>!/^(Pad|Touch)/.test(c));
+function mkMap(keys,pad,touch){const M={},TC={pass:'TouchA1',lob:'TouchA2',shoot:'TouchA3',skill:'TouchA4',sprint:'TouchSprint'};for(const k in KB.L){let a=[];if(keys==='L'||keys==='A')a=a.concat(KB.L[k]);if(keys==='R'||keys==='A')a=a.concat(KB.R[k]);if(pad!=null&&['pass','lob','shoot','skill','sprint','sw','thru'].includes(k))a.push('Pad'+pad+'_'+k);if(touch&&TC[k])a.push(TC[k]);M[k]=a}if(pad!=null)M.pad=pad;if(touch)M.touch=true;return M}
+/* plan : quel appareil pour chaque joueur, selon ce qui est branché et le choix (cfg.inA / cfg.inB) */
+function ctlPlan(){const np=Math.min(2,padList().length),pv=cfg.mode!=='cpu',want=s=>{const v=cfg['in'+s.toUpperCase()];return v?v==='pad':np>0&&(s==='a'||np>1)};
+  const R={a:{dev:'kb'},b:pv?{dev:'kb'}:null,np};let nx=0;
+  for(const sd of pv?['a','b']:['a']){if(np>nx&&(want(sd)||!KBOK)){R[sd]={dev:'pad',pad:nx++}}}
+  if(pv&&R.a.dev==='kb'&&R.b.dev==='kb'){R.a.keys='L';R.b.keys='R'}else{if(R.a.dev==='kb')R.a.keys='A';if(R.b&&R.b.dev==='kb')R.b.keys='A'}
+  return R}
+function ctlMaps(A,B){const P=ctlPlan(),mk=(r,sd)=>r.dev==='pad'?mkMap(null,r.pad,sd==='a'&&TOUCH):mkMap(r.keys,null,sd==='a'&&TOUCH);const ctl=[[A,mk(P.a,'a')]];if(P.b)ctl.push([B,mk(P.b,'b')]);const pt={};for(const[tm,m]of ctl)if(m.pad!=null)pt[m.pad]=tm;return{ctl,pt}}
 const SOLO={};for(const k in P2)if(Array.isArray(P2[k]))SOLO[k]=P1[k].concat(P2[k]);SOLO.pad=0;P1.touch=SOLO.touch=true;
 const TOUCH=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;if(TOUCH)document.documentElement.classList.add('touch');
+const KBOK=!TOUCH||matchMedia('(hover:hover)').matches;
 const TJ={on:false,x:0,y:0,id:null,ox:0,oy:0};
 const MAC=/Mac/i.test(navigator.platform||navigator.userAgent)&&!TOUCH;
 let KLM=null;const AZ={KeyW:'Z',KeyA:'Q',KeyQ:'A',KeyZ:'W',KeySemicolon:'M'};
@@ -4647,11 +4660,18 @@ function panel(s){
   const cpu=cfg.mode==='cpu', lab=s==='a'?'Joueur 1':(cpu?'Ordinateur':'Joueur 2'), col=s==='a'?'var(--p1)':(cpu?'#c9d6cd':'var(--p2)');
   $('#tp'+s).innerHTML=`<h2>Équipe ${s==='a'?1:2}<i style="background:${col}">${lab}</i></h2>
   <div class="cur"><button class="arr" data-s="${s}" data-d="-1" aria-label="Équipe précédente">◀</button><div class="idn" id="id${s}"></div><button class="arr" data-s="${s}" data-d="1" aria-label="Équipe suivante">▶</button></div>
+  <div class="inrow" id="in${s}"></div>
   <div class="bars" id="bars${s}"></div>
   <button class="edit" data-ed="${s}">Modifier les joueurs</button><div class="ed hidden" id="ed${s}"></div>
   <div class="grid">${pool().map(i=>[TEAMS[i],i]).map(([t,i])=>`<button class="ch" data-s="${s}" data-i="${i}" aria-pressed="false" title="${t.n}">${flag(t)}<span>${t.c}</span></button>`).join('')}</div>`;
-  upd(s);
+  upd(s);updIn();
 }
+const SELR={a:false,b:false};
+function updIn(){const P=ctlPlan(),pv=cfg.mode!=='cpu';for(const sd of ['a','b']){const el=$('#in'+sd);if(!el)continue;const r=P[sd];
+  if(!r||(!pv&&sd==='b')){el.innerHTML='';continue}
+  const lab=r.dev==='pad'?`🎮 Manette ${r.pad+1}`:TOUCH&&!KBOK?'👆 Tactile':r.keys==='L'?'⌨ Clavier (gauche : ZQSD)':r.keys==='R'?'⌨ Clavier (droite : flèches)':'⌨ Clavier';
+  const choice=P.np>0&&KBOK;
+  el.innerHTML=`<span class="inl">Commandes</span>`+(choice?`<span class="seg inseg"><button data-in="kb" data-s="${sd}" aria-pressed="${r.dev==='kb'}">⌨ Clavier</button><button data-in="pad" data-s="${sd}" aria-pressed="${r.dev==='pad'}">🎮 Manette</button></span>`:'')+`<b class="indev">${lab}</b>`+(pv?`<b class="rdy${SELR[sd]?' on':''}">${SELR[sd]?'Prêt ✓':'Choisis ton équipe'}</b>`:'')}}
 function upd(s){
   const t=TEAMS[cfg[s]];
   $('#id'+s).innerHTML=`${flag(t)}<div><div class="nm">${t.n}</div><div class="kit">${shirt(t.k)}Domicile ${shirt(t.a)}Extérieur</div></div><div class="ovr"><b>${ovr(t)}</b><small>Note</small></div>`;
@@ -4688,7 +4708,8 @@ function help(){
 panel('a');panel('b');help();
 const menuClick=e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.id==='mCpu'||b.id==='mPvp'){cfg.mode=b.id==='mCpu'?'cpu':'pvp';help()}
+  if(b.dataset.in){const sd=b.dataset.s,o=sd==='a'?'b':'a';cfg['in'+sd.toUpperCase()]=b.dataset.in;if(b.dataset.in==='pad'&&cfg.mode!=='cpu'&&padList().length<2)cfg['in'+o.toUpperCase()]='kb';save();updIn();return}
+  if(b.id==='mCpu'||b.id==='mPvp'){cfg.mode=b.id==='mCpu'?'cpu':'pvp';SELR.a=SELR.b=false;help();updIn()}
   else if(b.dataset.d){const s=b.dataset.s,P=pool();let k=P.indexOf(cfg[s]);k=(k+ +b.dataset.d+P.length)%P.length;cfg[s]=P[k];upd(s)}
   else if(b.closest('#comp')){cfg.comp=b.dataset.v;const P=pool();if(!P.includes(cfg.a))cfg.a=P[0];if(!P.includes(cfg.b)||cfg.b===cfg.a)cfg.b=P.find(i=>i!==cfg.a);panel('a');panel('b');help()}
   else if(b.closest('#camv')){cfg.cam=b.dataset.v;help()}
@@ -5020,7 +5041,7 @@ const K={},E={},U={};
 const any=a=>a.some(k=>K[k]),edge=a=>a.some(k=>E[k]),rel=a=>a.some(k=>U[k]);
 addEventListener('keydown',e=>{if(!G)return;const ovOn=!$('#ov').classList.contains('hidden');if(ovOn){const c=e.code,D={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1],KeyQ:[-1,0],KeyZ:[0,-1]}[c];
     if(D){e.preventDefault();padMove(D[0],D[1]);return}if(c==='Enter'||c==='Space'||c==='NumpadEnter'){e.preventDefault();const a=document.activeElement;if(a&&a.tagName==='BUTTON'&&padVisible(a))a.click();else padMove(0,1);return}if((c==='Escape'||c==='KeyP')&&G.paused&&!e.repeat){e.preventDefault();togglePause()}return}
-  if((e.code==='KeyT'||e.code==='KeyH')&&!e.repeat){const tm=e.code==='KeyH'&&G.ctl.length>1?G.B:G.A;if(tm.human)cycleTac(tm);return}if(GAMEKEYS.has(e.code)||e.code==='Escape'||e.code==='KeyP')e.preventDefault();if(e.code==='Escape'||e.code==='KeyP'){if(!e.repeat)togglePause();return}if(!K[e.code])E[e.code]=true;K[e.code]=true});
+  if((e.code==='KeyT'||e.code==='KeyH')&&!e.repeat){const ks=e.code==='KeyH'?'R':'L',hit=G.ctl.find(([,m])=>m.lob&&m.lob.some(c=>KB[ks].lob.includes(c))),tm=hit?hit[0]:G.A;if(tm.human)cycleTac(tm);return}if(GAMEKEYS.has(e.code)||e.code==='Escape'||e.code==='KeyP')e.preventDefault();if(e.code==='Escape'||e.code==='KeyP'){if(!e.repeat)togglePause();return}if(!K[e.code])E[e.code]=true;K[e.code]=true});
 addEventListener('keyup',e=>{K[e.code]=false;U[e.code]=true});
 addEventListener('blur',()=>{for(const k in K)K[k]=false;if(G&&!G.paused&&G.phase!=='end')togglePause()});
 const other=tm=>G.teams[0]===tm?G.teams[1]:G.teams[0];
@@ -5184,7 +5205,7 @@ function startGame(){
   KF={beau:.62,pluie:.5,chaud:.66,froid:.6}[wxw];
   G={stop:0,add1:null,add2:null,run:RUNM,runObj:RUNO,wx:WX,fat:wxw==='chaud'?1.35:1,teams:[A,B],A,B,ball:{x:52.5,y:34,z:0,vx:0,vy:0,vz:0,owner:null,kicker:null,kt:-9,target:null,shot:false,lastTeam:A,touch:null,roll:-1},
     time:0,t:0,dur:cfg.dur*120,half:1,phase:'play',phaseT:0,next:null,paused:false,diff:cfg.mode==='cpu'?cfg.diff:1,ban:null,first:A,acc:0,last:0,ex:0,lastCom:0,cm:{A:{m:0,pm:0,t0:-99,w:0},B:{m:0,pm:0,t0:-99,w:0}},tifoT:null,lastShot:-9,chantT:10,wave:null,cel:null,net:null,comUntil:0,hiMiss:false,flags:Array.from({length:14},(_,i)=>{const t=i%2?B:A;return{x:-8+i*9+rnd()*4,h:3+rnd()*5,c1:t.sh,c2:t.so}}),
-    ctl:cfg.mode==='cpu'?[[A,SOLO]]:[[A,P1],[B,P2]]};
+    ctl:null};{const cm=ctlMaps(A,B);G.ctl=cm.ctl;G.padTeam=cm.pt}
   if(RUNM==='pc'&&PCV){const p=A.pl[PCV.i];if(p){G.meP=p;p.me=1;A.ctrl=p}}
   $('#fA').innerHTML=flag(TA);$('#fB').innerHTML=flag(TB);$('#nA').textContent=TA.c;$('#nB').textContent=TB.c;
   {const L=KL,mv=L('KeyW')+L('KeyA')+L('KeyS')+L('KeyD'),sh=MAC?'⇧ Maj':'Maj';
@@ -6502,19 +6523,37 @@ function pollPads(){
     const B=j=>!!(g.buttons[j]&&(g.buttons[j].pressed||g.buttons[j].value>.5));
     let x=g.axes[0]||0,y=g.axes[1]||0;if(Math.hypot(x,y)<.22){x=0;y=0}
     if(B(14))x=-1;if(B(15))x=1;if(B(12))y=-1;if(B(13))y=1;GP[i].x=x;GP[i].y=y;
-    let att=true;if(G){const tm=i===1&&G.ctl.length>1?G.B:G.A,b=G.ball;att=b.owner?b.owner.team===tm:b.lastTeam===tm}
+    let att=true;if(G){const tm=(G.padTeam&&G.padTeam[i])||G.A,b=G.ball;att=b.owner?b.owner.team===tm:b.lastTeam===tm}
     const on={sprint:B(7)||B(10),sw:B(4)};
     if(att){on.pass=B(0);on.shoot=B(1);on.lob=B(2);on.thru=B(3);on.skill=B(5)}
     else{on.lob=B(0);on.pass=B(1);on.shoot=B(2);on.sw=on.sw||B(3);on.skill=B(5)}
     if(G&&!G.padInit)for(const k in on)on[k]=false;
     for(const k of S)padSet(pre+k,!!on[k]);
-    const p=PADPREV[i];if(B(9)&&!p[9]&&G&&G.padInit)togglePause();if(B(6)&&!p[6]&&G&&G.padInit&&G.phase!=='end'){const tm=i===1&&G.ctl.length>1?G.B:G.A;cycleTac(tm)}PADPREV[i]=g.buttons.map((_,j)=>B(j));
+    const p=PADPREV[i];if(B(9)&&!p[9]&&G&&G.padInit)togglePause();if(B(6)&&!p[6]&&G&&G.padInit&&G.phase!=='end'){const tm=(G.padTeam&&G.padTeam[i])||G.A;if(tm.human)cycleTac(tm)}PADPREV[i]=g.buttons.map((_,j)=>B(j));
   }
   if(G&&!G.padInit&&!L.some(g=>g.buttons.some(b=>b.pressed)))G.padInit=1;
 }
+/* sélection simultanée à deux : chaque joueur déplace son propre curseur dans sa grille */
+function selMove(sd,dx,dy){const P=pool(),g=[...document.querySelectorAll('#tp'+sd+' .grid .ch')];if(!g.length)return;let cols=1;const t0=g[0].offsetTop;while(cols<g.length&&g[cols].offsetTop===t0)cols++;
+  let k=P.indexOf(cfg[sd]);if(k<0)k=0;k=clamp(k+dx+dy*cols,0,P.length-1);if(P[k]===cfg[sd==='a'?'b':'a']&&(dx||dy))k=clamp(k+((dx||dy)>0?1:-1),0,P.length-1);cfg[sd]=P[k];SELR[sd]=false;upd(sd);updIn();const el=document.querySelector(`#tp${sd} .ch[data-i="${cfg[sd]}"]`);if(el)el.scrollIntoView({block:'nearest'})}
+function selReady(sd){SELR[sd]=!SELR[sd];updIn();if(SELR.a&&SELR.b){setTimeout(()=>{if(SELR.a&&SELR.b&&!G&&!$('#menu').classList.contains('hidden')){SELR.a=SELR.b=false;const gb=[$('#go'),$('#goC')].find(padVisible);gb&&gb.click()}},600)}}
+const selOn=()=>!G&&cfg.mode!=='cpu'&&!$('#menu').classList.contains('hidden');
+addEventListener('keydown',e=>{if(!selOn())return;const t=e.target;if(t&&/INPUT|SELECT|TEXTAREA/.test(t.tagName))return;const P=ctlPlan(),c=e.code;
+  const sideFor=half=>['a','b'].find(sd=>P[sd]&&P[sd].dev==='kb'&&(P[sd].keys===half||P[sd].keys==='A'));
+  const D={KeyW:['L',0,-1],KeyS:['L',0,1],KeyA:['L',-1,0],KeyD:['L',1,0],ArrowUp:['R',0,-1],ArrowDown:['R',0,1],ArrowLeft:['R',-1,0],ArrowRight:['R',1,0]}[c];
+  if(D){const sd=sideFor(D[0]);if(sd){e.preventDefault();selMove(sd,D[1],D[2])}return}
+  const R={KeyC:'L',Space:'L',KeyK:'R',KeyL:'R',Enter:'R'}[c];if(R&&!e.repeat){const sd=sideFor(R);if(sd){e.preventDefault();selReady(sd)}}},true);
+const SELPAD=[{t:0,p:[]},{t:0,p:[]}];
+function selPads(L){const P=ctlPlan();let used=false;L.slice(0,2).forEach((g,i)=>{const sd=['a','b'].find(x=>P[x]&&P[x].dev==='pad'&&P[x].pad===i);if(!sd)return;used=true;const S=SELPAD[i],B=j=>!!(g.buttons[j]&&g.buttons[j].pressed);
+  let x=g.axes[0]||0,y=g.axes[1]||0;if(Math.abs(x)<.5)x=0;if(Math.abs(y)<.5)y=0;if(B(14))x=-1;if(B(15))x=1;if(B(12))y=-1;if(B(13))y=1;
+  const now=performance.now();if((x||y)&&now>S.t){S.t=now+(S.t&&now-S.t<80?150:260);selMove(sd,Math.sign(x),x?0:Math.sign(y))}if(!x&&!y)S.t=0;
+  if(B(0)&&!S.p[0])selReady(sd);if(B(9)&&!S.p[9]){const gb=[$('#go'),$('#goC')].find(padVisible);gb&&gb.click()}
+  if((B(4)&&!S.p[4])||(B(5)&&!S.p[5])){const bs=[...document.querySelectorAll('#comp button')].filter(padVisible);if(bs.length){let k=bs.findIndex(b=>b.dataset.v===cfg.comp);k=(k+(B(5)?1:-1)+bs.length)%bs.length;bs[k].click()}}
+  S.p=g.buttons.map(b=>b.pressed)});return used}
 function padUI(){
   const L=padList();if(L.length){if(!padSeen){padSeen=true;document.documentElement.classList.add('pad');help&&help()}}
   const ui=!G||G.paused||G.phase==='end';const g=L[0];
+  if(selOn()&&L.length&&selPads(L)){requestAnimationFrame(padUI);return}
   if(ui&&g){const B=j=>!!(g.buttons[j]&&g.buttons[j].pressed),P=padUIprev;
     let x=g.axes[0]||0,y=g.axes[1]||0;if(Math.abs(x)<.5)x=0;if(Math.abs(y)<.5)y=0;if(B(14))x=-1;if(B(15))x=1;if(B(12))y=-1;if(B(13))y=1;
     const now=performance.now();if((x||y)&&now>padNavT){padNavT=now+(padNavT&&now-padNavT<80?140:260);padMove(x,y)}if(!x&&!y)padNavT=0;
@@ -6531,7 +6570,7 @@ function padMove(dx,dy){
   for(const e of els){if(e===a)continue;const q=e.getBoundingClientRect(),ex=q.left+q.width/2,ey=q.top+q.height/2,vx=ex-cx,vy=ey-cy;const along=vx*dx+vy*dy;if(along<=4)continue;const perp=Math.abs(vx*dy-vy*dx);const sc=along+perp*2.2;if(sc<bs){bs=sc;best=e}}
   if(best){best.focus();best.scrollIntoView({block:'nearest'})}
 }
-addEventListener('gamepadconnected',e=>{if(G)banner('Manette connectée',`Manette ${e.gamepad.index+1}`,1.6)});
+addEventListener('gamepadconnected',e=>{if(G)banner('Manette connectée',`Manette ${e.gamepad.index+1}`,1.6);else try{updIn()}catch(_){}});addEventListener('gamepaddisconnected',()=>{if(!G)try{updIn()}catch(_){}});
 requestAnimationFrame(padUI);
 
 /* ---------- base de joueurs, équipes créées, palmarès ---------- */
