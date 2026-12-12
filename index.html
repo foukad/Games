@@ -4468,7 +4468,9 @@ function ctlPlan(){const np=Math.min(2,padList().length),pv=cfg.mode!=='cpu',wan
   for(const sd of pv?['a','b']:['a']){if(np>nx&&(want(sd)||!KBOK)){R[sd]={dev:'pad',pad:nx++}}}
   if(pv&&R.a.dev==='kb'&&R.b.dev==='kb'){R.a.keys='L';R.b.keys='R'}else{if(R.a.dev==='kb')R.a.keys='A';if(R.b&&R.b.dev==='kb')R.b.keys='A'}
   return R}
-function ctlMaps(A,B){const P=ctlPlan(),mk=(r,sd)=>r.dev==='pad'?mkMap(null,r.pad,sd==='a'&&TOUCH):mkMap(r.keys,null,sd==='a'&&TOUCH);const ctl=[[A,mk(P.a,'a')]];if(P.b)ctl.push([B,mk(P.b,'b')]);const pt={};for(const[tm,m]of ctl)if(m.pad!=null)pt[m.pad]=tm;return{ctl,pt}}
+function ctlMaps(A,B){const P=ctlPlan(),used=[P.a,P.b].filter(r=>r&&r.dev==='pad').map(r=>r.pad),free=[0,1].filter(i=>!used.includes(i));
+  /* un joueur au clavier reçoit aussi une manette libre (même branchée ou détectée après le coup d'envoi) */
+  const mk=(r,sd)=>r.dev==='pad'?mkMap(null,r.pad,sd==='a'&&TOUCH):mkMap(r.keys,free.length?free.shift():null,sd==='a'&&TOUCH);const ctl=[[A,mk(P.a,'a')]];if(P.b)ctl.push([B,mk(P.b,'b')]);const pt={};for(const[tm,m]of ctl)if(m.pad!=null)pt[m.pad]=tm;return{ctl,pt}}
 const SOLO={};for(const k in P2)if(Array.isArray(P2[k]))SOLO[k]=P1[k].concat(P2[k]);SOLO.pad=0;P1.touch=SOLO.touch=true;
 const TOUCH=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;if(TOUCH)document.documentElement.classList.add('touch');
 const KBOK=!TOUCH||matchMedia('(hover:hover)').matches;
