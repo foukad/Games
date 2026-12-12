@@ -35,6 +35,33 @@ h1 span{color:var(--acc)}
 .tp h2{margin:0;font:600 15px Barlow,sans-serif;color:var(--mut)}
 .inrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}.inrow:empty{display:none}.inl{color:var(--mut)}.inseg button{padding:4px 10px;font-size:12px}.indev{font-weight:600}.rdy{margin-left:auto;padding:2px 10px;border-radius:99px;background:#ffffff14;color:var(--mut);font-weight:600}.rdy.on{background:#3ddc84;color:#04121a}
 .tp .ch.cur2{outline:3px solid var(--acc);outline-offset:1px}
+#intro{position:fixed;inset:0;z-index:999;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;transition:opacity .8s}
+#intro.out{opacity:0;pointer-events:none}
+#intro .iz{position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 55%,#0d2a1c 0%,#020806 60%,#000 100%)}
+#intro .ibeam{position:absolute;inset:-20%;background:conic-gradient(from 0deg at 50% 120%,transparent 0 40%,#ffffff10 44%,transparent 48% 52%,#ffd23f14 56%,transparent 60%);opacity:0;transition:opacity 2s}
+#intro.p1 .ibeam{opacity:1;animation:ibeam 7s linear infinite}
+@keyframes ibeam{to{transform:rotate(18deg)}}
+#intro .igl{position:absolute;left:50%;top:50%;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 120px 60px #ffd23f88;opacity:0;transform:translate(-50%,-50%) scale(.2)}
+#intro.p2 .igl{animation:igl .9s ease-out forwards}
+@keyframes igl{0%{opacity:1;transform:translate(-50%,-50%) scale(.2)}40%{opacity:1;transform:translate(-50%,-50%) scale(60)}100%{opacity:0;transform:translate(-50%,-50%) scale(90)}}
+#intro .ilogo{display:flex;gap:.04em;font:900 min(28vw,260px)/1 'Barlow Condensed',Barlow,Impact,sans-serif;letter-spacing:.02em;color:#fff;font-style:italic}
+#intro .ilogo span{opacity:0;transform:scale(2.6) translateY(-10%);filter:blur(12px);text-shadow:0 0 30px #ffd23f99,0 6px 0 #b8860b}
+#intro .ilogo span:nth-child(2){color:#ffd23f}
+#intro.p2 .ilogo span{animation:islam .45s cubic-bezier(.2,1.6,.4,1) forwards}
+#intro.p2 .ilogo span:nth-child(2){animation-delay:.12s}#intro.p2 .ilogo span:nth-child(3){animation-delay:.24s}
+@keyframes islam{to{opacity:1;transform:none;filter:none}}
+#intro .ilj{margin-top:.2em;font:700 min(6vw,46px)/1 Barlow,sans-serif;letter-spacing:.9em;padding-left:.9em;color:#ffd23f;opacity:0;transition:opacity .8s,letter-spacing 1.6s}
+#intro.p3 .ilj{opacity:1;letter-spacing:.5em}
+#intro .ititle{position:absolute;bottom:14%;font:700 min(5vw,34px)/1 'Barlow Condensed',Barlow,sans-serif;color:#cfe;letter-spacing:.12em;text-transform:uppercase;opacity:0;transition:opacity 1s}
+#intro .ititle b{color:#ffd23f}
+#intro.p4 .ititle{opacity:1}
+#intro .itap{position:absolute;bottom:12%;color:#cfe;font:600 16px/1.5 Barlow,sans-serif;text-align:center;animation:itap 1.4s ease-in-out infinite}
+@keyframes itap{50%{opacity:.35}}
+#intro.p1 .itap{display:none}
+#intro .iskip{position:absolute;right:20px;bottom:18px;color:#ffffff88;font:600 14px Barlow,sans-serif;display:none}
+#intro.p1 .iskip{display:block}
+#intro.shake .iz{animation:ishk .5s}
+@keyframes ishk{20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-3px,2px)}80%{transform:translate(2px,-1px)}}
 .tp h2 i{font-style:normal;padding:2px 9px;border-radius:99px;margin-left:8px;color:#04121a;font-weight:600}
 .cur{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:10px;align-items:center}
 .arr{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#0a1c12;font-size:18px}
@@ -177,6 +204,9 @@ html.pad input:focus{outline:3px solid var(--acc)}
 </style>
 </head>
 <body>
+<div id="intro" class="hidden" aria-label="Générique"><div class="iz"><div class="ibeam"></div><div class="igl"></div>
+  <div class="ilogo"><span>F</span><span>2</span><span>A</span></div><div class="ilj">LE JEU</div><div class="ititle">Étoile <b>de foot</b></div>
+  <div class="itap" id="itap">Appuie sur une touche, touche l'écran<br>ou ✕ sur la manette</div><div class="iskip" id="iskip">Passer ›</div></div></div>
 <main id="home" class="scr">
   <div class="hero"><div><h1>Étoile <span>de foot</span></h1><p class="sub">Choisis ton mode de jeu.</p></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
   <p class="note hidden" id="padBlk" style="border:1px solid #ffd23f;border-radius:12px;padding:10px 14px;color:#ffe9a6"></p>
@@ -242,6 +272,7 @@ html.pad input:focus{outline:3px solid var(--acc)}
   <h2 class="rh">Son et commentaire</h2><div class="setg">
     <div class="opt">Son du stade <div class="seg" id="sndv"><button data-v="1">Activé</button><button data-v="0">Coupé</button></div></div>
     <div class="opt">Commentaire (voix) <div class="seg" id="voxv"><button data-v="1">Activé</button><button data-v="0">Coupé</button></div></div>
+    <div class="opt">Générique « F2A, le jeu » <div class="seg" id="introv"><button data-v="1">Au lancement</button><button data-v="0">Désactivé</button><button data-v="play">▶ Revoir</button></div></div>
   </div>
   <h2 class="rh">Commandes</h2><div class="help" id="help"></div>
   <h2 class="rh">Crédits</h2><div class="note" style="line-height:1.7">Drapeaux : flag-icons par Panayiotis Lipiridis (github.com/lipis/flag-icons), licence MIT. Écussons des clubs inventés pour le jeu.<br>Ballon : « Football Design Blue » par NAEEMSADIQ (sketchfab.com/NAEEMSKT), licence CC BY 4.0, texture réduite et maillage simplifié.<br>Trophée : « Football Trophy » par Lasercat (sketchfab.com/Lasercat), licence CC BY 4.0, rendu en image dorée.<br>Joueurs : personnage et animations Mixamo (Adobe). Sons du stade : Mixkit (licence gratuite).</div>
@@ -4706,7 +4737,7 @@ function help(){
   document.querySelectorAll('#camv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===cfg.cam));
   const gc=$('#goC');gc.textContent='Lancer : '+COMPS[cfg.comp].run;gc.classList.toggle('hidden',MM!=='comp');$('#go').classList.toggle('hidden',MM==='comp');$('#goR').classList.add('hidden');
   $('#modesRow').classList.toggle('hidden',MM==='comp');$('#compRow').classList.toggle('hidden',MM==='comp');
-  try{document.querySelectorAll('#sndv button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='1')===snd));document.querySelectorAll('#voxv button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='1')===voiceOn))}catch(e){}
+  try{document.querySelectorAll('#sndv button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='1')===snd));document.querySelectorAll('#voxv button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='1')===voiceOn));document.querySelectorAll('#introv button').forEach(b=>b.dataset.v!=='play'&&b.setAttribute('aria-pressed',(b.dataset.v==='1')===(cfg.intro!==false)))}catch(e){}
 }
 panel('a');panel('b');help();
 const menuClick=e=>{
@@ -4731,6 +4762,7 @@ const menuClick=e=>{
   else if(b.closest('#diff')){cfg.diff=+b.dataset.v;help()}
   else if(b.id==='go'){save();RUNM=false;RUNO=null;startGame()}
   else if(b.closest('#sndv')){snd=b.dataset.v==='1';cfg.snd=snd;help()}
+  else if(b.closest('#introv')){if(b.dataset.v==='play'){introStart(true);introPlay()}else{cfg.intro=b.dataset.v==='1';save();help()}}
   else if(b.closest('#voxv')){voiceOn=b.dataset.v==='1';cfg.voice=voiceOn;if(!voiceOn)hush();help()}
   else if(b.dataset.h==='home'){showHome();return}
   else if(b.dataset.h==='set'){showSet();return}
@@ -6736,8 +6768,38 @@ $('#home').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(h==='resume'){showCup()}
   else if(h==='set'){showSet()}
   save()});
+
+/* ---------- générique « F2A, le jeu » : musique de suspense synthétisée + voix grave ---------- */
+function introMusic(){if(!AC||!snd)return;const t0=AC.currentTime+.05,out=AC.createGain();out.gain.value=.9;out.connect(AC.destination);const rv=bus();
+  const env=(g,a,peak,hold,rel)=>{g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(peak,a+.02);g.gain.setValueAtTime(peak,a+hold);g.gain.exponentialRampToValueAtTime(.0001,a+hold+rel)};
+  // nappe grave qui monte (drone)
+  const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(120,t0);lp.frequency.exponentialRampToValueAtTime(1800,t0+3.1);lp.Q.value=6;const dg=AC.createGain();dg.gain.setValueAtTime(0,t0);dg.gain.linearRampToValueAtTime(.22,t0+2.6);dg.gain.linearRampToValueAtTime(.05,t0+3.25);dg.gain.linearRampToValueAtTime(.16,t0+3.6);dg.gain.exponentialRampToValueAtTime(.0001,t0+8.5);lp.connect(dg);dg.connect(out);if(rv)dg.connect(rv);
+  for(const[f,d]of[[55,0],[55,7],[82.4,-5],[110,4]]){const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=f;o.detune.value=d;o.connect(lp);o.start(t0);o.stop(t0+8.6)}
+  // battements de coeur qui accélèrent
+  let t=t0+.3,gap=.62;while(t<t0+3.05){for(const k of[0,.16]){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(70,t+k);o.frequency.exponentialRampToValueAtTime(38,t+k+.18);env(g,t+k,k?.35:.55,.01,.22);o.connect(g);g.connect(out);o.start(t+k);o.stop(t+k+.3)}t+=gap;gap=Math.max(.26,gap*.84)}
+  // souffle qui monte (riser)
+  {const n=AC.createBufferSource();n.buffer=NB;n.loop=true;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.Q.value=3;bp.frequency.setValueAtTime(300,t0+.8);bp.frequency.exponentialRampToValueAtTime(7000,t0+3.15);const g=AC.createGain();g.gain.setValueAtTime(0,t0+.8);g.gain.linearRampToValueAtTime(.18,t0+3.1);g.gain.linearRampToValueAtTime(0,t0+3.2);n.connect(bp);bp.connect(g);g.connect(out);n.start(t0+.8);n.stop(t0+3.3)}
+  // impact au moment du logo
+  const H=t0+3.2;{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(110,H);o.frequency.exponentialRampToValueAtTime(30,H+1.2);env(g,H,1,.05,1.6);o.connect(g);g.connect(out);o.start(H);o.stop(H+1.8)}
+  {const n=AC.createBufferSource();n.buffer=NB;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(5000,H);f.frequency.exponentialRampToValueAtTime(300,H+1);const g=AC.createGain();env(g,H,.7,.02,1.2);n.connect(f);f.connect(g);g.connect(out);if(rv)g.connect(rv);n.start(H);n.stop(H+1.4)}
+  // accord de cuivres (synthé) qui s'ouvre sur le titre
+  const C=t0+3.25;for(const f of[110,164.8,220,277.2,329.6,440]){const o=AC.createOscillator(),o2=AC.createOscillator(),fl=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';o2.type='square';o.frequency.value=f;o2.frequency.value=f*1.003;fl.type='lowpass';fl.frequency.setValueAtTime(400,C);fl.frequency.linearRampToValueAtTime(2600,C+.5);fl.frequency.exponentialRampToValueAtTime(700,C+4.5);g.gain.setValueAtTime(0,C);g.gain.linearRampToValueAtTime(.045,C+.08);g.gain.setValueAtTime(.045,C+2.4);g.gain.exponentialRampToValueAtTime(.0001,C+5);o.connect(fl);o2.connect(fl);fl.connect(g);g.connect(out);if(rv)g.connect(rv);o.start(C);o2.start(C);o.stop(C+5.1);o2.stop(C+5.1)}
+  // deux frappes de timbales finales
+  for(const k of[5.35,5.6]){const T=t0+k,o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.setValueAtTime(98,T);o.frequency.exponentialRampToValueAtTime(60,T+.4);env(g,T,.6,.02,.6);o.connect(g);g.connect(out);if(rv)g.connect(rv);o.start(T);o.stop(T+.8)}
+  INTRO.out=out}
+function introVoice(){if(!snd||!window.speechSynthesis)return;try{hush();const male=/thomas|henri|paul|daniel|jacques|nicolas|guillaume|antoine/i,vs=speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang)),v=vs.find(x=>male.test(x.name))||frVoice||vs[0]||null;
+  const u=new SpeechSynthesisUtterance('F, 2, A.');u.lang='fr-FR';u.voice=v;u.rate=.72;u.pitch=.05;u.volume=1;const u2=new SpeechSynthesisUtterance('Le jeu.');u2.lang='fr-FR';u2.voice=v;u2.rate=.62;u2.pitch=.05;speechSynthesis.speak(u);setTimeout(()=>{try{if(INTRO.on)speechSynthesis.speak(u2)}catch(e){}},900)}catch(e){}}
+const INTRO={on:false,T:[]};
+function introEnd(){if(!INTRO.on&&$('#intro').classList.contains('hidden'))return;INTRO.on=false;INTRO.T.forEach(clearTimeout);INTRO.T=[];const el=$('#intro');el.classList.add('out');try{if(INTRO.out){INTRO.out.gain.setTargetAtTime(0,AC.currentTime,.25)}}catch(e){}setTimeout(()=>{el.classList.add('hidden');el.className='hidden'},850)}
+function introPlay(){if(INTRO.on)return;try{audio()}catch(e){}INTRO.on=true;INTRO.t=performance.now();const el=$('#intro'),at=(ms,f)=>INTRO.T.push(setTimeout(f,ms));
+  el.classList.add('p1');try{introMusic()}catch(e){}
+  at(3200,()=>{el.classList.add('p2','shake');setTimeout(()=>el.classList.remove('shake'),520)});at(3500,introVoice);at(4300,()=>el.classList.add('p3'));at(5600,()=>el.classList.add('p4'));at(8200,introEnd)}
+function introInput(){const el=$('#intro');if(el.classList.contains('hidden')||el.classList.contains('out'))return false;if(!INTRO.on)introPlay();else if(performance.now()-INTRO.t>900)introEnd();return true}
+function introStart(force){if(cfg.intro===false&&!force)return;const el=$('#intro');el.className='';if(INTRO.bound)return;INTRO.bound=1;
+  el.addEventListener('click',introInput);addEventListener('keydown',e=>{if(introInput())e.preventDefault()},true);addEventListener('touchstart',()=>{},{passive:true});
+  let pv=false;const poll=()=>{if(el.classList.contains('hidden'))return;let p=false;try{for(const g of padList())if(g.buttons.some(b=>b.pressed))p=true}catch(e){}if(p&&!pv)introInput();pv=p;requestAnimationFrame(poll)};requestAnimationFrame(poll)}
 if(cfg.snd===false)snd=false;if(cfg.voice===false)voiceOn=false;try{loadMX()}catch(e){}try{loadHM()}catch(e){}
-showHome();
+showHome();introStart();
 window.__fc={get G(){return G},startGame,cfg};
 }
 </script>
