@@ -52,3 +52,11 @@ Sur téléphone (iPhone, Android), des commandes tactiles apparaissent : joystic
 - Three.js est sous licence MIT.
 - Le personnage Y Bot vient de [Mixamo](https://www.mixamo.com/) (Adobe). Les personnages et animations Mixamo sont libres d'utilisation dans un jeu, mais ne doivent pas être redistribués seuls comme ressources brutes. Ici, le modèle est fourni uniquement converti et intégré pour faire tourner le jeu : ne le réutilisez pas séparément.
 - Les noms d'équipes et de clubs sont des noms de pays ou de villes ; le jeu n'utilise aucun logo ni marque officielle.
+
+## Crédits
+
+- Drapeaux des sélections : flag-icons par Panayiotis Lipiridis (https://github.com/lipis/flag-icons), licence MIT. Les écussons des clubs sont inventés pour le jeu (aucun logo officiel).
+- Ballon : « Football Design Blue » par NAEEMSADIQ (https://sketchfab.com/NAEEMSKT), licence CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Texture réduite et maillage simplifié.
+- Trophée : « Football Trophy » par Lasercat (https://sketchfab.com/Lasercat), licence CC BY 4.0. Rendu en image dorée.
+- Joueurs : personnage et animations Mixamo (Adobe).
+- Sons du stade : Mixkit (licence gratuite).
