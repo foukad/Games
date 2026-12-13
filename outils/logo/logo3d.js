@@ -14,7 +14,7 @@ function drawLogo2D(c,t){const x=c.getContext('2d'),W=c.width,C=W/2;t=t||0;x.cle
   x.lineWidth=C*.07;x.strokeStyle='#ff7a12';x.beginPath();x.arc(C,C,C*.94,0,7);x.stroke();x.lineWidth=C*.025;x.beginPath();x.arc(C,C,C*.7,0,7);x.stroke();
   LOGO.rc=LOGO.rc||{};let r=LOGO.rc[W];if(!r||(!r.ok&&document.fonts&&document.fonts.status==='loaded')){r=document.createElement('canvas');r.width=r.height=W;logoRingTex(r,.72,.9,'#ff8a1e');r.ok=document.fonts?document.fonts.status==='loaded':1;LOGO.rc[W]=r}x.save();x.translate(C,C);x.rotate(t*.25);x.drawImage(r,-C,-C);x.restore();
   const fl=(pts,col)=>{x.beginPath();const n=pts.length,P=pts.map(([a,b],i)=>[C+(a+Math.sin(b*7+t*6+i)*.012*(b+.5))*C,C-b*C]),m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];let s=m(P[n-1],P[0]);x.moveTo(...s);for(let i=0;i<n;i++){const q=m(P[i],P[(i+1)%n]);x.quadraticCurveTo(P[i][0],P[i][1],q[0],q[1])}x.fillStyle=col;x.fill()};
-  x.shadowColor='#ff6a00';x.shadowBlur=C*.15;fl(logoFlamePts(1.05,.04),'#ff6d0d');x.shadowBlur=0;fl(logoFlamePts(.6,-.12),'#ffd23f');
+  x.shadowColor='#ff6a00';x.shadowBlur=C*.15;fl(logoFlamePts(.92,0),'#ff6d0d');x.shadowBlur=0;fl(logoFlamePts(.53,-.14),'#ffd23f');
   const by=C+C*.38,br=C*.2,bg=x.createRadialGradient(C-br*.4,by-br*.4,br*.1,C,by,br);bg.addColorStop(0,'#fff');bg.addColorStop(1,'#bfc4cc');x.fillStyle=bg;x.beginPath();x.arc(C,by,br,0,7);x.fill();
   x.fillStyle='#111';const pent=(px,py,s)=>{x.beginPath();for(let i=0;i<5;i++){const a=i*1.2566-1.5708;x.lineTo(px+Math.cos(a)*s,py+Math.sin(a)*s)}x.fill()};pent(C,by,br*.36);for(let i=0;i<5;i++){const a=i*1.2566+1.5708;pent(C+Math.cos(a)*br*.86,by+Math.sin(a)*br*.86,br*.24)}
   x.lineWidth=C*.012;x.strokeStyle='#111';x.beginPath();x.arc(C,by,br,0,7);x.stroke()}
@@ -41,9 +41,9 @@ function logoBuild(){if(LOGO.R!==undefined)return LOGO.R;LOGO.R=null;if(!window.
     float h=clamp(position.y+.5,0.,1.3);transformed.x+=sin(position.y*7.-time*${spd.toFixed(1)})*${amp.toFixed(3)}*h*h+sin(time*1.7)*.02*h;transformed.y*=1.+sin(time*${(spd*.7).toFixed(1)}+position.x*4.)*.04*h;`)}};
   const ex={depth:.1,bevelEnabled:true,bevelThickness:.04,bevelSize:.025,bevelSegments:3,curveSegments:14};
   const fo=new THREE.MeshStandardMaterial({color:0xff4d00,emissive:0xd02a00,emissiveIntensity:.5,roughness:.4,metalness:.1});wav(fo,.05,5.5);
-  const f1=new THREE.Mesh(new THREE.ExtrudeGeometry(logoShape(logoFlamePts(1.05,.04)),ex),fo);f1.position.z=-.02;G3.add(f1);
+  const f1=new THREE.Mesh(new THREE.ExtrudeGeometry(logoShape(logoFlamePts(.92,0)),ex),fo);f1.position.z=-.02;G3.add(f1);
   const fy=new THREE.MeshStandardMaterial({color:0xffc21a,emissive:0xff9a00,emissiveIntensity:.45,roughness:.35});wav(fy,.04,7);
-  const f2=new THREE.Mesh(new THREE.ExtrudeGeometry(logoShape(logoFlamePts(.6,-.1)),{...ex,depth:.08}),fy);f2.position.z=.1;G3.add(f2);
+  const f2=new THREE.Mesh(new THREE.ExtrudeGeometry(logoShape(logoFlamePts(.53,-.13)),{...ex,depth:.08}),fy);f2.position.z=.1;G3.add(f2);
   /* ballon qui brille */
   const bc=document.createElement('canvas');bc.width=512;bc.height=256;{const x=bc.getContext('2d');x.fillStyle='#f4f4f4';x.fillRect(0,0,512,256);x.fillStyle='#141414';
     const pent=(px,py,s)=>{x.beginPath();for(let i=0;i<5;i++){const a=i*1.2566;x.lineTo(px+Math.cos(a)*s*1.15,py+Math.sin(a)*s)}x.fill()};
@@ -91,7 +91,7 @@ function logoLoop(now){const R=LOGO.R;if(!R||!LOGO.host){LOGO.on=false;return}re
       const u=m.userData,W=R.TG.userData.wide;m.position.set(W?u.xa:u.xb,(W?u.ya:u.yb)+Math.sin(t*2.2+u.i*.45)*.02+(1-e)*.9,(1-e)*2.2);m.rotation.x=(1-e)*-1.4;m.scale.setScalar((.3+.7*e)*(W?u.sa:u.sb))}
 R.TG.rotation.y=Math.sin(t*.6)*.12;
     R.gl.intensity=0}
-  else{R.G3.visible=true;R.TG.visible=false;if(asp<1)cz=4.6/asp}
+  else{R.G3.visible=true;R.TG.visible=false;cz=5.1;if(asp<1)cz=5.1/asp}
   R.cam.position.set(0,cy,cz);R.cam.lookAt(0,cy,0);R.G3.position.y=ly;
   R.G3.scale.setScalar(s*(IN&&R.cT?1:1));R.G3.rotation.y=Math.sin(t*.8)*.38+spin;R.G3.rotation.x=Math.sin(t*.55)*.12;
   if(IN&&R.tT){const lx=Math.sin(t*1.3)*2.2;R.fl.position.set(lx,-.7,1.4);}else R.fl.position.set(0,.1+ly,.9);
