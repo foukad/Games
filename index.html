@@ -6751,10 +6751,11 @@ function padMove(dx,dy){
   if(best){best.focus();best.scrollIntoView({block:'nearest'})}
 }
 /* diagnostic manettes : la fenêtre intégrée peut bloquer l'API Gamepad */
+const INFRAME=(()=>{try{return window.top!==window}catch(e){return true}})();
 const PADBLK=(()=>{try{const fp=document.permissionsPolicy||document.featurePolicy;if(fp&&fp.allowsFeature&&!fp.allowsFeature('gamepad'))return 'policy';if(!navigator.getGamepads)return 'api';navigator.getGamepads();return ''}catch(e){return 'err'}})();
 function padDiag(){const el=$('#padBlk');if(!el)return;const n=padList().length;let t='';
   if(PADBLK){t='🎮 Les manettes sont bloquées dans cette fenêtre intégrée. Ouvre le jeu dans son propre onglet (version GitHub Pages : https://foukad.github.io/Games/) pour jouer à la manette.'}
-  else if(!n&&!TOUCH)t='🎮 Aucune manette détectée par le navigateur. Branche-la, puis appuie sur un de ses boutons (✕) avec la fenêtre du jeu active.';
+  else if(!n&&!TOUCH)t='🎮 Aucune manette détectée par le navigateur. Branche-la, puis appuie sur un de ses boutons (✕) avec la fenêtre du jeu active.'+(INFRAME?' Si elle marche ailleurs, c\'est la page claude.ai qui la bloque : lance le jeu dans son propre onglet (GitHub Pages ou version hors ligne).':'');
   else if(n)t='🎮 '+n+' manette'+(n>1?'s':'')+' détectée'+(n>1?'s':'')+'.';
   el.textContent=t;el.classList.toggle('hidden',!t)}
 setInterval(()=>{if(!G)try{padDiag()}catch(e){}},1000);
