@@ -72,6 +72,17 @@ h1 span{color:var(--acc)}
 .kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}.kcol{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .kcol h3{margin:0 0 8px;font:700 15px Barlow,sans-serif;color:var(--acc)}.krow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #ffffff0d;font-size:14px}
 .krow button{min-width:92px;padding:5px 10px;font:700 14px Barlow,sans-serif}.krow button.cap{background:var(--acc);color:#04121a;animation:itap 1s infinite}
+.rubs{display:flex;flex-direction:column;gap:10px}
+.rub{display:grid;grid-template-columns:minmax(150px,220px) 1fr;align-items:center;gap:12px;background:#ffffff08;border:1px solid #ffffff14;border-radius:18px;padding:10px 12px;transition:border-color .2s,background .2s}
+.rub.act{border-color:var(--acc);background:#ffffff10}
+.rub .hh{margin:0;font-size:22px;color:#fff}.rub .rsub{display:block;font:600 13px Barlow,sans-serif;color:var(--mut);text-transform:none;letter-spacing:0;margin-top:4px}
+.rbody{display:grid;grid-template-columns:44px 1fr 44px;align-items:stretch;gap:8px}
+.rarr{border-radius:12px;font:700 28px/1 Barlow,sans-serif;padding:0;min-height:96px;background:#ffffff12;color:#fff;border:1px solid #ffffff22}
+.rarr:hover,.rarr:focus{background:var(--acc);color:#04121a}
+.rtile{display:flex;min-width:0}.rtile .tile{display:none;width:100%;min-height:96px;grid-column:auto;grid-row:auto}.rtile .tile.on{display:flex}.rtile .tile.big b{font-size:clamp(26px,4vw,40px)}
+.rdots{grid-column:2;display:flex;gap:5px;justify-content:center;margin-top:-4px}.rdots i{width:7px;height:7px;border-radius:50%;background:#ffffff30}.rdots i.on{background:var(--acc)}
+@media(max-width:640px){.rub{grid-template-columns:1fr}.rdots{grid-column:1}}
+@media(max-height:500px){.rarr,.rtile .tile{min-height:70px}.rub{padding:6px 10px}.rub .hh{font-size:18px}.rub .rsub{display:none}}
 .tp h2 i{font-style:normal;padding:2px 9px;border-radius:99px;margin-left:8px;color:#04121a;font-weight:600}
 .cur{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:10px;align-items:center}
 .arr{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#0a1c12;font-size:18px}
@@ -6614,6 +6625,7 @@ function padUI(){
 }
 function padVisible(el){const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&!el.closest('.hidden')}
 function padMove(dx,dy){
+  if(typeof homeOn==='function'&&homeOn()&&homeNav(dx,dy))return;
   const els=[...document.querySelectorAll('button')].filter(e=>padVisible(e)&&!e.closest('#tc')&&!e.closest('.sb'));if(!els.length)return;
   const a=document.activeElement;if(!a||!els.includes(a)){els[0].focus();return}
   const r=a.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bs=1e9;
@@ -6768,7 +6780,7 @@ $('#pcar').addEventListener('change',e=>{if(e.target.id==='pcLg'){cfg.pcName=$('
 
 /* ---------- accueil et paramètres ---------- */
 function show1(id){['#home','#menu','#set','#keyp','#cup','#car','#match','#db','#my','#tro','#pcar'].forEach(s=>$(s).classList.toggle('hidden',s!==id))}
-function showHome(){show1('#home');PCV=null;{const p=cfg.pc;$('#hPc').textContent=p?(p.phase==='retired'?`${p.name} · retraité`:`${p.name} · ${TEAMS[p.club].n} · niveau ${Math.round(p.ovr)}`):'Crée ton joueur et vise le sommet';const n=allTrophies().length;$('#hTro').textContent=n?`${n} titre${n>1?'s':''} au palmarès`:'Tes titres en compétitions et en carrière';const m=(cfg.myteams||[]).length;$('#hMy').textContent=m?`${m} équipe${m>1?'s':''} créée${m>1?'s':''}`:'Crée ton club : nom, couleurs, joueurs'}const c=cfg.car;$('#hCar').textContent=c?`${TEAMS[c.club].n} · saison ${c.year}-${String(c.year+1).slice(2)}`:"Deviens entraîneur d'un club";
+function showHome(){show1('#home');setTimeout(()=>{try{rubRender()}catch(e){}},0);PCV=null;{const p=cfg.pc;$('#hPc').textContent=p?(p.phase==='retired'?`${p.name} · retraité`:`${p.name} · ${TEAMS[p.club].n} · niveau ${Math.round(p.ovr)}`):'Crée ton joueur et vise le sommet';const n=allTrophies().length;$('#hTro').textContent=n?`${n} titre${n>1?'s':''} au palmarès`:'Tes titres en compétitions et en carrière';const m=(cfg.myteams||[]).length;$('#hMy').textContent=m?`${m} équipe${m>1?'s':''} créée${m>1?'s':''}`:'Crée ton club : nom, couleurs, joueurs'}const c=cfg.car;$('#hCar').textContent=c?`${TEAMS[c.club].n} · saison ${c.year}-${String(c.year+1).slice(2)}`:"Deviens entraîneur d'un club";
   const r=cfg.run;$('#hRes').classList.toggle('hidden',!r);if(r)$('#hResS').textContent=`${COMPS[r.comp].run} · ${TEAMS[r.user].n}`;window.scrollTo(0,0)}
 function openMenu(){show1('#menu');$('#mTitle').textContent=MM==='comp'?COMPS[cfg.comp].run:cfg.mode==='pvp'?'2 joueurs':'Match rapide';panel('a');panel('b');help();window.scrollTo(0,0)}
 function showSet(){const v=['#home','#menu'].find(x=>!$(x).classList.contains('hidden'));SETFROM=v||'#home';show1('#set');help();window.scrollTo(0,0)}
@@ -6845,6 +6857,29 @@ function kPadCap(){if(!KCAP||KCAP.t!=='pad'||$('#keyp').classList.contains('hidd
   if(nj!=null&&performance.now()-KCAP.t0>250){if(nj===9||nj>=12){return true}pSet(KCAP.a,KCAP.b,nj);KCAP=null;setTimeout(showKeys,0);padUIprev=L[0]?L[0].buttons.map(b=>b.pressed):[]}return true}
 $('#kmapBtn').addEventListener('click',()=>{KCAP=null;showKeys()});
 kApply();
+
+/* ---------- accueil en rubriques : une carte à la fois, ‹ › pour défiler ---------- */
+const RUB={r:0,i:[]};
+function homeRub(){const H=$('#home');if(H.dataset.rub)return;H.dataset.rub=1;const hs=[...H.querySelectorAll(':scope > .hh')];if(!hs.length)return;const wrap=document.createElement('div');wrap.className='rubs';hs[0].before(wrap);
+  hs.forEach((h,i)=>{const t=h.nextElementSibling;const r=document.createElement('section');r.className='rub';r.dataset.r=i;
+    r.innerHTML=`<div><h2 class="hh">${h.textContent}<span class="rsub"></span></h2></div><div><div class="rbody"><button class="rarr" data-rd="-1" aria-label="Précédent">‹</button><div class="rtile"></div><button class="rarr" data-rd="1" aria-label="Suivant">›</button></div><div class="rdots"></div></div>`;
+    r.querySelector('.rtile').append(...t.children);h.remove();t.remove();wrap.append(r);RUB.i[i]=0});
+  wrap.addEventListener('click',e=>{const b=e.target.closest('.rarr');if(!b)return;e.stopPropagation();const r=+b.closest('.rub').dataset.r;RUB.r=r;rubStep(r,+b.dataset.rd)});
+  wrap.addEventListener('focusin',e=>{const r=e.target.closest('.rub');if(r){RUB.r=+r.dataset.r;rubRender()}})}
+const rubTiles=r=>[...document.querySelectorAll(`#home .rub[data-r="${r}"] .rtile .tile`)].filter(t=>!t.classList.contains('hidden'));
+function rubStep(r,d){const T=rubTiles(r);if(!T.length)return;RUB.i[r]=((RUB.i[r]||0)+d+T.length)%T.length;rubRender(true)}
+function rubRender(focus){document.querySelectorAll('#home .rub').forEach(R=>{const r=+R.dataset.r,T=rubTiles(r);let i=Math.min(RUB.i[r]||0,T.length-1);RUB.i[r]=i=Math.max(0,i);
+  R.querySelectorAll('.rtile .tile').forEach(t=>t.classList.toggle('on',t===T[i]));R.classList.toggle('act',r===RUB.r);
+  R.querySelector('.rdots').innerHTML=T.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('');
+  const nx=T[(i+1)%T.length];R.querySelector('.rsub').textContent=T.length>1?`${i+1} / ${T.length} · suivant : ${nx.querySelector('b').textContent}`:'';
+  R.querySelectorAll('.rarr').forEach(b=>b.style.visibility=T.length>1?'':'hidden');
+  if(focus&&r===RUB.r&&T[i]){T[i].focus({preventScroll:true});R.scrollIntoView({block:'nearest'})}})}
+function homeNav(dx,dy){const n=document.querySelectorAll('#home .rub').length;if(!n)return false;const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#home .hero')){if(dy>0)rubRender(true);return true}if(dy<0&&RUB.r===0&&ae&&ae.closest&&ae.closest('#home .rub')){const hb=$('#home .hset');hb&&hb.focus();document.querySelectorAll('#home .rub').forEach(R=>R.classList.remove('act'));return true}if(dy)RUB.r=clamp(RUB.r+dy,0,n-1);if(dx)rubStep(RUB.r,dx);rubRender(true);return true}
+const homeOn=()=>!G&&!$('#home').classList.contains('hidden')&&$('#intro').classList.contains('hidden');
+addEventListener('keydown',e=>{if(!homeOn()||KCAP)return;const t=e.target;if(t&&/INPUT|SELECT|TEXTAREA/.test(t.tagName))return;const c=e.code;
+  const D={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[c]||(KB.L.u.includes(c)?[0,-1]:KB.L.d.includes(c)?[0,1]:KB.L.l.includes(c)?[-1,0]:KB.L.r.includes(c)?[1,0]:null);
+  if(D){e.preventDefault();homeNav(D[0],D[1])}});
+homeRub();rubRender();
 
 showHome();introStart();
 window.__fc={get G(){return G},startGame,cfg};
