@@ -6740,24 +6740,26 @@ function selPads(L){const P=ctlPlan();let used=false;L.slice(0,2).forEach((g,i)=
   if(B(0)&&!S.p[0])selReady(sd);if(B(9)&&!S.p[9]){const gb=[$('#go'),$('#goC')].find(padVisible);gb&&gb.click()}
   if((B(4)&&!S.p[4])||(B(5)&&!S.p[5])){const bs=[...document.querySelectorAll('#comp button')].filter(padVisible);if(bs.length){let k=bs.findIndex(b=>b.dataset.v===cfg.comp);k=(k+(B(5)?1:-1)+bs.length)%bs.length;bs[k].click()}}
   S.p=g.buttons.map(b=>b.pressed)});return used}
-function padUI(){
+function padUI(){try{padUI1()}catch(e){console.warn('padUI',e)}requestAnimationFrame(padUI)}
+function padUI1(){
   const L=padList();if(L.length){if(!padSeen){padSeen=true;document.documentElement.classList.add('pad');help&&help()}}
   const ui=!G||G.paused||G.phase==='end';const g=L[0];
-  if(typeof kPadCap==='function'&&kPadCap()){requestAnimationFrame(padUI);return}
-  if(selOn()&&L.length&&selPads(L)){requestAnimationFrame(padUI);return}
+  // pendant le générique, ✕ sert seulement à le lancer/passer : ne rien cliquer derrière
+  const ie=$('#intro');if(ie&&!ie.classList.contains('hidden')){padUIprev=g?g.buttons.map(b=>b.pressed):[];return}
+  if(typeof kPadCap==='function'&&kPadCap())return;
+  if(selOn()&&L.length&&selPads(L))return;
   if(ui&&g){const B=j=>!!(g.buttons[j]&&g.buttons[j].pressed),P=padUIprev;
     let x=g.axes[0]||0,y=g.axes[1]||0;if(Math.abs(x)<.5)x=0;if(Math.abs(y)<.5)y=0;if(B(14))x=-1;if(B(15))x=1;if(B(12))y=-1;if(B(13))y=1;
     const now=performance.now();if((x||y)&&now>padNavT){padNavT=now+(padNavT&&now-padNavT<80?140:260);padMove(x,y)}if(!x&&!y)padNavT=0;
     if(B(0)&&!P[0]){const a=document.activeElement;if(a&&a.tagName==='BUTTON'&&padVisible(a))a.click();else padMove(0,1)}
     if(B(9)&&!P[9]&&!G&&!$('#menu').classList.contains('hidden')){const gb=[$('#go'),$('#goC')].find(padVisible);gb&&gb.click()}
     padUIprev=g.buttons.map(b=>b.pressed)}
-  requestAnimationFrame(padUI);
 }
 function padVisible(el){const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&!el.closest('.hidden')}
 function padMove(dx,dy){
   if(typeof homeOn==='function'&&homeOn()&&homeNav(dx,dy))return;
   const els=[...document.querySelectorAll('button')].filter(e=>padVisible(e)&&!e.closest('#tc')&&!e.closest('.sb'));if(!els.length)return;
-  const a=document.activeElement;if(!a||!els.includes(a)){els[0].focus();return}
+  const a=document.activeElement;if(!a||!els.includes(a)){const pr=[...document.querySelectorAll('#menu .ch[aria-pressed="true"],#box button.pri')].find(e=>els.includes(e));(pr||els[0]).focus();return}
   const r=a.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bs=1e9;
   for(const e of els){if(e===a)continue;const q=e.getBoundingClientRect(),ex=q.left+q.width/2,ey=q.top+q.height/2,vx=ex-cx,vy=ey-cy;const along=vx*dx+vy*dy;if(along<=4)continue;const perp=Math.abs(vx*dy-vy*dx);const sc=along+perp*2.2;if(sc<bs){bs=sc;best=e}}
   if(best){best.focus();best.scrollIntoView({block:'nearest'})}
@@ -7056,7 +7058,7 @@ function logoHome(){logoMount($('#hlogo'))}
 function logoHud(){const c=$('#mlogoC');if(!c||!G)return;const n=performance.now();if(n-(LOGO.ht||0)<66)return;LOGO.ht=n;drawLogo2D(c,n/1000)}
 
 const INTRO={on:false,T:[]};
-function introEnd(){if(!INTRO.on&&$('#intro').classList.contains('hidden'))return;INTRO.on=false;INTRO.T.forEach(clearTimeout);INTRO.T=[];const el=$('#intro');el.classList.add('out');try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}try{const o=INTRO.out,w=INTRO.wet;for(const g of[o,w])if(g){g.gain.cancelScheduledValues(AC.currentTime);g.gain.setTargetAtTime(0,AC.currentTime,.12)}setTimeout(()=>{try{o&&o.disconnect();w&&w.disconnect()}catch(e){}},700);INTRO.out=INTRO.wet=null}catch(e){}setTimeout(()=>{el.classList.add('hidden');el.className='hidden';try{logoHome()}catch(e){}},850)}
+function introEnd(){if(!INTRO.on&&$('#intro').classList.contains('hidden'))return;INTRO.on=false;INTRO.T.forEach(clearTimeout);INTRO.T=[];const el=$('#intro');el.classList.add('out');try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}try{const o=INTRO.out,w=INTRO.wet;for(const g of[o,w])if(g){g.gain.cancelScheduledValues(AC.currentTime);g.gain.setTargetAtTime(0,AC.currentTime,.12)}setTimeout(()=>{try{o&&o.disconnect();w&&w.disconnect()}catch(e){}},700);INTRO.out=INTRO.wet=null}catch(e){}setTimeout(()=>{el.classList.add('hidden');el.className='hidden';try{logoHome()}catch(e){}try{if(homeOn())rubRender(true)}catch(e){}},850)}
 function introPlay(){if(INTRO.on)return;try{audio()}catch(e){}INTRO.on=true;INTRO.t=performance.now();const el=$('#intro'),at=(ms,f)=>INTRO.T.push(setTimeout(f,ms));try{logoMount($('#i3d'),'intro')}catch(e){}
   el.classList.add('p1');try{introMusic()}catch(e){}
   at(3200,()=>{el.classList.add('p2','shake');setTimeout(()=>el.classList.remove('shake'),520)});at(3500,introVoice);at(4300,()=>el.classList.add('p3'));at(5600,()=>el.classList.add('p4'));at(7400,()=>el.classList.add('p5'));at(15200,introEnd)}
