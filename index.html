@@ -4847,6 +4847,9 @@ crowdOn=function(on){if(crowd){if(!crowd.stop){crowdOnSynth(false)}else{try{crow
   let rain=null;if(G&&G.wx&&G.wx.w==='pluie'){const r=AC.createBufferSource();r.buffer=NB;r.loop=true;const hf=AC.createBiquadFilter();hf.type='highpass';hf.frequency.value=2500;const rg=AC.createGain();rg.gain.value=.045;r.connect(hf);hf.connect(rg);rg.connect(AC.destination);r.start();rain=r}
   crowd={out,g:out,stop:()=>{for(const x of[bed,bed2,ten,fz])x&&x.s.stop();rain&&rain.stop()},
     upd:ex=>{const t=AC.currentTime;bed.g.gain.setTargetAtTime(.5+.25*ex,t,.4);if(ten)ten.g.gain.setTargetAtTime(Math.max(0,ex-.25)*.55,t,.35);if(fz)fz.g.gain.setTargetAtTime(.12+ex*.15,t,.5)}}};
+/* réveil du son après une pause, un changement d'appli ou une coupure (iPhone : contexte audio « interrompu ») */
+function audioWake(full){try{audio();if(!AC)return;const go=()=>{if(!G||!snd)return;if(!crowd)crowdOn(true);else if(crowd.out)crowd.out.gain.setTargetAtTime(G.paused?.25:1,AC.currentTime,.3)};
+  if(AC.state!=='running'){AC.resume().then(()=>{if(full&&crowd&&crowd.out&&G&&!G.paused){crowdOn(true)}go()}).catch(()=>{})}else go()}catch(e){}}
 function crowdUpd(){if(!crowd||!AC||!G)return;try{if(crowd.upd)crowd.upd(G.ex||0);else crowd.g.gain.setTargetAtTime(.035+.15*G.ex,AC.currentTime,.25)}catch(e){}}
 
 /* ---------- commentaires et public ---------- */
@@ -5082,9 +5085,9 @@ function mxPlay(m,n,start,speed,hold){const a=m.act[n];if(!a)return;const c=a.ge
 const HLQ={q:null,a:null,w:null,pq:null};
 function hmBend(m,name,ang){const b=m.B[name];if(!b||!b.parent)return;const T=THREE;if(!HLQ.q){HLQ.q=new T.Quaternion();HLQ.a=new T.Vector3();HLQ.pq=new T.Quaternion();HLQ.rq=new T.Quaternion()}
   m.root.getWorldQuaternion(HLQ.rq);HLQ.a.set(1,0,0).applyQuaternion(HLQ.rq);b.parent.getWorldQuaternion(HLQ.pq);HLQ.a.applyQuaternion(HLQ.pq.invert());HLQ.q.setFromAxisAngle(HLQ.a.normalize(),ang);b.quaternion.premultiply(HLQ.q)}
-function hmPosture(p,m){const A=m.act;if(!A)return;const v=m.ss||0,w=clamp((v-1.2)/3.6,0,1.15)*(1-(m.owv||0));if(w<.02)return;
-  const k=HMLEAN*w;hmBend(m,'Spine',k*.45);hmBend(m,'Spine1',k*.35);hmBend(m,'Spine2',k*.2);hmBend(m,'Neck',-k*.25);hmBend(m,'Head',-k*.15)}
-let HMLEAN=.34;
+function hmPosture(p,m){const A=m.act;if(!A)return;const v=m.ss||0,ow=1-(m.owv||0),rw=((A.run?A.run.getEffectiveWeight():0)+(A.dribble?A.dribble.getEffectiveWeight():0))*ow,w=clamp((v-1.2)/3.6,0,1)*ow;if(w<.02&&rw<.02)return;
+  const k=HMLEAN*w+HMRUN*Math.min(1,rw);hmBend(m,'Spine',k*.45);hmBend(m,'Spine1',k*.35);hmBend(m,'Spine2',k*.2);hmBend(m,'Neck',-k*.08);hmBend(m,'Head',k*.05)}
+let HMLEAN=.34,HMRUN=.2;
 function mxUpdate(p,m,sp,dt,lat){
   if(m.hm&&p.anim&&p.anim.t!==m.lastA){m.lastA=p.anim.t;let q=p.anim.n;if(q==='gkcatch'&&(p.anim.z??G.ball.z)<.45&&rnd()<.6)q='gkscoop';const skipD=(q==='gkcatch'||q==='gkscoop')&&p.dive>0&&m.one&&/^dive/.test(m.one.n);const L=skipD?null:HMC[q];if(L){const e=L[(rnd()*L.length)|0];let cn=e[0];if(q==='gkblock')cn=p.anim.left?'diveL':'diveR';mxPlay(m,cn,e[1],q==='gkblock'?1+rnd()*.3:1.05,p.anim.hold)}}
   if(!m.hm&&p.anim&&p.anim.t!==m.lastA){m.lastA=p.anim.t;const n=p.anim.n,S={strike:[.36,1.1],pass:[.36,1.15],receive:[.25,1.3],spin:[0,1.25],head:[.25,1.1],tackle:[.35,1.25],fallen:[0,1],gkcatch:[.55,1.2],gkblock:[.75,1.5],gkplace:[0,1]}[n]||[0,1];
@@ -6537,8 +6540,8 @@ function box(html){$('#box').innerHTML=html;$('#ov').classList.remove('hidden');
 new MutationObserver(()=>document.body.classList.toggle('modal',!$('#ov').classList.contains('hidden'))).observe(document.getElementById('ov'),{attributes:true,attributeFilter:['class']});
 function togglePause(){
   if(!G||G.phase==='end')return;G.paused=!G.paused;
-  if(G.paused){hush();box(`<h2>Pause</h2><p class="keys">${G.A.T.n} ${G.A.score} - ${G.B.score} ${G.B.T.n} · ${clk()}</p><div class="btns"><button class="pri" data-a="resume">Reprendre</button><button data-a="restart">Recommencer</button><button data-a="menu">Menu</button></div>`);$('#box button').focus()}
-  else{$('#ov').classList.add('hidden');if(document.activeElement)document.activeElement.blur();for(const k in K)K[k]=false;for(const k in E)E[k]=false;G.padInit=0}
+  if(G.paused){hush();try{if(crowd&&crowd.out)crowd.out.gain.setTargetAtTime(.25,AC.currentTime,.3)}catch(e){}box(`<h2>Pause</h2><p class="keys">${G.A.T.n} ${G.A.score} - ${G.B.score} ${G.B.T.n} · ${clk()}</p><div class="btns"><button class="pri" data-a="resume">Reprendre</button><button data-a="restart">Recommencer</button><button data-a="menu">Menu</button></div>`);$('#box button').focus()}
+  else{audioWake(true);$('#ov').classList.add('hidden');if(document.activeElement)document.activeElement.blur();for(const k in K)K[k]=false;for(const k in E)E[k]=false;G.padInit=0}
 }
 function showEnd(){
   const A=G.A,B=G.B,po=A.st.po+B.st.po||1,pa=Math.round(A.st.po/po*100);
@@ -6563,6 +6566,7 @@ $('#tacBtn').addEventListener('click',e=>{e.currentTarget.blur();if(G)cycleTac(G
 $('#vBtn').addEventListener('click',e=>{voiceOn=!voiceOn;e.currentTarget.setAttribute('aria-pressed',voiceOn);e.currentTarget.innerHTML=voiceOn?'🎙<span class="lb"> Voix</span>':'🤐<span class="lb"> Sans voix</span>';e.currentTarget.blur();if(!voiceOn)hush()});
 $('#sndBtn').addEventListener('click',e=>{snd=!snd;e.currentTarget.setAttribute('aria-pressed',snd);e.currentTarget.innerHTML=snd?'🔊<span class="lb"> Son</span>':'🔇<span class="lb"> Muet</span>';e.currentTarget.blur();audio();crowdOn(snd&&G&&G.phase!=='end')});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&!G.paused&&G.phase!=='end')togglePause()});
+for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,()=>{if(G&&AC&&AC.state!=='running')audioWake(true)},true);
 {
   const jz=$('#jz'),jb=$('#jb'),jk=$('#jk'),R=50;
   const mv=e=>{let dx=e.clientX-TJ.ox,dy=e.clientY-TJ.oy;const m=Math.hypot(dx,dy);if(m>R){dx*=R/m;dy*=R/m}jk.style.transform=`translate(${dx}px,${dy}px)`;const n=Math.hypot(dx,dy)/R;TJ.x=n<.15?0:dx/R;TJ.y=n<.15?0:dy/R};
