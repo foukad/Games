@@ -226,9 +226,11 @@ html.pad input:focus{outline:3px solid var(--acc)}
 @media(min-width:2200px){html{font-size:20px}body{font-size:20px}.scr{max-width:min(2100px,88vw)}}
 
 #intro #i3d{position:absolute;inset:0;pointer-events:none}#intro #i3d canvas{display:block}
-#intro .ilj{position:absolute;bottom:9%;left:0;right:0;text-align:center;margin:0;font:800 min(6.4vw,48px)/1 'Saira Condensed',Barlow,sans-serif;letter-spacing:.9em;padding-left:.9em;text-transform:uppercase;color:#ffb347;text-shadow:0 0 26px #ff6a00aa;opacity:0;transition:opacity .8s,letter-spacing 1.6s,top 1.2s,bottom 1.2s,font-size 1.2s}
+#intro .ilj{position:absolute;bottom:9%;left:0;right:0;text-align:center;margin:0;font:800 min(6.4vw,48px)/1 'Saira Condensed',Barlow,sans-serif;letter-spacing:.9em;padding-left:.9em;text-transform:uppercase;color:#ffb347;text-shadow:0 0 26px #ff6a00aa;opacity:0;transition:opacity .8s,letter-spacing 1.6s}
 #intro.p4 .ilj{opacity:1;letter-spacing:.22em;padding-left:.22em}
-#intro.p5 .ilj{bottom:54%;font-size:min(4.4vw,30px)}
+#intro.p5 .ilj{opacity:0;transition:opacity .5s}
+html:has(#intro:not(.hidden)),html:has(#intro:not(.hidden)) body{overflow:hidden;overscroll-behavior:none}
+#intro{touch-action:none;overscroll-behavior:contain}
 .hbrand{display:flex;align-items:center;gap:clamp(8px,1.6vw,18px)}
 .hlogo{width:clamp(76px,10vw,128px);height:clamp(76px,10vw,128px);aspect-ratio:1;flex:none;border-radius:50%;background:radial-gradient(circle,#ff6a0026 40%,transparent 72%)}.hlogo canvas{display:block;width:100%;height:100%}
 .hslog{font:800 clamp(15px,1.6vw,20px)/1.1 'Saira Condensed',sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#ffb347;margin:4px 0 2px;text-shadow:0 0 16px #ff6a0055}
@@ -7025,7 +7027,7 @@ function introPlay(){if(INTRO.on)return;try{audio()}catch(e){}INTRO.on=true;INTR
   at(3200,()=>{el.classList.add('p2','shake');setTimeout(()=>el.classList.remove('shake'),520)});at(3500,introVoice);at(4300,()=>el.classList.add('p3'));at(5600,()=>el.classList.add('p4'));at(7400,()=>el.classList.add('p5'));at(15200,introEnd)}
 function introInput(){const el=$('#intro');if(el.classList.contains('hidden')||el.classList.contains('out'))return false;if(!INTRO.on)introPlay();else if(performance.now()-INTRO.t>900)introEnd();return true}
 function introStart(force){if(cfg.intro===false&&!force)return;const el=$('#intro');el.className='';if(INTRO.bound)return;INTRO.bound=1;
-  el.addEventListener('click',introInput);addEventListener('keydown',e=>{if(introInput())e.preventDefault()},true);addEventListener('touchstart',()=>{},{passive:true});
+  el.addEventListener('click',introInput);for(const ev of['wheel','touchmove'])el.addEventListener(ev,e=>e.preventDefault(),{passive:false});addEventListener('keydown',e=>{if(introInput())e.preventDefault()},true);addEventListener('touchstart',()=>{},{passive:true});
   let pv=false;const poll=()=>{if(el.classList.contains('hidden'))return;let p=false;try{for(const g of padList())if(g.buttons.some(b=>b.pressed))p=true}catch(e){}if(p&&!pv)introInput();pv=p;requestAnimationFrame(poll)};requestAnimationFrame(poll)}
 if(cfg.snd===false)snd=false;if(cfg.voice===false)voiceOn=false;try{loadMX()}catch(e){}try{loadHM()}catch(e){}
 /* ---------- touches personnalisables (clavier J1/J2, manette) ---------- */
