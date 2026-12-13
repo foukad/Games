@@ -79,10 +79,13 @@ h1 span{color:var(--acc)}
 .rbody{display:grid;grid-template-columns:44px 1fr 44px;align-items:stretch;gap:8px}
 .rarr{border-radius:12px;font:700 28px/1 Barlow,sans-serif;padding:0;min-height:96px;background:#ffffff12;color:#fff;border:1px solid #ffffff22}
 .rarr:hover,.rarr:focus{background:var(--acc);color:#04121a}
-.rtile{display:flex;min-width:0}.rtile .tile{display:none;width:100%;min-height:96px;grid-column:auto;grid-row:auto}.rtile .tile.on{display:flex}.rtile .tile.big b{font-size:clamp(26px,4vw,40px)}
+.rtile{position:relative;overflow:hidden;min-width:0;--cw:50%;border-radius:16px;touch-action:pan-y;-webkit-mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.rtrack{display:flex;gap:12px;transition:transform .38s cubic-bezier(.2,.8,.2,1);will-change:transform}
+.rtile .tile{flex:0 0 var(--cw);min-height:104px;grid-column:auto;grid-row:auto;opacity:.42;transform:scale(.9);filter:saturate(.7);transition:opacity .3s,transform .3s,filter .3s}.rtile .tile.on{opacity:1;transform:none;filter:none}.rtile .tile.big b{font-size:clamp(26px,4vw,40px)}
 .rdots{grid-column:2;display:flex;gap:5px;justify-content:center;margin-top:-4px}.rdots i{width:7px;height:7px;border-radius:50%;background:#ffffff30}.rdots i.on{background:var(--acc)}
-@media(max-width:640px){.rub{grid-template-columns:1fr}.rdots{grid-column:1}}
-@media(max-height:500px){.rarr,.rtile .tile{min-height:70px}.rub{padding:6px 10px}.rub .hh{font-size:18px}.rub .rsub{display:none}}
+@media(max-width:700px){.rub{grid-template-columns:1fr;gap:6px;padding:10px 0 8px;border-radius:16px}.rub>div:first-child{padding:0 12px}.rub .hh{font-size:18px}.rbody{grid-template-columns:1fr}.rarr{display:none}.rtile{--cw:74%;-webkit-mask:none;mask:none}.rtile .tile{min-height:120px}.rdots{grid-column:1;margin-top:4px}}
+@media(min-width:1200px){.rtile{--cw:46%}.rtile .tile{min-height:120px}}
+@media(max-height:500px){.rarr,.rtile .tile{min-height:72px}.rub{padding:6px 10px;grid-template-columns:150px 1fr}.rub .hh{font-size:17px}.rub .rsub{display:none}.rbody{grid-template-columns:36px 1fr 36px}.rarr{display:block;min-height:72px}.rtile{--cw:50%}.rtile .tile small{display:none}}
 .tp h2 i{font-style:normal;padding:2px 9px;border-radius:99px;margin-left:8px;color:#04121a;font-weight:600}
 .cur{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:10px;align-items:center}
 .arr{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#0a1c12;font-size:18px}
@@ -6863,13 +6866,17 @@ const RUB={r:0,i:[]};
 function homeRub(){const H=$('#home');if(H.dataset.rub)return;H.dataset.rub=1;const hs=[...H.querySelectorAll(':scope > .hh')];if(!hs.length)return;const wrap=document.createElement('div');wrap.className='rubs';hs[0].before(wrap);
   hs.forEach((h,i)=>{const t=h.nextElementSibling;const r=document.createElement('section');r.className='rub';r.dataset.r=i;
     r.innerHTML=`<div><h2 class="hh">${h.textContent}<span class="rsub"></span></h2></div><div><div class="rbody"><button class="rarr" data-rd="-1" aria-label="Précédent">‹</button><div class="rtile"></div><button class="rarr" data-rd="1" aria-label="Suivant">›</button></div><div class="rdots"></div></div>`;
-    r.querySelector('.rtile').append(...t.children);h.remove();t.remove();wrap.append(r);RUB.i[i]=0});
-  wrap.addEventListener('click',e=>{const b=e.target.closest('.rarr');if(!b)return;e.stopPropagation();const r=+b.closest('.rub').dataset.r;RUB.r=r;rubStep(r,+b.dataset.rd)});
+    const tr=document.createElement('div');tr.className='rtrack';tr.append(...t.children);r.querySelector('.rtile').append(tr);h.remove();t.remove();wrap.append(r);RUB.i[i]=0;
+    const rt=r.querySelector('.rtile');let sx=null,sy=0;rt.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+    rt.addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.3){RUB.r=i;rubStep(i,dx<0?1:-1);rt.dataset.sw=Date.now()}},{passive:true})});
+  addEventListener('resize',()=>rubRender());
+  wrap.addEventListener('click',e=>{const tl=e.target.closest('.tile'),rt=e.target.closest('.rtile');if(rt&&Date.now()-(+rt.dataset.sw||0)<400){e.stopPropagation();return}if(tl&&!tl.classList.contains('on')){e.stopPropagation();const r=+tl.closest('.rub').dataset.r,T=rubTiles(r);RUB.r=r;RUB.i[r]=Math.max(0,T.indexOf(tl));rubRender(true);return}const b=e.target.closest('.rarr');if(!b)return;e.stopPropagation();const r=+b.closest('.rub').dataset.r;RUB.r=r;rubStep(r,+b.dataset.rd)});
   wrap.addEventListener('focusin',e=>{const r=e.target.closest('.rub');if(r){RUB.r=+r.dataset.r;rubRender()}})}
 const rubTiles=r=>[...document.querySelectorAll(`#home .rub[data-r="${r}"] .rtile .tile`)].filter(t=>!t.classList.contains('hidden'));
 function rubStep(r,d){const T=rubTiles(r);if(!T.length)return;RUB.i[r]=((RUB.i[r]||0)+d+T.length)%T.length;rubRender(true)}
 function rubRender(focus){document.querySelectorAll('#home .rub').forEach(R=>{const r=+R.dataset.r,T=rubTiles(r);let i=Math.min(RUB.i[r]||0,T.length-1);RUB.i[r]=i=Math.max(0,i);
-  R.querySelectorAll('.rtile .tile').forEach(t=>t.classList.toggle('on',t===T[i]));R.classList.toggle('act',r===RUB.r);
+  R.querySelectorAll('.rtile .tile').forEach(t=>t.classList.toggle('on',t===T[i]));
+  {const rt=R.querySelector('.rtile'),tr=R.querySelector('.rtrack');if(rt&&tr&&T[i]){const W=rt.clientWidth,cw=T[i].offsetWidth,gap=12;tr.style.transform=`translateX(${(W-cw)/2-i*(cw+gap)}px)`}}R.classList.toggle('act',r===RUB.r);
   R.querySelector('.rdots').innerHTML=T.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('');
   const nx=T[(i+1)%T.length];R.querySelector('.rsub').textContent=T.length>1?`${i+1} / ${T.length} · suivant : ${nx.querySelector('b').textContent}`:'';
   R.querySelectorAll('.rarr').forEach(b=>b.style.visibility=T.length>1?'':'hidden');
