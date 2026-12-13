@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Étoile de foot</title>
+<title>F2A Football Arena 27</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -229,11 +229,11 @@ html.pad input:focus{outline:3px solid var(--acc)}
 </head>
 <body>
 <div id="intro" class="hidden" aria-label="Générique"><div class="iz"><div class="ibeam"></div><div class="igl"></div>
-  <div class="ilogo"><span>F</span><span>2</span><span>A</span></div><div class="ilj">LE JEU</div><div class="ititle">Étoile <b>de foot</b></div>
-  <div class="icred"><div class="icr"><p class="ic1">Un jeu <b>F2A</b></p><p><i>Drapeaux</i>flag-icons, Panayiotis Lipiridis (licence MIT)</p><p><i>Ballon</i>« Football Design Blue », NAEEMSADIQ (CC BY 4.0)</p><p><i>Trophée</i>« Football Trophy », Lasercat (CC BY 4.0)</p><p><i>Joueurs et animations</i>Mixamo (Adobe)</p><p><i>Sons du stade</i>Mixkit</p><p><i>Moteur 3D</i>three.js (licence MIT)</p><p><i>Musique et voix du générique</i>créées dans le jeu</p><p class="ic1">F2A, <b>le jeu</b></p></div></div>
+  <div class="ilogo"><span>F</span><span>2</span><span>A</span></div><div class="ilj">LE JEU</div><div class="ititle">Football Arena <b>27</b></div>
+  <div class="icred"><div class="icr"><p class="ic1">Un jeu <b>F2A</b></p><p><i>Drapeaux</i>flag-icons, Panayiotis Lipiridis (licence MIT)</p><p><i>Ballon</i>« Football Design Blue », NAEEMSADIQ (CC BY 4.0)</p><p><i>Trophée</i>« Football Trophy », Lasercat (CC BY 4.0)</p><p><i>Joueurs et animations</i>Mixamo (Adobe)</p><p><i>Sons du stade</i>Mixkit</p><p><i>Moteur 3D</i>three.js (licence MIT)</p><p><i>Musique et voix du générique</i>créées dans le jeu</p><p class="ic1">F2A Football Arena 27</p><p class="ic1">F2A, <b>le jeu</b></p></div></div>
   <div class="itap" id="itap">Appuie sur une touche, touche l'écran<br>ou ✕ sur la manette</div><div class="iskip" id="iskip">Passer ›</div></div></div>
 <main id="home" class="scr">
-  <div class="hero"><div><h1>Étoile <span>de foot</span></h1><p class="sub">Choisis ton mode de jeu.</p></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
+  <div class="hero"><div><h1>F2A <span>Football Arena 27</span></h1><p class="sub">Choisis ton mode de jeu.</p></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
   <p class="note hidden" id="padBlk" style="border:1px solid #ffd23f;border-radius:12px;padding:10px 14px;color:#ffe9a6"></p>
   <h2 class="hh">Jouer</h2>
   <div class="tiles">
@@ -297,7 +297,7 @@ html.pad input:focus{outline:3px solid var(--acc)}
   <h2 class="rh">Son et commentaire</h2><div class="setg">
     <div class="opt">Son du stade <div class="seg" id="sndv"><button data-v="1">Activé</button><button data-v="0">Coupé</button></div></div>
     <div class="opt">Commentaire (voix) <div class="seg" id="voxv"><button data-v="1">Activé</button><button data-v="0">Coupé</button></div></div>
-    <div class="opt">Générique « F2A, le jeu » <div class="seg" id="introv"><button data-v="1">Au lancement</button><button data-v="0">Désactivé</button><button data-v="play">▶ Revoir</button></div></div>
+    <div class="opt">Générique « F2A Football Arena 27 » <div class="seg" id="introv"><button data-v="1">Au lancement</button><button data-v="0">Désactivé</button><button data-v="play">▶ Revoir</button></div></div>
   </div>
   <h2 class="rh">Commandes</h2><button class="go2b" id="kmapBtn" style="margin-bottom:10px">🎮 Personnaliser les touches (clavier et manette)</button><div class="help" id="help"></div>
   <h2 class="rh">Crédits</h2><div class="note" style="line-height:1.7">Drapeaux : flag-icons par Panayiotis Lipiridis (github.com/lipis/flag-icons), licence MIT. Écussons des clubs inventés pour le jeu.<br>Ballon : « Football Design Blue » par NAEEMSADIQ (sketchfab.com/NAEEMSKT), licence CC BY 4.0, texture réduite et maillage simplifié.<br>Trophée : « Football Trophy » par Lasercat (sketchfab.com/Lasercat), licence CC BY 4.0, rendu en image dorée.<br>Joueurs : personnage et animations Mixamo (Adobe). Sons du stade : Mixkit (licence gratuite).</div>
@@ -5913,7 +5913,7 @@ function drawWorld(){
     else if(p.k==='flare'){const r=.5+rnd()*.35;const g=ctx.createRadialGradient(p.x,-p.h,0,p.x,-p.h,r*2.2);g.addColorStop(0,'#fff6d0');g.addColorStop(.3,p.c);g.addColorStop(1,'rgba(255,60,20,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,-p.h,r*2.2,0,7);ctx.fill()}
     else if(p.k==='flash'){ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(p.x,-p.h,.22,0,7);ctx.fill()}}
   ctx.fillStyle='#0b2236';ctx.fillRect(-12,-1.1,129,1.1);ctx.font='800 .8px "Saira Condensed",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-  for(let x=7;x<PW;x+=15){ctx.fillStyle=(x/15|0)%2?'#ffd23f':'#ffffff';ctx.fillText('ÉTOILE DE FOOT',x,-.55,13)}
+  for(let x=7;x<PW;x+=15){ctx.fillStyle=(x/15|0)%2?'#ffd23f':'#ffffff';ctx.fillText('F2A FOOTBALL ARENA 27',x,-.55,13)}
   ctx.fillStyle='#00000099';ctx.fillRect(-30,-11.6,165,.8);
 }
 function goalNet(s,front){
@@ -6054,7 +6054,7 @@ function initR3(){
     const fl=new T.Mesh(new T.CylinderGeometry(.025,.025,1.5,6),lam('#dddddd'));fl.position.copy(W(x,y,.75));sc.add(fl);
     const fg=new T.Mesh(new T.PlaneGeometry(.45,.32),new T.MeshLambertMaterial({color:'#ffd23f',side:T.DoubleSide}));fg.position.copy(W(x,y,1.33));fg.position.x+=.23*sx;sc.add(fg)}
   // panneaux LED
-  const led=ctex(1024,64,(c,w,h)=>{c.fillStyle='#05070d';c.fillRect(0,0,w,h);c.font='800 44px "Saira Condensed",Impact,sans-serif';c.textBaseline='middle';for(let i=0;i<4;i++){c.fillStyle=i%2?'#ffd23f':'#ffffff';c.fillText('ÉTOILE DE FOOT',i*256+16,34,224)}},6,1);
+  const led=ctex(1024,64,(c,w,h)=>{c.fillStyle='#05070d';c.fillRect(0,0,w,h);c.font='800 44px "Saira Condensed",Impact,sans-serif';c.textBaseline='middle';for(let i=0;i<4;i++){c.fillStyle=i%2?'#ffd23f':'#ffffff';c.fillText('F2A FOOTBALL ARENA 27',i*256+16,34,224)}},6,1);
   const ledM=new T.MeshBasicMaterial({map:led});
   const board=(x,y,len,rot)=>{const m=new T.Mesh(new T.BoxGeometry(len,.9,.12),ledM);m.position.copy(W(x,y,.45));m.rotation.y=rot;sc.add(m)};
   board(52.5,-4.5,104,0);board(52.5,PH+4.5,104,0);board(-4.5,34,44,Math.PI/2);board(PW+4.5,34,44,Math.PI/2);

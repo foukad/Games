@@ -1,4 +1,4 @@
-# Étoile de foot
+# F2A Football Arena 27
 
 Jeu de football 3D qui tourne directement dans le navigateur (HTML + JavaScript + [Three.js](https://threejs.org/) r128). Tout le jeu tient dans un seul fichier, `index.html`.
 

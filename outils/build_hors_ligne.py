@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Fabrique la version hors ligne d'Étoile de foot (F2A, le jeu).
+"""Fabrique la version hors ligne de F2A Football Arena 27.
 Usage : python3 build_hors_ligne.py [index.html] [sortie.html]
 Intègre three.js r128 (MIT) et les polices Barlow / Saira Condensed (SIL OFL 1.1)
 dans un seul fichier HTML qui s'ouvre d'un double-clic, sans internet."""
 import base64, os, re, sys
 H = os.path.dirname(os.path.abspath(__file__))
 src = sys.argv[1] if len(sys.argv) > 1 else os.path.join(H, '..', 'index.html')
-out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(H, '..', 'hors-ligne', 'F2A-Etoile-de-foot.html')
+out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(H, '..', 'hors-ligne', 'F2A-Football-Arena-27.html')
 s = open(src, encoding='utf8').read()
 three = open(os.path.join(H, 'three-r128.min.js'), encoding='utf8').read()
 tag = '<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>'
