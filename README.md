@@ -1,5 +1,7 @@
 # F2A Football Arena 27
 
+*Allume le stade.*
+
 Jeu de football 3D qui tourne directement dans le navigateur (HTML + JavaScript + [Three.js](https://threejs.org/) r128). Tout le jeu tient dans un seul fichier, `index.html`.
 
 ## Contenu
@@ -55,6 +57,7 @@ Sur téléphone (iPhone, Android), des commandes tactiles apparaissent : joystic
 
 ## Crédits
 
+- Logo F2A (flamme, ballon et texte en cercle) et nom du jeu en 3D : créés pour le jeu, police Saira Condensed (SIL OFL) convertie pour les lettres en relief.
 - Drapeaux des sélections : flag-icons par Panayiotis Lipiridis (https://github.com/lipis/flag-icons), licence MIT. Les écussons des clubs sont inventés pour le jeu (aucun logo officiel).
 - Ballon : « Football Design Blue » par NAEEMSADIQ (https://sketchfab.com/NAEEMSKT), licence CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Texture réduite et maillage simplifié.
 - Trophée : « Football Trophy » par Lasercat (https://sketchfab.com/Lasercat), licence CC BY 4.0. Rendu en image dorée.
