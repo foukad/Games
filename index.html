@@ -253,6 +253,7 @@ html:has(#intro:not(.hidden)),html:has(#intro:not(.hidden)) body{overflow:hidden
 .mrub .rtile{--cw:46%}.mrub.mc .rtile{--cw:34%}
 @media(max-width:700px){.mrub .rtile{--cw:78%}.mrub.mc .rtile{--cw:62%}}
 @media(max-height:500px){.mrub .rtrack>button{min-height:72px}.mrub #comp>button small{display:none}}
+#box .subl{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;max-height:44vh;overflow:auto;text-align:left}#box .subl button{text-align:left}#box .subl small{opacity:.7;font-weight:400}
 </style>
 </head>
 <body>
@@ -5338,16 +5339,18 @@ function nearestOut(tm,x,y,excl){let b=null,bd=1e9;for(const p of tm.pl){if(p.ro
 function switchCtrl(tm,manual){if(G.meP&&tm===G.meP.team&&tm.pl.includes(G.meP)){tm.ctrl=G.meP;return}const b=G.ball,x=b.x+b.vx*.4,y=b.y+b.vy*.4;const n=nearestOut(tm,x,y,manual?tm.ctrl:null);if(!n)return;if(manual||!tm.ctrl||dist(n,{x,y})<dist(tm.ctrl,{x,y})-2)tm.ctrl=n;tm.ctrl.charge=0}
 
 function subCand(tm){
-  if(!G||tm.subs>=5||!tm.bench||!tm.bench.length||(tm.human&&cfg.subs==='off')||G.time-tm.lastSub<15)return null;const late=G.half===2||G.t>G.dur*.45;
+  if(!G||tm.subs>=5||!tm.bench||!tm.bench.length)return null;
+  if(tm.subReq){const r=tm.subReq;if(tm.pl.includes(r)&&r!==G.ball.owner&&r.role!=='GK')return r;tm.subReq=null}
+  if((tm.human&&cfg.subs==='off')||G.time-tm.lastSub<15)return null;const late=G.half===2||G.t>G.dur*.45;
   return tm.pl.filter(p=>p.role!=='GK'&&!p.me&&p!==G.ball.owner&&(p.inj||(late&&(p.fat||0)>(tm.subTh??(tm.subTh=.36+rnd()*.16))))).sort((a,b)=>(b.inj?2:0)+(b.fat||0)-(a.inj?2:0)-(a.fat||0))[0]||null}
-function subApply(tm,c){const num=tm.bench.shift(),old=c.name;Object.assign(c,{name:'n°'+num,num,fat:0,sta:1,inj:false,yc:0,hair:pick(HAIR),hairSet:0,anim:null,stun:0,slide:0,skill:null,dive:0,charge:0,near:0});tm.subs++;tm.lastSub=G.time;G.stop+=.3;
+function subApply(tm,c){if(tm.subReq===c)tm.subReq=null;const num=tm.bench.shift(),old=c.name;Object.assign(c,{name:'n°'+num,num,fat:0,sta:1,inj:false,yc:0,hair:pick(HAIR),hairSet:0,anim:null,stun:0,slide:0,skill:null,dive:0,charge:0,near:0});tm.subs++;tm.lastSub=G.time;G.stop+=.3;
   if(R3.ok&&R3.rebuild)R3.rebuild(c);return{num,old}}
 function autoSub(tm){const c=subCand(tm);if(!c)return;const r=subApply(tm,c);
   banner('Remplacement',`${r.old} sort · ${tm.T.n} (${tm.subs}/5)`,1.8);if(rnd()<.6)com('sub',{tm,p:c})}
 /* séquence de remplacement : le 4e arbitre lève le panneau, le joueur sort vers son banc, le remplaçant entre */
 function subHook(next){if(G.subNo)return false;if(R3.ok&&G.phase!=='end'){const L=[];
-    if(G.time-(G.subSeqT??-99)<25&&!G.teams.some(t=>{const c=subCand(t);return c&&c.inj}))return false;
-    {let best=null,bs=-1;for(const tm of G.teams){const c=subCand(tm);if(!c)continue;const sc=(c.inj?5:0)+(c.fat||0)+rnd()*.05;if(sc>bs){bs=sc;best={tm,c}}}if(best)L.push({tm:best.tm,c:best.c,outN:best.c.num,outName:best.c.name,inN:best.tm.bench[0],st:0})}
+    if(G.time-(G.subSeqT??-99)<25&&!G.teams.some(t=>{const c=subCand(t);return c&&(c.inj||c===t.subReq)}))return false;
+    {let best=null,bs=-1;for(const tm of G.teams){const c=subCand(tm);if(!c)continue;const sc=(c.inj?5:0)+(c===tm.subReq?3:0)+(c.fat||0)+rnd()*.05;if(sc>bs){bs=sc;best={tm,c}}}if(best)L.push({tm:best.tm,c:best.c,outN:best.c.num,outName:best.c.name,inN:best.tm.bench[0],st:0})}
     if(L.length){G.subSeqT=G.time;const b=G.ball;b.vx=b.vy=b.vz=0;L.forEach((e,k)=>{e.ex=52.5+(L.length>1?(k?1.6:-1.6):(e.tm===G.A?-1.4:1.4));e.bx=e.tm===G.A?44:61;e.c.spr=false;e.c.slide=0;e.c.stun=0});
       G.subS={L,t0:G.time,k:0,kt:G.time};G.phase='sub';G.phaseT=16;
       G.next=()=>{G.subS=null;G.phase='play';G.subNo=true;try{next()}finally{G.subNo=false}};
@@ -5401,7 +5404,7 @@ function kickoff(tm){G.koPass=null;G.spOn=null;if(subHook(()=>kickoff(tm)))retur
   if(G.time<1||G.half===2&&!G.tifo2){G.tifoT=G.time-(G.time<1?0:0);if(G.half===2)G.tifo2=1}
   G.phase='play';banner("Coup d'envoi",G.time<1?`${tm.T.n} · ${wxLabel()}`:tm.T.n,G.time<1?2.4:1.4);whistle();G.cel=null;com(G.time<1?'start':G.half===2&&G.A.score+G.B.score===G.goalsAtHalf&&!G.saidSecond?(G.saidSecond=1,'second'):'kick',{tm});
 }
-function setPiece(tm,type,x,y){if(subHook(()=>setPiece(tm,type,x,y)))return;if(type!=='throw'&&type!=='gk')G.lastSP=G.time;
+function setPiece(tm,type,x,y){if(type!=='pen'&&subHook(()=>setPiece(tm,type,x,y)))return;if(type!=='throw'&&type!=='gk')G.lastSP=G.time;
   const b=G.ball,opp=other(tm);let tk,fx,fy;clearPen();G.koPass=null;b.offs=null;G.spType=type;for(const t of G.teams)for(const q of t.pl){q.wall=null;q.slide=0;q.stun=0}
   const gx=tm.dir>0?PW:0;
   if(type==='gk'){tk=tm.gk;x=tm.dir>0?5.5:PW-5.5;y=34;fx=tm.dir;fy=0}
@@ -6640,7 +6643,7 @@ function box(html){$('#box').innerHTML=html;$('#ov').classList.remove('hidden');
 new MutationObserver(()=>document.body.classList.toggle('modal',!$('#ov').classList.contains('hidden'))).observe(document.getElementById('ov'),{attributes:true,attributeFilter:['class']});
 function togglePause(){
   if(!G||G.phase==='end')return;G.paused=!G.paused;
-  if(G.paused){hush();try{if(crowd&&crowd.out)crowd.out.gain.setTargetAtTime(.25,AC.currentTime,.3)}catch(e){}box(`<h2>Pause</h2><p class="keys">${G.A.T.n} ${G.A.score} - ${G.B.score} ${G.B.T.n} · ${clk()}</p><div class="btns"><button class="pri" data-a="resume">Reprendre</button><button data-a="restart">Recommencer</button><button data-a="menu">Menu</button></div>`);$('#box button').focus()}
+  if(G.paused){hush();try{if(crowd&&crowd.out)crowd.out.gain.setTargetAtTime(.25,AC.currentTime,.3)}catch(e){}box(`<h2>Pause</h2><p class="keys">${G.A.T.n} ${G.A.score} - ${G.B.score} ${G.B.T.n} · ${clk()}</p><div class="btns"><button class="pri" data-a="resume">Reprendre</button><button data-a="restart">Recommencer</button>${G.teams.some(t=>t.human&&t.subs<5&&t.bench&&t.bench.length)?'<button data-a="subm">🔁 Changement</button>':''}<button data-a="menu">Menu</button></div>`);$('#box button').focus()}
   else{audioWake(true);$('#ov').classList.add('hidden');if(document.activeElement)document.activeElement.blur();for(const k in K)K[k]=false;for(const k in E)E[k]=false;G.padInit=0}
 }
 function showEnd(){
@@ -6653,7 +6656,15 @@ function showEnd(){
   ${G.meP?(()=>{const m=MS(G.meP),r=pcRating(m,A.score,B.score,pcRole(cfg.pc||{pos:'FW'}));return`<p class="keys"><b>${G.meP.name}</b> · note ${r} · ${m.g} but${m.g>1?'s':''} · ${m.a} passe${m.a>1?'s':''} déc. · ${m.sh} tir${m.sh>1?'s':''} · ${m.pa} passes</p>`})():''}
   ${G.run?`<div class="btns"><button class="pri" data-a="cont">${G.run==='car'||G.run==='pc'?'Continuer la carrière':'Continuer la compétition'}</button></div>`:'<div class="btns"><button class="pri" data-a="restart">Revanche</button><button data-a="teams">Changer d\'équipes</button></div>'}`);
 }
-$('#box').addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.a;if(a==='resume')togglePause();else if(a==='restart'){RUNM=G&&G.run;RUNO=G&&G.runObj;startGame()}else if(a==='teams')toMenu('menu');else if(a==='menu'){const r=G&&G.run;if(r){hush();G=null;cancelAnimationFrame(raf);crowdOn(false);r==='car'?showCareer():r==='pc'?showPC():showCup()}else toMenu()}
+function subMenu(){const H=G.teams.filter(t=>t.human);let h='<h2>Changement</h2><p class="keys">Choisis le joueur qui sort. Le changement se fera au prochain arrêt de jeu (touche, corner, six mètres, coup franc, hors-jeu ou but).</p>';
+  for(const tm of H){const ti=G.teams.indexOf(tm);h+=`<p class="keys"><b>${tm.T.n}</b> · ${tm.subs}/5 changements · entre : n°${tm.bench[0]??'-'}${tm.subReq?` · demandé : ${tm.subReq.name}`:''}</p><div class="btns subl">`;
+    if(tm.subs<5&&tm.bench.length)for(const p of tm.pl){if(p.role==='GK')continue;const f=Math.round((1-(p.fat||0))*100);h+=`<button data-a="subp" data-t="${ti}" data-p="${tm.pl.indexOf(p)}" class="${tm.subReq===p?'pri':''}">n°${p.num} ${p.name}<small> · forme ${f}%${p.inj?' · blessé':''}</small></button>`}
+    if(tm.subReq)h+=`<button data-a="subx" data-t="${ti}">Annuler la demande</button>`;h+='</div>'}
+  h+='<div class="btns"><button class="pri" data-a="resume">Reprendre</button></div>';box(h);$('#box button').focus()}
+$('#box').addEventListener('click',e=>{const bt=e.target.closest('button'),a=bt?.dataset.a;if(a==='subm'){subMenu();return}
+  if(a==='subp'&&G){const tm=G.teams[+bt.dataset.t],p=tm.pl[+bt.dataset.p];if(p){tm.subReq=p;G.skTxt={p,txt:`Changement demandé : ${p.name} sortira au prochain arrêt de jeu`,t:G.time}}subMenu();return}
+  if(a==='subx'&&G){G.teams[+bt.dataset.t].subReq=null;subMenu();return}
+  if(a==='resume')togglePause();else if(a==='restart'){RUNM=G&&G.run;RUNO=G&&G.runObj;startGame()}else if(a==='teams')toMenu('menu');else if(a==='menu'){const r=G&&G.run;if(r){hush();G=null;cancelAnimationFrame(raf);crowdOn(false);r==='car'?showCareer():r==='pc'?showPC():showCup()}else toMenu()}
   else if(a==='cont'&&G.run==='pc'){const sc=[G.A.score,G.B.score],ro=G.runObj,m=G.meP?Object.assign({},MS(G.meP)):{g:0,a:0,sh:0,pa:0,tk:0};hush();G=null;cancelAnimationFrame(raf);crowdOn(false);pcResult(cfg.pc,ro,sc,m);showPC()}
   else if(a==='cont'){const sc=[G.A.score,G.B.score,G.runT],car=G.run==='car',ro=G.runObj,nm=Object.entries(G.sc||{}).flatMap(([n,k])=>Array(k).fill(n));hush();G=null;cancelAnimationFrame(raf);crowdOn(false);if(car)careerResult(sc,ro,nm);else{recordRound(cfg.run,sc);showCup()}}});
 $('#pauseBtn').addEventListener('click',e=>{e.currentTarget.blur();togglePause()});
