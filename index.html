@@ -124,6 +124,7 @@ kbd{font:600 12px Barlow,sans-serif;background:#1d3a28;border:1px solid #2d5a3e;
 .tm{color:var(--acc);min-width:2.6em;text-align:center;font-variant-numeric:tabular-nums}
 .sb button{background:#0e2418;border:1px solid var(--line);border-radius:8px;min-width:44px;height:34px;font:600 14px Barlow,sans-serif;padding:0 10px}
 #wrap{position:relative;flex:1 1 auto;width:100%;min-height:0}
+#clock{font-variant-numeric:tabular-nums;white-space:nowrap}
 #refb{position:absolute;left:8px;top:64px;z-index:25;display:flex;gap:.6em;align-items:center;background:rgba(8,14,12,.78);color:#fff;border:1px solid rgba(255,212,0,.5);border-radius:999px;padding:.25em .8em;font-size:.78em;white-space:nowrap}#refb b{color:#ffd400}#refb button{font:inherit;color:#fff;background:#1d2a24;border:1px solid #3c5246;border-radius:999px;padding:.15em .6em;cursor:pointer}
 #refq{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);z-index:30;width:min(94%,640px);background:rgba(8,14,12,.9);color:#fff;border:2px solid #ffd400;border-radius:14px;padding:.7em .9em;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)}#refq.hidden,#reff.hidden{display:none}#wrap.rq .ban{display:none!important}@media (max-height:460px){#refq{font-size:.78em;padding:.4em .6em;bottom:1.5%}#refq p{font-size:.85em;margin-bottom:.3em}#refq .rbt button{min-height:38px;padding:.35em .6em}#refb{top:56px;font-size:.7em}}#refq h3{margin:0 0 .2em;font-size:1.05em;color:#ffd400}#refq p{margin:0 0 .5em;font-size:.82em;opacity:.9}#refq .rbt{display:flex;flex-wrap:wrap;gap:.4em;justify-content:center}#refq .rbt button{font:inherit;font-size:.9em;font-weight:700;color:#fff;background:#22342b;border:1px solid #4d6a5a;border-radius:10px;padding:.5em .8em;cursor:pointer;min-height:44px}#refq .rbt button:hover,#refq .rbt button:focus{background:#2f4a3c;outline:2px solid #ffd400}#refq kbd{display:inline-block;min-width:1.4em;font-size:.75em;background:#000;border-radius:4px;padding:0 .25em;margin-right:.2em;opacity:.8}#refq .rcam{margin-top:.5em;display:flex;gap:.35em;justify-content:center;flex-wrap:wrap;align-items:center;font-size:.8em}#refq .rcam button{font:inherit;color:#fff;background:#14201a;border:1px solid #3c5246;border-radius:999px;padding:.25em .7em;cursor:pointer}#refq .rcam button[aria-pressed=true]{background:#ffd400;color:#111}#refq .rtim{height:4px;background:#333;border-radius:4px;margin-top:.55em;overflow:hidden}#refq .rtim i{display:block;height:100%;width:100%;background:#ffd400}
 #reff{position:absolute;left:50%;top:16%;transform:translateX(-50%);z-index:31;max-width:min(92%,560px);padding:.55em 1em;border-radius:12px;font-weight:800;color:#fff;text-align:center;background:rgba(10,90,40,.92)}#reff.mid{background:rgba(150,110,0,.92)}#reff.ko{background:rgba(150,20,20,.92)}#reff small{display:block;font-weight:500;font-size:.8em;margin-top:.25em}
@@ -266,7 +267,7 @@ html:has(#intro:not(.hidden)),html:has(#intro:not(.hidden)) body{overflow:hidden
   <div class="icred"><div class="icr"><p class="ic1">Un jeu <b>F2A</b></p><p><i>Drapeaux</i>flag-icons, Panayiotis Lipiridis (licence MIT)</p><p><i>Ballon</i>« Football Design Blue », NAEEMSADIQ (CC BY 4.0)</p><p><i>Trophée</i>« Football Trophy », Lasercat (CC BY 4.0)</p><p><i>Joueurs et animations</i>Mixamo (Adobe)</p><p><i>Sons du stade</i>Mixkit</p><p><i>Moteur 3D</i>three.js (licence MIT)</p><p><i>Musique et voix du générique</i>créées dans le jeu</p><p class="ic1">F2A Football Arena 27</p><p class="ic1"><b>Allume le stade.</b></p></div></div>
   <div class="itap" id="itap">Appuie sur une touche, touche l'écran<br>ou ✕ sur la manette</div><div class="iskip" id="iskip">Passer ›</div></div></div>
 <main id="home" class="scr">
-  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.23</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
+  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.24</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
   <p class="note hidden" id="padBlk" style="border:1px solid #ffd23f;border-radius:12px;padding:10px 14px;color:#ffe9a6"></p>
   <h2 class="hh">Jouer</h2>
   <div class="tiles">
@@ -5504,6 +5505,7 @@ function endPeriod(){const b=G.ball;b.owner=null;G.pen=null;G.waitSaid=0;
     G.next=()=>{for(const t of G.teams)t.dir*=-1;kickoff(other(G.first))}}
   else{G.phase='end';whistle(3,.35);com('end');G.ex=.8;showEnd()}}
 function addT(){const n=clamp(Math.round(1+G.stop+rnd()*1.2),1,6);G.stop=0;banner('Temps additionnel',`+${n} min`,2);return n}
+function clkS(){const m=G.t/G.dur*90,f=x=>{const s=Math.floor(x*60);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};if(G.half===1&&m>=45)return '45:00 +'+f(m-45).replace(/^0/,'');if(m>=90)return '90:00 +'+f(m-90).replace(/^0/,'');return f(m)}
 function clk(){const m=G.t/G.dur*90;if(G.half===1&&m>=45)return "45'+"+(Math.floor(m-45)+1);if(m>=90)return "90'+"+(Math.floor(m-90)+1);return Math.floor(m)+"'"}
 const wxLabel=()=>{const w=G.wx;return `${{beau:'Beau temps',pluie:'Pluie',chaud:'Forte chaleur',froid:'Froid, neige légère'}[w.w]} · ${w.night?'Nuit':'Jour'} · ${w.temp} °C`};
 function koSpot(t,tm,p){const ax=p.role==='GK'?4:Math.min(p.bx*.8,49);let x=t.dir>0?ax:PW-ax,y=p.by;if(t!==tm&&p.role!=='GK'){const d=Math.hypot(x-52.5,y-34);if(d<9.6){const k=9.6/(d||1);x=52.5+(x-52.5)*k;y=34+(y-34)*k}}return{x,y}}
@@ -6746,7 +6748,7 @@ let tbMode='';function updTouch(){if(!TOUCH||!G)return;const tm=G.A,b=G.ball,att
   const L=att?{b1:'Passe',b2:'Lob',b3:'Tir',b4:'Geste'}:{b1:'Tacle',b2:'Presser',b3:'Glissé',b4:'Changer<small>maintenir : 2e déf.</small>'};for(const k in L)tb.querySelector('.'+k).innerHTML=L[k]}
 function hudText(){skHud();updTouch();
   $('#score').textContent=`${G.A.score} - ${G.B.score}`;
-  $('#clock').textContent=clk();
+  $('#clock').textContent=clkS();
   if(G.ban&&G.time>G.ban.until){G.ban=null;$('#ban').classList.add('hidden')}
   if(G.comUntil&&G.time>G.comUntil){G.comUntil=0;$('#com').classList.add('hidden')}
 }
@@ -6778,7 +6780,7 @@ function draw(dt=1/60){
   const vg=ctx.createRadialGradient(CW/2,CH/2,Math.min(CW,CH)*.35,CW/2,CH/2,Math.max(CW,CH)*.75);vg.addColorStop(0,'#00000000');vg.addColorStop(1,'#00000066');ctx.fillStyle=vg;ctx.fillRect(0,0,CW,CH);
   if(cfg.radar!==false)drawMini();logoHud();
   $('#score').textContent=`${G.A.score} - ${G.B.score}`;
-  $('#clock').textContent=clk();
+  $('#clock').textContent=clkS();
   if(G.ban&&G.time>G.ban.until){G.ban=null;$('#ban').classList.add('hidden')}
   if(G.comUntil&&G.time>G.comUntil){G.comUntil=0;$('#com').classList.add('hidden')}
 }
