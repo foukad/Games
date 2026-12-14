@@ -268,7 +268,7 @@ html:has(#intro:not(.hidden)),html:has(#intro:not(.hidden)) body{overflow:hidden
   <div class="icred"><div class="icr"><p class="ic1">Un jeu <b>F2A</b></p><p><i>Drapeaux</i>flag-icons, Panayiotis Lipiridis (licence MIT)</p><p><i>Ballon</i>« Football Design Blue », NAEEMSADIQ (CC BY 4.0)</p><p><i>Trophée</i>« Football Trophy », Lasercat (CC BY 4.0)</p><p><i>Joueurs et animations</i>Mixamo (Adobe)</p><p><i>Sons du stade</i>Mixkit</p><p><i>Moteur 3D</i>three.js (licence MIT)</p><p><i>Musique et voix du générique</i>créées dans le jeu</p><p class="ic1">F2A Football Arena 27</p><p class="ic1"><b>Allume le stade.</b></p></div></div>
   <div class="itap" id="itap">Appuie sur une touche, touche l'écran<br>ou ✕ sur la manette</div><div class="iskip" id="iskip">Passer ›</div></div></div>
 <main id="home" class="scr">
-  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.29</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
+  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.30</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
   <p class="note hidden" id="padBlk" style="border:1px solid #ffd23f;border-radius:12px;padding:10px 14px;color:#ffe9a6"></p>
   <h2 class="hh">Jouer</h2>
   <div class="tiles">
@@ -5455,10 +5455,11 @@ function coachTick(dt){if(!G.coach)return;for(const[i,c]of G.coach.entries()){c.
 /* ---------- replay automatique après un but : deux angles au ralenti, passable ---------- */
 function startReplay(nx){const gt=G.goalT,B=G.rb&&G.rb.buf;if(!B||B.length<30||!R3.ok){nx();return}
   const gx=G.rpGx;G.rpS={segs:[{t0:gt-2.8,t1:gt+.5,sp:.5,cam:'goal'},{t0:gt-4.6,t1:gt+.4,sp:.75,cam:'track'}],k:0,cur:gt-2.8,save:refSave(),nx,gx,el:0,cp:null,cl:null};
-  G.phase='replay';G.phaseT=99;$('#ban').classList.add('hidden');let el=$('#rpb');if(!el){el=document.createElement('div');el.id='rpb';$('#wrap').appendChild(el);el.addEventListener('click',()=>endReplay())}
+  G.phase='replay';G.phaseT=99;rpClr();$('#ban').classList.add('hidden');let el=$('#rpb');if(!el){el=document.createElement('div');el.id='rpb';$('#wrap').appendChild(el);el.addEventListener('click',()=>endReplay())}
   el.innerHTML='<b>⟲ REPLAY</b><span>'+(TOUCH?'Touche pour passer':'Une touche pour passer')+'</span>';el.classList.remove('hidden');G.rpS.pb=padPressed()}
+function rpClr(){for(const tm of G.teams)for(const p of tm.pl){const m=p.m3;if(m&&m.one){try{m.one.a.stop()}catch(e){}m.one=null}if(m)m.celQ=null}}
 function padPressed(){const gp=(navigator.getGamepads?[...navigator.getGamepads()]:[]).filter(Boolean);return gp.some(g=>g.buttons.some(b=>b&&b.pressed))}
-function endReplay(){const S=G&&G.rpS;if(!S)return;G.rpS=null;refRestore(S.save);const el=$('#rpb');if(el)el.classList.add('hidden');G.phase='goal';S.nx()}
+function endReplay(){const S=G&&G.rpS;if(!S)return;G.rpS=null;refRestore(S.save);rpClr();const el=$('#rpb');if(el)el.classList.add('hidden');G.phase='goal';S.nx()}
 function replayTick(dt){const S=G.rpS;if(!S||G.paused)return;S.el+=dt;const g=S.segs[S.k],c0=S.cur;S.cur+=dt*g.sp;rpEv(c0,Math.min(S.cur,g.t1));
   {const pp=padPressed();if(pp&&!S.pb&&S.el>.4){endReplay();return}S.pb=pp}
   if(S.cur>g.t1){S.k++;if(S.k>=S.segs.length){endReplay();return}S.cur=S.segs[S.k].t0;S.cp=null}
@@ -6837,7 +6838,7 @@ function loop(ts){
   if(G.rpS)replayTick(dt);
   if(!G.paused&&G.phase!=='end'&&!(G.ref&&G.ref.q)&&!G.rpS){G.acc+=dt;let first=true;const h=1/120;while(G.acc>=h){step(h,first);first=false;G.acc-=h;if(!G||G.phase==='end')break}}
   for(const k in E)delete E[k];for(const k in U)delete U[k];
-  if(G){crowdUpd();draw(G.rpS?dt*G.rpS.segs[G.rpS.k].sp:G.ref&&G.ref.q&&G.ref.q.rp?dt*(G.ref.q.slow||.45):dt);if(R3.ok&&R3.setPR&&dt>0){const q=G.perf||(G.perf={a:16,t:0,pr:Math.min(2,devicePixelRatio||1)});q.a+=(dt*1000-q.a)*.05;q.t+=dt;if(q.t>2.5){q.t=0;if(q.a>24&&q.pr>1){q.pr=Math.max(1,q.pr-.25);R3.setPR(q.pr)}else if(q.a<15&&q.pr<Math.min(2,devicePixelRatio||1)){q.pr=Math.min(2,q.pr+.25);R3.setPR(q.pr)}}}raf=requestAnimationFrame(loop)}
+  if(G){crowdUpd();{const sd=G.rpS?dt*G.rpS.segs[G.rpS.k].sp:G.ref&&G.ref.q&&G.ref.q.rp?dt*(G.ref.q.slow||.45):dt;if(sd!==dt&&!G.paused)G.time+=sd;draw(sd)}if(R3.ok&&R3.setPR&&dt>0){const q=G.perf||(G.perf={a:16,t:0,pr:Math.min(2,devicePixelRatio||1)});q.a+=(dt*1000-q.a)*.05;q.t+=dt;if(q.t>2.5){q.t=0;if(q.a>24&&q.pr>1){q.pr=Math.max(1,q.pr-.25);R3.setPR(q.pr)}else if(q.a<15&&q.pr<Math.min(2,devicePixelRatio||1)){q.pr=Math.min(2,q.pr+.25);R3.setPR(q.pr)}}}raf=requestAnimationFrame(loop)}
 }
 function box(html){$('#box').innerHTML=html;$('#ov').classList.remove('hidden');for(const k in K)K[k]=false}
 new MutationObserver(()=>document.body.classList.toggle('modal',!$('#ov').classList.contains('hidden'))).observe(document.getElementById('ov'),{attributes:true,attributeFilter:['class']});
