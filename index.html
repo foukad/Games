@@ -268,7 +268,7 @@ html:has(#intro:not(.hidden)),html:has(#intro:not(.hidden)) body{overflow:hidden
   <div class="icred"><div class="icr"><p class="ic1">Un jeu <b>F2A</b></p><p><i>Drapeaux</i>flag-icons, Panayiotis Lipiridis (licence MIT)</p><p><i>Ballon</i>« Football Design Blue », NAEEMSADIQ (CC BY 4.0)</p><p><i>Trophée</i>« Football Trophy », Lasercat (CC BY 4.0)</p><p><i>Joueurs et animations</i>Mixamo (Adobe)</p><p><i>Sons du stade</i>Mixkit</p><p><i>Moteur 3D</i>three.js (licence MIT)</p><p><i>Musique et voix du générique</i>créées dans le jeu</p><p class="ic1">F2A Football Arena 27</p><p class="ic1"><b>Allume le stade.</b></p></div></div>
   <div class="itap" id="itap">Appuie sur une touche, touche l'écran<br>ou ✕ sur la manette</div><div class="iskip" id="iskip">Passer ›</div></div></div>
 <main id="home" class="scr">
-  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.26</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
+  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.27</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
   <p class="note hidden" id="padBlk" style="border:1px solid #ffd23f;border-radius:12px;padding:10px 14px;color:#ffe9a6"></p>
   <h2 class="hh">Jouer</h2>
   <div class="tiles">
@@ -5340,11 +5340,13 @@ function refHud(){const w=$('#wrap');let h=$('#refb');if(!G||!G.ref){if(h)h.remo
   if(!h){h=document.createElement('div');h.id='refb';w.appendChild(h);h.addEventListener('click',e=>{if(!G||!G.ref)return;if(e.target.closest('#refPov')){G.ref.pov=!G.ref.pov;refHud()}else if(e.target.closest('#refWh'))refWhistle();else if(e.target.closest('#refBn'))refBench()})}
   const R=G.ref;h.innerHTML=`<b>${REFR[R.role]}</b><span>${R.n?`Décisions justes : ${R.log.filter(l=>l.ok===2).length}/${R.n}`:'Aucune décision pour l\'instant'}</span>${R.role!=='var'?`<button id="refPov" aria-pressed="${R.pov}">🎥<span class="lb"> ${R.pov?'Vue arbitre':'Vue TV'}</span></button>`:''}${R.role==='main'?'<button id="refWh">📣 Siffler</button><button id="refBn">🧑‍💼 Banc</button>':''}`}
 // enregistrement continu des 20 dernières secondes pour les ralentis
-function refRec(){const R=G.rb;if(G.time-R.recT<1/30)return;R.recT=G.time;const P=new Float32Array(R.PL.length*4);R.PL.forEach((p,i)=>{P[i*4]=p.x;P[i*4+1]=p.y;P[i*4+2]=p.fx;P[i*4+3]=p.fy});const b=G.ball;R.buf.push({t:G.time,P,b:[b.x,b.y,b.z]});while(R.buf.length&&G.time-R.buf[0].t>20)R.buf.shift()}
+function refRec(){const R=G.rb;if(G.time-R.recT<1/30)return;R.recT=G.time;const P=new Float32Array(R.PL.length*4);R.PL.forEach((p,i)=>{P[i*4]=p.x;P[i*4+1]=p.y;P[i*4+2]=p.fx;P[i*4+3]=p.fy});const b=G.ball;R.buf.push({t:G.time,P,b:[b.x,b.y,b.z]});R.ev=R.ev||[];R.PL.forEach((p,i)=>{if(p.anim&&p.anim!==p._ra){p._ra=p.anim;R.ev.push({t:p.anim.t??G.time,i,a:Object.assign({},p.anim)})}});while(R.ev.length&&G.time-R.ev[0].t>20)R.ev.shift();while(R.buf.length&&G.time-R.buf[0].t>20)R.buf.shift()}
 function refAt(t){const B=G.rb.buf;if(!B.length)return null;let i=B.findIndex(f=>f.t>=t);if(i<0)return[B[B.length-1],B[B.length-1],0];if(i===0)return[B[0],B[0],0];const a=B[i-1],c=B[i];return[a,c,(t-a.t)/((c.t-a.t)||1)]}
 function refPosAt(p,t){const r=refAt(t),i=G.rb.PL.indexOf(p);if(!r||i<0)return{x:p.x,y:p.y};const[a,c,k]=r;return{x:a.P[i*4]+(c.P[i*4]-a.P[i*4])*k,y:a.P[i*4+1]+(c.P[i*4+1]-a.P[i*4+1])*k}}
 function refSave(){return{P:G.rb.PL.map(p=>[p.x,p.y,p.fx,p.fy,p.vx,p.vy]),b:[G.ball.x,G.ball.y,G.ball.z],offL:G.offL}}
 function refRestore(s){G.rb.PL.forEach((p,i)=>{const v=s.P[i];p.x=v[0];p.y=v[1];p.fx=v[2];p.fy=v[3];p.vx=v[4];p.vy=v[5]});[G.ball.x,G.ball.y,G.ball.z]=s.b;G.offL=s.offL}
+// rejoue les gestes (frappes, contrôles, plongeons) enregistrés entre deux instants du ralenti
+function rpEv(t0,t1){const R=G.rb;if(!R||!R.ev||t1<=t0)return;for(const e of R.ev){if(e.t>t0&&e.t<=t1){const p=R.PL[e.i];if(!p)continue;rpEv.n=(rpEv.n||0)+1;p.anim=Object.assign({},e.a,{t:G.time+rpEv.n*1e-6,hold:null});if(p.m3)p.m3.lastA=null}}}
 function refShow(t,dt){const r=refAt(t);if(!r)return;const[a,c,k]=r;G.rb.PL.forEach((p,i)=>{const j=i*4,x=a.P[j]+(c.P[j]-a.P[j])*k,y=a.P[j+1]+(c.P[j+1]-a.P[j+1])*k;p.vx=dt>0?(x-p.x)/dt:0;p.vy=dt>0?(y-p.y)/dt:0;if(Math.hypot(p.vx,p.vy)>12){p.vx=p.vy=0}p.x=x;p.y=y;const fx=a.P[j+2]+(c.P[j+2]-a.P[j+2])*k,fy=a.P[j+3]+(c.P[j+3]-a.P[j+3])*k,m=Math.hypot(fx,fy)||1;p.fx=fx/m;p.fy=fy/m});
   const b=G.ball;b.x=a.b[0]+(c.b[0]-a.b[0])*k;b.y=a.b[1]+(c.b[1]-a.b[1])*k;b.z=a.b[2]+(c.b[2]-a.b[2])*k}
 // question posée au joueur : le jeu est figé, le ralenti tourne en boucle
@@ -5363,7 +5365,7 @@ function refFb(sc,q,k){let el=$('#reff');if(!el){el=document.createElement('div'
   clearTimeout(refFb.t);refFb.t=setTimeout(()=>el.className='hidden',sc===2?2200:4200)}
 function refTick(dt){const R=G.ref,q=R.q;if(!q&&!G.paused&&R.role==='main'){const gp=(navigator.getGamepads?[...navigator.getGamepads()]:[]).filter(Boolean)[0];if(gp){const x=gp.buttons[0]&&gp.buttons[0].pressed,t=gp.buttons[3]&&gp.buttons[3].pressed;if(x&&!R.pb[0])refWhistle();if(t&&!R.pb[3])refBench();R.pb[0]=x;R.pb[3]=t}}
   if(!q||G.paused)return;q.el+=dt;
-  if(q.rp){const rp=q.rp,sp=q.slow||.45;rp.cur+=dt*sp;if(rp.cur>rp.t1+.9)rp.cur=rp.t0;refShow(Math.min(rp.cur,rp.t1),dt*sp);if(q.line!=null){const p=q.hl;const pp=p?refPosAt(p,q.lineT):null;G.offL=q.cam==='line'||R.role!=='var'?null:{x:q.line,px:pp?pp.x:q.line,py:pp?pp.y:34,t:G.time};if(R.role==='var'&&q.cam==='line'&&pp)G.offL={x:q.line,px:pp.x,py:pp.y,t:G.time}}}
+  if(q.rp){const rp=q.rp,sp=q.slow||.45,c0=rp.cur;rp.cur+=dt*sp;rpEv(c0,Math.min(rp.cur,rp.t1));if(rp.cur>rp.t1+.9)rp.cur=rp.t0;refShow(Math.min(rp.cur,rp.t1),dt*sp);if(q.line!=null){const p=q.hl;const pp=p?refPosAt(p,q.lineT):null;G.offL=q.cam==='line'||R.role!=='var'?null:{x:q.line,px:pp?pp.x:q.line,py:pp?pp.y:34,t:G.time};if(R.role==='var'&&q.cam==='line'&&pp)G.offL={x:q.line,px:pp.x,py:pp.y,t:G.time}}}
   if(q.tl){const f=$('#refq .rtim i');if(f)f.style.width=Math.max(0,100-q.el/q.tl*100)+'%';if(q.el>q.tl){refChoose(q.def);return}}
   const gp=(navigator.getGamepads?[...navigator.getGamepads()]:[]).filter(Boolean)[0];if(gp){const map=[0,1,2,3,5,7];map.forEach((bi,i)=>{const on=gp.buttons[bi]&&gp.buttons[bi].pressed;if(on&&!R.pb[bi]&&q.el>.35&&q.opts[i])refChoose(q.opts[i]);R.pb[bi]=on});const l1=gp.buttons[4]&&gp.buttons[4].pressed;if(l1&&!R.pb[4]&&q.cams){const i=q.cams.findIndex(c=>c[0]===q.cam);q.cam=q.cams[(i+1)%q.cams.length][0];refQUI()}R.pb[4]=l1}}
 document.addEventListener('keydown',e=>{if(!G||!G.ref)return;const q=G.ref.q;if(q&&!G.paused){const n=parseInt(e.key,10);if(n>=1&&n<=q.opts.length&&q.el>.3){refChoose(q.opts[n-1]);e.preventDefault()}else if(e.code==='KeyC'&&q.cams){const i=q.cams.findIndex(c=>c[0]===q.cam);q.cam=q.cams[(i+1)%q.cams.length][0];refQUI()}}else if(!q&&e.code==='KeyV'&&G.ref.role!=='var'){G.ref.pov=!G.ref.pov;refHud()}else if(!q&&!G.paused&&G.ref.role==='main'&&(e.code==='Space'||e.code==='KeyB')){e.preventDefault();e.code==='Space'?refWhistle():refBench()}});
@@ -5457,7 +5459,7 @@ function startReplay(nx){const gt=G.goalT,B=G.rb&&G.rb.buf;if(!B||B.length<30||!
   el.innerHTML='<b>⟲ REPLAY</b><span>'+(TOUCH?'Touche pour passer':'Une touche pour passer')+'</span>';el.classList.remove('hidden');G.rpS.pb=padPressed()}
 function padPressed(){const gp=(navigator.getGamepads?[...navigator.getGamepads()]:[]).filter(Boolean);return gp.some(g=>g.buttons.some(b=>b&&b.pressed))}
 function endReplay(){const S=G&&G.rpS;if(!S)return;G.rpS=null;refRestore(S.save);const el=$('#rpb');if(el)el.classList.add('hidden');G.phase='goal';S.nx()}
-function replayTick(dt){const S=G.rpS;if(!S||G.paused)return;S.el+=dt;const g=S.segs[S.k];S.cur+=dt*g.sp;
+function replayTick(dt){const S=G.rpS;if(!S||G.paused)return;S.el+=dt;const g=S.segs[S.k],c0=S.cur;S.cur+=dt*g.sp;rpEv(c0,Math.min(S.cur,g.t1));
   {const pp=padPressed();if(pp&&!S.pb&&S.el>.4){endReplay();return}S.pb=pp}
   if(S.cur>g.t1){S.k++;if(S.k>=S.segs.length){endReplay();return}S.cur=S.segs[S.k].t0;S.cp=null}
   refShow(Math.min(S.cur,S.segs[S.k].t1),dt*g.sp)}
@@ -6835,7 +6837,7 @@ function loop(ts){
   if(G.rpS)replayTick(dt);
   if(!G.paused&&G.phase!=='end'&&!(G.ref&&G.ref.q)&&!G.rpS){G.acc+=dt;let first=true;const h=1/120;while(G.acc>=h){step(h,first);first=false;G.acc-=h;if(!G||G.phase==='end')break}}
   for(const k in E)delete E[k];for(const k in U)delete U[k];
-  if(G){crowdUpd();draw(dt);if(R3.ok&&R3.setPR&&dt>0){const q=G.perf||(G.perf={a:16,t:0,pr:Math.min(2,devicePixelRatio||1)});q.a+=(dt*1000-q.a)*.05;q.t+=dt;if(q.t>2.5){q.t=0;if(q.a>24&&q.pr>1){q.pr=Math.max(1,q.pr-.25);R3.setPR(q.pr)}else if(q.a<15&&q.pr<Math.min(2,devicePixelRatio||1)){q.pr=Math.min(2,q.pr+.25);R3.setPR(q.pr)}}}raf=requestAnimationFrame(loop)}
+  if(G){crowdUpd();draw(G.rpS?dt*G.rpS.segs[G.rpS.k].sp:G.ref&&G.ref.q&&G.ref.q.rp?dt*(G.ref.q.slow||.45):dt);if(R3.ok&&R3.setPR&&dt>0){const q=G.perf||(G.perf={a:16,t:0,pr:Math.min(2,devicePixelRatio||1)});q.a+=(dt*1000-q.a)*.05;q.t+=dt;if(q.t>2.5){q.t=0;if(q.a>24&&q.pr>1){q.pr=Math.max(1,q.pr-.25);R3.setPR(q.pr)}else if(q.a<15&&q.pr<Math.min(2,devicePixelRatio||1)){q.pr=Math.min(2,q.pr+.25);R3.setPR(q.pr)}}}raf=requestAnimationFrame(loop)}
 }
 function box(html){$('#box').innerHTML=html;$('#ov').classList.remove('hidden');for(const k in K)K[k]=false}
 new MutationObserver(()=>document.body.classList.toggle('modal',!$('#ov').classList.contains('hidden'))).observe(document.getElementById('ov'),{attributes:true,attributeFilter:['class']});
