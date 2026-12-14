@@ -262,7 +262,7 @@ html:has(#intro:not(.hidden)),html:has(#intro:not(.hidden)) body{overflow:hidden
   <div class="icred"><div class="icr"><p class="ic1">Un jeu <b>F2A</b></p><p><i>Drapeaux</i>flag-icons, Panayiotis Lipiridis (licence MIT)</p><p><i>Ballon</i>« Football Design Blue », NAEEMSADIQ (CC BY 4.0)</p><p><i>Trophée</i>« Football Trophy », Lasercat (CC BY 4.0)</p><p><i>Joueurs et animations</i>Mixamo (Adobe)</p><p><i>Sons du stade</i>Mixkit</p><p><i>Moteur 3D</i>three.js (licence MIT)</p><p><i>Musique et voix du générique</i>créées dans le jeu</p><p class="ic1">F2A Football Arena 27</p><p class="ic1"><b>Allume le stade.</b></p></div></div>
   <div class="itap" id="itap">Appuie sur une touche, touche l'écran<br>ou ✕ sur la manette</div><div class="iskip" id="iskip">Passer ›</div></div></div>
 <main id="home" class="scr">
-  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.21</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
+  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.22</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
   <p class="note hidden" id="padBlk" style="border:1px solid #ffd23f;border-radius:12px;padding:10px 14px;color:#ffe9a6"></p>
   <h2 class="hh">Jouer</h2>
   <div class="tiles">
@@ -5357,10 +5357,14 @@ function subCand(tm){
   if(tm.subReq){const r=tm.subReq;if(tm.pl.includes(r)&&r!==G.ball.owner&&r.role!=='GK')return r;tm.subReq=null}
   if((tm.human&&cfg.subs==='off')||G.time-tm.lastSub<15)return null;const late=G.half===2||G.t>G.dur*.45;
   return tm.pl.filter(p=>p.role!=='GK'&&!p.me&&p!==G.ball.owner&&(p.inj||(late&&(p.fat||0)>(tm.subTh??(tm.subTh=.36+rnd()*.16))))).sort((a,b)=>(b.inj?2:0)+(b.fat||0)-(a.inj?2:0)-(a.fat||0))[0]||null}
-function subApply(tm,c){if(tm.subReq===c)tm.subReq=null;const num=tm.bench.shift(),old=c.name;Object.assign(c,{name:'n°'+num,num,fat:0,sta:1,inj:false,yc:0,hair:pick(HAIR),hairSet:0,anim:null,stun:0,slide:0,skill:null,dive:0,charge:0,near:0});tm.subs++;tm.lastSub=G.time;G.stop+=.3;
+// remplaçants : noms inventés (pas de vrais joueurs), selon la langue du pays
+const SUBP={fr:'Morel,Garnier,Lemaire,Fabre,Royer,Perrin,Marchal,Colin,Vidal,Brunet,Guérin,Leclerc,Mallet,Roussel,Barbier,Dumont',es:'Navarro,Ortega,Delgado,Castaño,Rubio,Serrano,Molina,Vidal,Herrera,Cabrera,Lozano,Prieto,Iglesias,Peña,Santos,Rivas',pt:'Moreira,Teixeira,Carvalho,Lacerda,Nogueira,Barros,Pinheiro,Rocha,Araújo,Siqueira,Fontes,Brandão,Queiroz,Tavares,Magalhães,Peixoto',it:'Ferraro,Lombardi,Galli,Marchetti,Rinaldi,Fontana,Caruso,Bellini,Pellegrini,Sartori,Testa,Valentini,Gatti,Moretti,Bassi,Mancuso',en:'Whitmore,Haddon,Ashby,Fletcher,Burrows,Carver,Dalton,Holloway,Pickering,Rowe,Sheldon,Thorne,Wakefield,Bramley,Cooper,Lyle',de:'Brenner,Kessler,Hartmann,Vogel,Lindner,Krause,Albrecht,Seidel,Brandt,Engel,Kuhn,Sommer,Winkler,Pohl,Ziegler,Haas',nl:'Van Dijkstra,De Groot,Bakker,Visser,Smit,Mulder,Bos,Vos,Peters,Hendriks,Dekker,Brouwer,Kramer,Jansen,De Wit,Verhoef',af:'Diallo,Koné,Traoré,Ndiaye,Mensah,Okafor,Bamba,Camara,Sow,Toure,Adeyemi,Keita,Ouattara,Sarr,Coulibaly,Eto',ar:'Benali,Haddad,Mansouri,Bouzid,El Amrani,Saidi,Ziani,Khaled,Belkacem,Rahmani,Chérif,Taleb,Ayari,Jaziri,Fathi,Ouali',jp:'Takeda,Morita,Sakamoto,Nakano,Ishikawa,Fujita,Kondo,Ogawa,Murata,Hayashi,Endo,Kimura,Inoue,Matsuda,Aoki,Shimizu'};
+const SUBL={FRA:'fr',BEL:'fr',SUI:'fr',ESP:'es',ARG:'es',URU:'es',COL:'es',MEX:'es',ECU:'es',PAR:'es',USA:'en',ENG:'en',BRA:'pt',POR:'pt',ITA:'it',GER:'de',NED:'nl',CRO:'de',MAR:'ar',ALG:'ar',TUN:'ar',EGY:'ar',SEN:'af',CIV:'af',NGA:'af',CMR:'af',JPN:'jp'};
+function benchName(T,num){const L=(SUBP[SUBL[tnat(T)]||'fr']).split(','),code=String(T.c||T.n);let h=0;for(const ch of code)h=(h*31+ch.charCodeAt(0))|0;const n=L[Math.abs(h+num*7)%L.length],I='ABCDEFGHJKLMNPRST'[Math.abs(h+num*13)%17];return I+'. '+n}
+function subApply(tm,c){if(tm.subReq===c)tm.subReq=null;const num=tm.bench.shift(),old=c.name;Object.assign(c,{name:benchName(tm.T,num),num,fat:0,sta:1,inj:false,yc:0,hair:pick(HAIR),hairSet:0,anim:null,stun:0,slide:0,skill:null,dive:0,charge:0,near:0});tm.subs++;tm.lastSub=G.time;G.stop+=.3;
   if(R3.ok&&R3.rebuild)R3.rebuild(c);return{num,old}}
 function autoSub(tm){const c=subCand(tm);if(!c)return;const r=subApply(tm,c);
-  banner('Remplacement',`${r.old} sort · ${tm.T.n} (${tm.subs}/5)`,1.8);if(rnd()<.6)com('sub',{tm,p:c})}
+  banner('Remplacement',`${r.old} sort, ${c.name} entre · ${tm.T.n} (${tm.subs}/5)`,1.8);if(rnd()<.6)com('sub',{tm,p:c})}
 /* séquence de remplacement : le 4e arbitre lève le panneau, le joueur sort vers son banc, le remplaçant entre */
 function subHook(next){if(G.subNo)return false;if(R3.ok&&G.phase!=='end'){const L=[];
     if(G.time-(G.subSeqT??-99)<25&&!G.teams.some(t=>{const c=subCand(t);return c&&(c.inj||c===t.subReq)}))return false;
@@ -5368,14 +5372,14 @@ function subHook(next){if(G.subNo)return false;if(R3.ok&&G.phase!=='end'){const 
     if(L.length){G.subSeqT=G.time;const b=G.ball;b.vx=b.vy=b.vz=0;L.forEach((e,k)=>{e.ex=52.5+(L.length>1?(k?1.6:-1.6):(e.tm===G.A?-1.4:1.4));e.bx=e.tm===G.A?44:61;e.c.spr=false;e.c.slide=0;e.c.stun=0});
       G.subS={L,t0:G.time,k:0,kt:G.time};G.phase='sub';G.phaseT=16;
       G.next=()=>{G.subS=null;G.phase='play';G.subNo=true;try{next()}finally{G.subNo=false}};
-      const e=L[0];banner('Remplacement',`${e.tm.T.n} · sort n°${e.outN} ${e.outName} · entre n°${e.inN}`+(L.length>1?` · ${L[1].tm.T.n} aussi`:''),3.2);
+      const e=L[0];banner('Remplacement',`${e.tm.T.n} · sort n°${e.outN} ${e.outName} · entre ${benchName(e.tm.T,e.inN)} (n°${e.inN})`+(L.length>1?` · ${L[1].tm.T.n} aussi`:''),3.2);
       try{claps()}catch(_){}com('sub',{tm:e.tm,p:e.c});return true}}
   for(const t of G.teams)autoSub(t);return false}
 function subStep(dt){const S=G.subS;if(!S)return;let done=true;const el=G.time-S.t0;
   for(const e of S.L){const c=e.c;
     if(e.st===0){if(Math.hypot(e.ex-c.x,-.7-c.y)<.9||el>6.5){e.st=1;e.t1=G.time;c.anim={n:'clap',t:G.time}}done=false}
     else if(e.st===1){if(G.time-e.t1>2.1||Math.hypot(e.bx-c.x,-3-c.y)<1){const r=subApply(e.tm,c);e.inName=c.name;c.x=e.ex;c.y=-1.1;c.vx=c.vy=0;c.fx=0;c.fy=1;e.st=2;e.t2=G.time;
-        G.skTxt={p:c,txt:`Entrée du n°${r.num}`,t:G.time};try{claps()}catch(_){}}done=false}
+        G.skTxt={p:c,txt:`Entrée de ${c.name} (n°${c.num})`,t:G.time};try{claps()}catch(_){}}done=false}
     else if(e.st===2){if(G.time-e.t2<2.3)done=false;else e.st=3}}
   if(S.L.length>1&&G.time-S.kt>2.2){S.kt=G.time;S.k=(S.k+1)%S.L.length}
   if(done)G.phaseT=Math.min(G.phaseT,.25)}
@@ -5728,13 +5732,13 @@ function carrierAI(p,dt){
   if(p.dec<=0){
     p.dec=[.75,.55,.42][G.diff]+rnd()*.25;
     let press=99;for(const o of opp.pl)press=Math.min(press,dist(o,p));
-    if(press<2.4&&rnd()<[.08,.14,.2][G.diff]*(tm.human?0:1)){const r=rnd(),a=r<.35?[0,0]:r<.7?[-p.fy,p.fx]:r<.85?[p.fx,p.fy]:[-p.fx,-p.fy];skill(p,a[0],a[1]);if(p.skill)return}
+    if(press<2.8&&rnd()<[.15,.23,.3][G.diff]*(tm.human?0:1)*((d>0?p.x:PW-p.x)>45?1.3:.6)){const r=rnd(),a=r<.35?[0,0]:r<.7?[-p.fy,p.fx]:r<.85?[p.fx,p.fy]:[-p.fx,-p.fy];skill(p,a[0],a[1]);if(p.skill)return}
     if(dG<30&&Math.abs(p.y-34)<22&&(dG<13?rnd()<.8:dG<19?rnd()<.55:dG<25?rnd()<.2:rnd()<.07)){const gk=opp.gk,sd=gk.y>34?-1:1;shoot(p,clamp(.45+dG/45+(rnd()-.5)*.15,.4,.92),34+sd*(1.6+rnd()*1.9));return}
     const ax=d>0?p.x:PW-p.x;
     if(ax>78&&Math.abs(p.y-34)>15&&rnd()<.55){const tg=tm.pl.filter(m=>m!==p&&m.role!=='GK'&&Math.abs((d>0?PW:0)-m.x)<16&&Math.abs(m.y-34)<12).sort((a,c)=>Math.abs(a.y-34)-Math.abs(c.y-34))[0];if(tg){passTo(p,tg,rnd()<.6?'lob':'ground');return}}
     const r=pickPass(p,d,0,false);
     if(r){const ty=passType(p,r.m);if((ty==='through'||ty==='lobt')&&rnd()<.6){passTo(p,r.m,ty);return}
-      if((press<2.6&&rnd()<.7)||(r.s>1.2&&rnd()<.35)||(ax<35&&rnd()<.3)){passTo(p,r.m,ty);return}}
+      if((press<2.6&&rnd()<(ax>52?.5:.7))||(r.s>1.2&&rnd()<.35)||(ax<35&&rnd()<.3)){passTo(p,r.m,ty);return}}
     let vx=gx-p.x,vy=(34-p.y)*.6,m=Math.hypot(vx,vy)||1;vx/=m;vy/=m;
     for(const o of opp.pl){const ox=p.x-o.x,oy=p.y-o.y,q=Math.hypot(ox,oy);if(q<5&&q>.01&&(o.x-p.x)*d>-1){const w=(5-q)/5;vx+=ox/q*w;vy+=oy/q*w}}
     if(p.y<5)vy+=.8;if(p.y>63)vy-=.8;
@@ -5884,7 +5888,7 @@ function possess(p){p.hand=false;p.bpk=p.role==='GK'&&G.ball.bp;if(p.bpk){G.skTx
     Object.assign(b,{owner:null,target:p,shot:false,vx:fx*v+p.vx*.9+(rnd()-.5)*e,vy:fy*v+p.vy*.9+(rnd()-.5)*e,vz:[1.3,.5,.7][k],z:Math.max(.3,Math.min(bz0,1.8)),spin:0,kicker:p,kt:G.time-.02,touch:p,lastTeam:p.team});
     p.anim={n:['headc','chestc','thighc'][k],t:G.time};G.skTxt={p,txt:['Contrôle de la tête','Amorti de la poitrine','Contrôle de la cuisse'][k],t:G.time};sfxKick(.22);
     if(p.team.human)p.team.ctrl=p;if(pt&&pt!==p&&pt.team===p.team){MS(pt).pa++;comPass(pt,p)}return}}
-  {const bs=Math.hypot(b.vx,b.vy),bz=b.z;if(p.role==='GK'&&!p.bpk&&inBox(p.team,p.x,p.y)){if(!(p.anim&&G.time-p.anim.t<.05&&p.anim.n!=='gkcatch'))p.anim={n:bz>.45||bs>9?'gkcatch':'gkscoop',t:G.time,z:bz}}else if(p.role==='GK'&&(bs>9||bz>.5))p.anim={n:'gkcatch',t:G.time,z:bz};else if(bz>1.1)p.anim={n:'head',t:G.time};else if(bs>7&&rnd()<.7)p.anim={n:'receive',t:G.time}}
+  {const bs=Math.hypot(b.vx,b.vy),bz=b.z;if(p.role==='GK'&&!p.bpk&&inBox(p.team,p.x,p.y)){if(!(p.anim&&G.time-p.anim.t<.05&&p.anim.n!=='gkcatch'))p.anim={n:bz>.45||bs>9?'gkcatch':'gkscoop',t:G.time,z:bz}}else if(p.role==='GK'&&(bs>9||bz>.5))p.anim={n:'gkcatch',t:G.time,z:bz};else if(bz>1.1)p.anim={n:'head',t:G.time};else if(bs>7&&rnd()<.7&&Math.hypot(p.vx,p.vy)<2.5)p.anim={n:'receive',t:G.time}}
   Object.assign(b,{owner:p,target:null,shot:false,z:0,vz:0,touch:p,lastTeam:p.team});p.hold=0;p.dec=.12;p.charge=0;
   if(pt&&pt.role==='GK'&&pt.team===p.team&&p.role!=='GK'){const a=Math.hypot(p.team.dir,(34-p.y)*.15)||1;p.fx=p.team.dir/a;p.fy=(34-p.y)*.15/a;p.dec=.5}
   if(p.team.human&&p.role!=='GK')p.team.ctrl=p;
@@ -6692,7 +6696,7 @@ function showEnd(){
   ${G.run?`<div class="btns"><button class="pri" data-a="cont">${G.run==='car'||G.run==='pc'?'Continuer la carrière':'Continuer la compétition'}</button></div>`:'<div class="btns"><button class="pri" data-a="restart">Revanche</button><button data-a="teams">Changer d\'équipes</button></div>'}`);
 }
 function subMenu(){const H=G.teams.filter(t=>t.human);let h='<h2>Changement</h2><p class="keys">Choisis le joueur qui sort. Le changement se fera au prochain arrêt de jeu (touche, corner, six mètres, coup franc, hors-jeu ou but).</p>';
-  for(const tm of H){const ti=G.teams.indexOf(tm);h+=`<p class="keys"><b>${tm.T.n}</b> · ${tm.subs}/5 changements · entre : n°${tm.bench[0]??'-'}${tm.subReq?` · demandé : ${tm.subReq.name}`:''}</p><div class="btns subl">`;
+  for(const tm of H){const ti=G.teams.indexOf(tm);h+=`<p class="keys"><b>${tm.T.n}</b> · ${tm.subs}/5 changements · entre : ${tm.bench.length?benchName(tm.T,tm.bench[0])+' (n°'+tm.bench[0]+')':'-'}${tm.subReq?` · demandé : ${tm.subReq.name}`:''}</p><div class="btns subl">`;
     if(tm.subs<5&&tm.bench.length)for(const p of tm.pl){if(p.role==='GK')continue;const f=Math.round((1-(p.fat||0))*100);h+=`<button data-a="subp" data-t="${ti}" data-p="${tm.pl.indexOf(p)}" class="${tm.subReq===p?'pri':''}">n°${p.num} ${p.name}<small> · forme ${f}%${p.inj?' · blessé':''}</small></button>`}
     if(tm.subReq)h+=`<button data-a="subx" data-t="${ti}">Annuler la demande</button>`;h+='</div>'}
   h+='<div class="btns"><button class="pri" data-a="resume">Reprendre</button></div>';box(h);$('#box button').focus()}
