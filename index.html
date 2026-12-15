@@ -158,7 +158,7 @@ canvas{display:block;width:100%;height:100%;border-radius:10px}
 .touch .sb{font-size:17px;padding:3px 6px;gap:6px;flex-wrap:nowrap}.touch .sb button{height:30px;min-width:0;padding:0 7px;font-size:13px}.touch .sb svg{width:24px;height:16px}
 .touch #match{padding:0}.touch canvas,.touch .ov{border-radius:0}.touch #match .sb{top:max(6px,env(safe-area-inset-top))}
 .touch .keys{display:none}
-#tc{position:fixed;inset:0;pointer-events:none;z-index:5}body.modal #tc{display:none!important}.ov{z-index:20}
+#tc{position:fixed;inset:0;pointer-events:none;z-index:5}body.modal #tc,body.modal #rpb{display:none!important}.ov{z-index:20}
 #jz{position:absolute;left:0;top:56px;bottom:0;width:45%;pointer-events:auto;touch-action:none}
 #jb{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:#ffffff1f;border:2px solid #ffffff55;display:none}
 #jk{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#ffffffaa;box-shadow:0 2px 8px #0006}
@@ -268,7 +268,7 @@ html:has(#intro:not(.hidden)),html:has(#intro:not(.hidden)) body{overflow:hidden
   <div class="icred"><div class="icr"><p class="ic1">Un jeu <b>F2A</b></p><p><i>Drapeaux</i>flag-icons, Panayiotis Lipiridis (licence MIT)</p><p><i>Ballon</i>« Football Design Blue », NAEEMSADIQ (CC BY 4.0)</p><p><i>Trophée</i>« Football Trophy », Lasercat (CC BY 4.0)</p><p><i>Joueurs et animations</i>Mixamo (Adobe)</p><p><i>Sons du stade</i>Mixkit</p><p><i>Moteur 3D</i>three.js (licence MIT)</p><p><i>Musique et voix du générique</i>créées dans le jeu</p><p class="ic1">F2A Football Arena 27</p><p class="ic1"><b>Allume le stade.</b></p></div></div>
   <div class="itap" id="itap">Appuie sur une touche, touche l'écran<br>ou ✕ sur la manette</div><div class="iskip" id="iskip">Passer ›</div></div></div>
 <main id="home" class="scr">
-  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.30</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
+  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.31</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
   <p class="note hidden" id="padBlk" style="border:1px solid #ffd23f;border-radius:12px;padding:10px 14px;color:#ffe9a6"></p>
   <h2 class="hh">Jouer</h2>
   <div class="tiles">
@@ -5455,7 +5455,7 @@ function coachTick(dt){if(!G.coach)return;for(const[i,c]of G.coach.entries()){c.
 /* ---------- replay automatique après un but : deux angles au ralenti, passable ---------- */
 function startReplay(nx){const gt=G.goalT,B=G.rb&&G.rb.buf;if(!B||B.length<30||!R3.ok){nx();return}
   const gx=G.rpGx;G.rpS={segs:[{t0:gt-2.8,t1:gt+.5,sp:.5,cam:'goal'},{t0:gt-4.6,t1:gt+.4,sp:.75,cam:'track'}],k:0,cur:gt-2.8,save:refSave(),nx,gx,el:0,cp:null,cl:null};
-  G.phase='replay';G.phaseT=99;rpClr();$('#ban').classList.add('hidden');let el=$('#rpb');if(!el){el=document.createElement('div');el.id='rpb';$('#wrap').appendChild(el);el.addEventListener('click',()=>endReplay())}
+  G.phase='replay';G.phaseT=99;rpClr();$('#ban').classList.add('hidden');let el=$('#rpb');if(!el){el=document.createElement('div');el.id='rpb';$('#wrap').appendChild(el);el.addEventListener('click',e=>{e.stopPropagation();if(G&&!G.paused&&!document.body.classList.contains('modal'))endReplay()})}
   el.innerHTML='<b>⟲ REPLAY</b><span>'+(TOUCH?'Touche pour passer':'Une touche pour passer')+'</span>';el.classList.remove('hidden');G.rpS.pb=padPressed()}
 function rpClr(){for(const tm of G.teams)for(const p of tm.pl){const m=p.m3;if(m&&m.one){try{m.one.a.stop()}catch(e){}m.one=null}if(m)m.celQ=null}}
 function padPressed(){const gp=(navigator.getGamepads?[...navigator.getGamepads()]:[]).filter(Boolean);return gp.some(g=>g.buttons.some(b=>b&&b.pressed))}
@@ -5470,8 +5470,8 @@ function rpCam(cam,dt){const S=G.rpS,b=G.ball,g=S.segs[S.k],sg=S.gx>52.5?1:-1;le
   const Pv=new THREE.Vector3(P[0]-52.5,P[2],P[1]-34),Lv=new THREE.Vector3(L[0]-52.5,L[2],L[1]-34);
   if(!S.cp){S.cp=Pv.clone();S.cl=Lv.clone()}else{const k=Math.min(1,dt*(g.cam==='goal'?2.5:4));S.cp.lerp(Pv,k);S.cl.lerp(Lv,k)}
   cam.position.copy(S.cp);cam.lookAt(S.cl)}
-document.addEventListener('keydown',e=>{if(G&&G.rpS&&!G.paused&&e.code!=='Escape'){e.preventDefault();endReplay()}},true);
-document.addEventListener('pointerdown',e=>{if(G&&G.rpS&&!G.paused&&e.target.closest&&e.target.closest('#wrap'))endReplay()});
+document.addEventListener('keydown',e=>{if(G&&G.rpS&&!G.paused&&!document.body.classList.contains('modal')&&e.code!=='Escape'){e.preventDefault();endReplay()}},true);
+document.addEventListener('pointerdown',e=>{if(G&&G.rpS&&!G.paused&&!document.body.classList.contains('modal')&&!(e.target.closest&&e.target.closest('#ov'))&&e.target.closest&&e.target.closest('#wrap'))endReplay()});
 function startGame(){
   if((MX.st==="loading"||HM.st==="loading")&&!startGame.w){startGame.w=1;audio();const t0=Date.now(),wt=()=>{if((MX.st!=="loading"&&HM.st!=="loading")||Date.now()-t0>8000){startGame.w=0;startGame()}else setTimeout(wt,80)};wt();return}
   audio();
@@ -6845,7 +6845,7 @@ new MutationObserver(()=>document.body.classList.toggle('modal',!$('#ov').classL
 function togglePause(){
   if(!G||G.phase==='end')return;G.paused=!G.paused;
   if(G.paused){hush();try{if(crowd&&crowd.out)crowd.out.gain.setTargetAtTime(.25,AC.currentTime,.3)}catch(e){}box(`<h2>Pause</h2><p class="keys">${G.A.T.n} ${G.A.score} - ${G.B.score} ${G.B.T.n} · ${clk()}</p><div class="btns"><button class="pri" data-a="resume">Reprendre</button><button data-a="restart">Recommencer</button>${G.teams.some(t=>t.human&&t.subs<5&&t.bench&&t.bench.length)?'<button data-a="subm">🔁 Changement</button>':''}<button data-a="menu">Menu</button></div>`);$('#box button').focus()}
-  else{audioWake(true);$('#ov').classList.add('hidden');if(document.activeElement)document.activeElement.blur();for(const k in K)K[k]=false;for(const k in E)E[k]=false;G.padInit=0}
+  else{audioWake(true);$('#ov').classList.add('hidden');if(document.activeElement)document.activeElement.blur();for(const k in K)K[k]=false;for(const k in E)E[k]=false;G.padInit=0;if(G.rpS){G.rpS.pb=true;G.rpS.el=Math.min(G.rpS.el,.2)}}
 }
 function showEnd(){
   const A=G.A,B=G.B,po=A.st.po+B.st.po||1,pa=Math.round(A.st.po/po*100);
