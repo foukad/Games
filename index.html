@@ -298,7 +298,7 @@ body.modal #tick,body.modal #lu{display:none!important}body.luon #tc,body.luon #
   <div class="icred"><div class="icr"><p class="ic1">Un jeu <b>F2A</b></p><p><i>Drapeaux</i>flag-icons, Panayiotis Lipiridis (licence MIT)</p><p><i>Ballon</i>« Football Design Blue », NAEEMSADIQ (CC BY 4.0)</p><p><i>Trophée</i>« Football Trophy », Lasercat (CC BY 4.0)</p><p><i>Joueurs et animations</i>Mixamo (Adobe)</p><p><i>Sons du stade</i>Mixkit</p><p><i>Moteur 3D</i>three.js (licence MIT)</p><p><i>Musique et voix du générique</i>créées dans le jeu</p><p class="ic1">F2A Football Arena 27</p><p class="ic1"><b>Allume le stade.</b></p></div></div>
   <div class="itap" id="itap">Appuie sur une touche, touche l'écran<br>ou ✕ sur la manette</div><div class="iskip" id="iskip">Passer ›</div></div></div>
 <main id="home" class="scr">
-  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.35</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
+  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.36</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
   <p class="note hidden" id="padBlk" style="border:1px solid #ffd23f;border-radius:12px;padding:10px 14px;color:#ffe9a6"></p>
   <h2 class="hh">Jouer</h2>
   <div class="tiles">
@@ -5940,7 +5940,7 @@ function gkAI(p,dt){
   if(!b.owner&&b.vx*-tm.dir>3){const kk=b.z>.6||b.vz>2.5?.2:KF,rr=(p.x-b.x)*kk/b.vx,t=rr>0&&rr<.97?-Math.log(1-rr)/kk:-1,ff=t>0?(1-Math.exp(-kk*t))/kk:0;if(t>0&&t<1.6){const py=clamp(b.y+b.vy*ff,GY0-1.5,GY1+1.5),dy=py-p.y,za=b.z+b.vz*t-4.9*t*t;
     const rt=clamp(.22-(S4-75)*.006,.1,.28),react=G.time-G.lastShot>rt||!b.shot;
     if(!react){p.dvx=p.dvy=0;p.ready=1;return}
-    const va=Math.abs(b.vx)*Math.exp(-kk*t);if(va>6.5&&(va>10||Math.abs(dy)>1.3)&&t<.6&&Math.abs(dy)>1&&Math.abs(dy)<5.2&&za<2.7){const dur=clamp(Math.max(t/.84,.5+Math.abs(dy)*.05),.6,.95);p.dive=p.dvT=dur;p.dvs=Math.sign(dy);p.dvV=clamp((Math.abs(dy)-.35)/(.413*dur),2.5,8.6)*Math.min(1.08,spd);p.dvh=za>1.55?1:za<.55?0:.5;p.diveT=G.time;
+    const va=Math.abs(b.vx)*Math.exp(-kk*t);if(va>6.5&&(va>10||Math.abs(dy)>1.3)&&t<Math.min(.5,.3+Math.abs(dy)*.05)&&Math.abs(dy)>1&&Math.abs(dy)<5.2&&za<2.7){const dur=clamp(Math.max(t/.7,.45+Math.abs(dy)*.05),.5,.9);p.dive=p.dvT=dur;p.dvs=Math.sign(dy);p.dvV=clamp((Math.abs(dy)-.35)/(.413*dur),2.5,8.6)*Math.min(1.08,spd);p.dvh=za>1.55?1:za<.55?0:.5;p.diveT=G.time;
       p.anim={n:'gkblock',t:G.time,left:-p.dvs*p.fx>0};p.vy=p.dvs*p.dvV*.55;p.dvy=p.vy;p.dvx=0;return}
     steer(p,p.x,py,(t<.5?1.6:1.15)*spd);p.ready=1;return}}
   if(!b.owner&&bA<26&&Math.abs(b.y-34)<24){const c=gkClaim(p);if(c){p.faceB=0;p.claim=G.time;steer(p,c.x,c.y,1.25*spd);return}}
@@ -6786,7 +6786,7 @@ function initR3(){
     sun.position.set(tgt.x+22,55,tgt.z+18);sun.target.position.set(tgt.x,0,tgt.z);
     // joueurs
     for(const tm of G.teams)for(const p of tm.pl){const m=p.m3,sp=Math.hypot(p.vx,p.vy);
-      if(m.mx){m.g.position.copy(W(p.x,p.y,0));const h=Math.atan2(p.fx,p.fy);let dh=h-(m.h0??h);if(dh>Math.PI)dh-=2*Math.PI;if(dh<-Math.PI)dh+=2*Math.PI;m.h0=h;const lt=clamp(-dh/(dt||.016)*sp*.02,-.22,.22);m.lean=(m.lean||0)+(lt-(m.lean||0))*Math.min(1,dt*6);m.g.rotation.y=h;m.g.rotation.z=m.one?0:m.lean;m.g.position.y=p.role==='GK'&&p.dive>0&&p.dvT?(p.dvh||0)*(m.hm?.3:.65)*Math.sin(Math.min(1,(1-p.dive/p.dvT)*1.7)*Math.PI):0;
+      if(m.mx){m.g.position.copy(W(p.x,p.y,0));const h=Math.atan2(p.fx,p.fy);let dh=h-(m.h0??h);if(dh>Math.PI)dh-=2*Math.PI;if(dh<-Math.PI)dh+=2*Math.PI;m.h0=h;const lt=clamp(-dh/(dt||.016)*sp*.02,-.22,.22);m.lean=(m.lean||0)+(lt-(m.lean||0))*Math.min(1,dt*6);{if(m.yw==null||p.dive>0||G.phase==='replay'&&!dt)m.yw=h;let d=h-m.yw;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;const k=Math.min(1,dt*(sp>4?14:10)),st=d*k,mx=dt*(sp>4?9:12);m.yw+=Math.abs(st)>mx?Math.sign(st)*mx:st;if(Math.abs(d)<.002)m.yw=h}m.g.rotation.y=m.yw;m.g.rotation.z=m.one?0:m.lean;m.g.position.y=p.role==='GK'&&p.dive>0&&p.dvT?(p.dvh||0)*(m.hm?.3:.65)*Math.sin(Math.min(1,(1-p.dive/p.dvT)*1.7)*Math.PI):0;
         if(p.jmp&&G.time-p.jmp<.7)m.g.position.y+=.45*Math.sin((G.time-p.jmp)/.7*Math.PI);mxUpdate(p,m,sp,dt,sp>.5?(p.vx*p.fy-p.vy*p.fx)/sp:0);if(p.skill&&p.skill.type!=='roulette'){const k=p.skill,q=Math.min(1,k.t/k.dur);m.g.rotation.z+=(k.type==='crochet'?.3:k.type==='passement'?.18*Math.sin(q*Math.PI*4):0)}
         if(G.phase==='goal')mxCel(p,m,tm,sp,t);continue}
       anim(m,sp,dt);
