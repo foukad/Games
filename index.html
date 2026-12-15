@@ -298,7 +298,7 @@ body.modal #tick,body.modal #lu{display:none!important}body.luon #tc,body.luon #
   <div class="icred"><div class="icr"><p class="ic1">Un jeu <b>F2A</b></p><p><i>Drapeaux</i>flag-icons, Panayiotis Lipiridis (licence MIT)</p><p><i>Ballon</i>« Football Design Blue », NAEEMSADIQ (CC BY 4.0)</p><p><i>Trophée</i>« Football Trophy », Lasercat (CC BY 4.0)</p><p><i>Joueurs et animations</i>Mixamo (Adobe)</p><p><i>Sons du stade</i>Mixkit</p><p><i>Moteur 3D</i>three.js (licence MIT)</p><p><i>Musique et voix du générique</i>créées dans le jeu</p><p class="ic1">F2A Football Arena 27</p><p class="ic1"><b>Allume le stade.</b></p></div></div>
   <div class="itap" id="itap">Appuie sur une touche, touche l'écran<br>ou ✕ sur la manette</div><div class="iskip" id="iskip">Passer ›</div></div></div>
 <main id="home" class="scr">
-  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.34</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
+  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.35</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
   <p class="note hidden" id="padBlk" style="border:1px solid #ffd23f;border-radius:12px;padding:10px 14px;color:#ffe9a6"></p>
   <h2 class="hh">Jouer</h2>
   <div class="tiles">
@@ -367,7 +367,7 @@ body.modal #tick,body.modal #lu{display:none!important}body.luon #tc,body.luon #
     <div class="opt">Générique « F2A Football Arena 27 » <div class="seg" id="introv"><button data-v="1">Au lancement</button><button data-v="0">Désactivé</button><button data-v="play">▶ Revoir</button></div></div>
   </div>
   <h2 class="rh">Commandes</h2><button class="go2b" id="kmapBtn" style="margin-bottom:10px">🎮 Personnaliser les touches (clavier et manette)</button><div class="help" id="help"></div>
-  <h2 class="rh">Crédits</h2><div class="note" style="line-height:1.7">Drapeaux : flag-icons par Panayiotis Lipiridis (github.com/lipis/flag-icons), licence MIT. Écussons des clubs inventés pour le jeu.<br>Ballon : « Football Design Blue » par NAEEMSADIQ (sketchfab.com/NAEEMSKT), licence CC BY 4.0, texture réduite et maillage simplifié.<br>Trophée : « Football Trophy » par Lasercat (sketchfab.com/Lasercat), licence CC BY 4.0, rendu en image dorée.<br>Joueurs : personnage et animations Mixamo (Adobe). Sons du stade : Mixkit (licence gratuite).</div>
+  <h2 class="rh">Crédits</h2><div class="note" style="line-height:1.7">Drapeaux : flag-icons par Panayiotis Lipiridis (github.com/lipis/flag-icons), licence MIT. Écussons des clubs inventés pour le jeu.<br>Ballon : « Football Design Blue » par NAEEMSADIQ (sketchfab.com/NAEEMSKT), licence CC BY 4.0, texture réduite et maillage simplifié.<br>Trophée : « Football Trophy » par Lasercat (sketchfab.com/Lasercat), licence CC BY 4.0, rendu en image dorée.<br>Joueurs : personnage et animations Mixamo (Adobe). Sons du stade : Mixkit (licence gratuite).<br>Voix des commentateurs : synthèse Piper (licence MIT) avec le modèle « UPMC » (voix Pierre et Jessica, données MaryTTS UPMC, licence CC BY-SA 4.0) ; extraits audio générés pour le jeu, sous la même licence CC BY-SA 4.0.</div>
 </main>
 <main id="menu" class="scr hidden">
   <div class="hero"><div><h1 id="mTitle">Match rapide</h1></div><button class="hset" data-h="home">← Accueil</button></div>
@@ -4938,11 +4938,30 @@ function pickVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^fr/i.t
   frVoice2=s.find(v=>v!==frVoice&&((male.test(frVoice.name)&&fem.test(v.name))||(fem.test(frVoice.name)&&male.test(v.name))))||s.find(v=>v!==frVoice&&/^fr[-_]FR/i.test(v.lang))||s.find(v=>v!==frVoice)||null}catch(e){}}
 if(window.speechSynthesis){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice}catch(e){}}
 const pick=a=>a[(rnd()*a.length)|0];
-function hush(){try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}
+function hush(){try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}try{VOX.tok=(VOX.tok||0)+1;voxStop()}catch(e){}}
 // who : 1 = commentateur (actions), 2 = consultant (analyse). prio : 0 remplissage, 2 important, 3 cri (but)
+
+/* voix réalistes pré-enregistrées (Piper, modèle UPMC : Pierre = commentateur, Jessica = consultante), assemblées par morceaux ; voix du navigateur en secours */
+const VOX={P:null,J:null,ld:0,cache:new Map(),src:[],until:0,pend:0};
+function voxLoad(){if(VOX.ld)return;VOX.ld=1;[['P','pierre'],['J','jessica']].forEach(([k,f])=>{const sc=document.createElement('script');sc.src='voix/'+f+'.js';sc.async=true;sc.onload=()=>{try{const D=window.VOXD&&VOXD[k];if(!D)return;const bin=atob(D.d),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const B={};for(const key in D.i){const c=key[0];(B[c]||(B[c]=[])).push(key)}for(const c in B)B[c].sort((a,b)=>b.length-a.length);VOX[k]={i:D.i,u,B};D.d=null}catch(e){}};sc.onerror=()=>{};document.head.appendChild(sc)})}
+const VXP={'.':.2,'!':.22,'?':.2,',':.09,';':.12,':':.12,'…':.18};
+function voxSeg(txt,k){const V=VOX[k];if(!V)return null;const t=txt.replace(/\s+/g,' ').trim(),out=[];let i=0;const isW=c=>/[0-9A-Za-zÀ-ÿ']/.test(c||'');
+  while(i<t.length){const c=t[i];if(c===' '){i++;continue}let hit=null;const L=V.B[c];if(L)for(const key of L){if(t.startsWith(key,i)&&!(isW(key[key.length-1])&&isW(t[i+key.length]))){hit=key;break}}
+    if(hit){out.push(hit);i+=hit.length;continue}if(VXP[c]!=null){out.push(VXP[c]);i++;continue}if(c==='"'||c==='«'||c==='»'||c==='-'){i++;continue}return null}
+  return out.length?out:null}
+function voxBuf(k,key){const id=k+key;if(VOX.cache.has(id))return VOX.cache.get(id);const V=VOX[k],[o,l]=V.i[key];const pr=AC.decodeAudioData(V.u.slice(o,o+l).buffer).catch(()=>null);VOX.cache.set(id,pr);if(VOX.cache.size>400){const f=VOX.cache.keys().next().value;VOX.cache.delete(f)}return pr}
+function voxStop(){for(const s of VOX.src){try{s.stop()}catch(e){}}VOX.src=[];VOX.until=0;VOX.pend=0}
+function voxBusy(){return VOX.pend>performance.now()||(AC&&VOX.until>AC.currentTime)}
+function comBusy(){return voxBusy()||!!(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending))}
+function voxSay(txt,prio,who){if(!AC||cfg.vox===false)return false;const k=who===2?'J':'P',seq=voxSeg(txt,k);if(!seq)return false;const tok=(VOX.tok=(VOX.tok||0)+1);VOX.pend=performance.now()+600;
+  Promise.all(seq.map(x=>typeof x==='number'?x:voxBuf(k,x))).then(bs=>{if(tok!==VOX.tok||!G||G.paused||!voiceOn||!snd)return;VOX.pend=0;let t=AC.currentTime+.03;const rate=who===2?1:prio>=3?1.07:1+(G.ex||0)*.04,g=AC.createGain();g.gain.value=prio>=3?1.15:1;g.connect(AC.destination);VOX.src=[];
+    for(const b of bs){if(typeof b==='number'){t+=b;continue}if(!b)continue;const s=AC.createBufferSource();s.buffer=b;s.playbackRate.value=rate;s.connect(g);s.start(t);VOX.src.push(s);t+=b.duration/rate-.02}VOX.until=t});
+  return true}
 function say(txt,prio,who){
   G.lastCom=G.time;
-  if(!voiceOn||!snd||!window.speechSynthesis)return;
+  if(!voiceOn||!snd)return;
+  if(VOX.P||VOX.J){if(comBusy()){if(prio>=2||(prio>=1&&who!==2&&G&&G.time-(G.cmT||-9)>1.2)){voxStop();VOX.tok=(VOX.tok||0)+1;try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}else return}if(voxSay(txt,prio,who)){if(G)G.cmT=G.time;return}}
+  if(!window.speechSynthesis)return;
   try{const busy=speechSynthesis.speaking||speechSynthesis.pending;
     if(busy){if(prio>=2||(prio>=1&&who!==2&&G&&G.time-(G.cmT||-9)>1.2))speechSynthesis.cancel();else return}if(G)G.cmT=G.time;
     const u=new SpeechSynthesisUtterance(txt);u.lang='fr-FR';const v2=who===2;u.voice=(v2?frVoice2:frVoice)||frVoice||null;
@@ -5022,14 +5041,14 @@ function statLine(){const A=G.A,B=G.B,po=A.st.po+B.st.po||1,pa=Math.round(A.st.p
   return pick([`${dom.T.n} a ${dp} pour cent de possession pour l'instant.`,`Côté statistiques : ${A.st.sh} tirs pour ${A.T.n}, ${B.st.sh} pour ${B.T.n}.`,dp>58?`${dom.T.n} confisque le ballon, mais il faut se montrer plus tranchant.`:`C'est très équilibré dans la possession, on se rend coup pour coup.`,A.st.fo+B.st.fo>4?`Beaucoup de fautes dans ce match, l'arbitre a du travail.`:`Un match plutôt propre jusqu'ici.`])}
 function comNarr(a,b,type){if(!G||G.phase!=='play')return false;const tm=a.team,bx=G.ball.x,by=G.ball.y,fa=tm.dir>0?bx:PW-bx,fb=tm.dir>0?b.x:PW-b.x;
   const turn=G.lpTm&&G.lpTm!==tm&&G.time-(G.lpT||0)<5;G.lpTm=tm;G.lpT=G.time;if(G.time-G.lastCom<1.6)return false;
-  if(window.speechSynthesis&&speechSynthesis.speaking)return false;let txt=null,who=1;
+  if(comBusy())return false;let txt=null,who=1;
   if(turn&&fb-fa>15&&fa<62&&rnd()<.7)txt=pickN('ctr',[`Contre-attaque de ${tm.T.n} ! ${b.name} est lancé !`,`Ils partent en contre ! Attention, il y a de l'espace !`,`Récupération et projection immédiate, ${b.name} !`]);
   else if((type==='through'||type==='lobt')&&rnd()<.7)txt=pickN('thr',[`Le ballon en profondeur pour ${b.name} !`,`Superbe passe dans le dos de la défense, ${b.name} !`,`${a.name} trouve ${b.name} dans la course !`,`Quelle ouverture de ${a.name} !`]);
   else if(fb>80&&(by<16||by>52)&&Math.abs(b.y-34)<14&&rnd()<.75)txt=pickN('crs',[`${a.name} centre... ${b.name} est là !`,`Le centre de ${a.name} !`,`Centre dans la surface... ${b.name} au rendez-vous ?`]);
   else if(Math.abs(b.y-by)>28&&rnd()<.6)txt=pickN('swc',[`Changement d'aile, ${a.name} renverse le jeu vers ${b.name}.`,`Belle transversale de ${a.name}.`,`Le jeu est renversé, ${b.name} a de l'air sur ce côté.`]);
   else if(G.time-(G.statT||-99)>55&&G.t>G.dur*.2&&rnd()<.08){G.statT=G.time;txt=statLine();who=2}
   if(!txt)return false;say(txt,who===2?0:1,who);return true}
-function comPass(a,b){if(!G||G.time-G.lastCom<2.2||rnd()<.45)return;if(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending))return;
+function comPass(a,b){if(!G||G.time-G.lastCom<2.2||rnd()<.45)return;if(comBusy())return;
   const r=rnd();say(r<.45?`${b.name}.`:r<.8?`${a.name}... pour ${b.name}.`:`${b.name}, ${pick(['il contrôle','il se retourne','bien trouvé','en appui'])}.`,0,1)}
 function ooh(){if(!AC||!snd)return;if(SB.yell){const r=sbPlay('yell',0,{rate:.8+rnd()*.06,off:.5+rnd()*2,dur:3.2}),t=AC.currentTime;if(r){r.g.gain.setValueAtTime(0,t);r.g.gain.linearRampToValueAtTime(.55,t+.35);r.g.gain.exponentialRampToValueAtTime(.001,t+3.1)}}const t=AC.currentTime,s=AC.createBufferSource();s.buffer=NB;s.loop=true;const f=AC.createBiquadFilter();f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(380,t);f.frequency.linearRampToValueAtTime(680,t+.5);f.frequency.linearRampToValueAtTime(420,t+1.6);const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.32,t+.3);g.gain.exponentialRampToValueAtTime(.001,t+1.8);s.connect(f);f.connect(g);g.connect(AC.destination);s.start(t);s.stop(t+1.9)}
 function drum(t,v){if(!AC||!snd)return;const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(48,t+.16);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5*v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.32);const n=noise(t,.06,180,.8,0,'lowpass');if(n){n.gain.setValueAtTime(.25*v,t);n.gain.exponentialRampToValueAtTime(.001,t+.06)}}
@@ -5553,7 +5572,7 @@ function startGame(){
   ['#menu','#home','#set','#cup','#car'].forEach(s=>$(s).classList.add('hidden'));syncSB();$('#match').classList.remove('hidden');$('#tc').classList.toggle('hidden',!TOUCH||!!(G&&G.ref));$('#rot').classList.toggle('show',TOUCH);TJ.on=false;TJ.x=TJ.y=0;tbMode='';$('#ov').classList.add('hidden');
   if(document.activeElement)document.activeElement.blur();
   A.tac=cfg.tac||'eq';B.tac=B.human?(cfg.tac2||'eq'):'eq';tacLbl();
-  FX=[];hush();if(R3.ok){R3.dispose();R3.ok=false}initR3();resize();kickoff(A);cam.x=52.5;cam.y=34;crowdOn(true);try{showLineups()}catch(e){}
+  FX=[];hush();try{voxLoad()}catch(e){}if(R3.ok){R3.dispose();R3.ok=false}initR3();resize();kickoff(A);cam.x=52.5;cam.y=34;crowdOn(true);try{showLineups()}catch(e){}
   cancelAnimationFrame(raf);G.last=performance.now();raf=requestAnimationFrame(loop);
 }
 function toMenu(t){hush();G=null;refHud();cancelAnimationFrame(raf);crowdOn(false);carApply(false);if(t==='menu')openMenu();else showHome()}

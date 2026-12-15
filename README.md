@@ -63,3 +63,4 @@ Sur téléphone (iPhone, Android), des commandes tactiles apparaissent : joystic
 - Trophée : « Football Trophy » par Lasercat (https://sketchfab.com/Lasercat), licence CC BY 4.0. Rendu en image dorée.
 - Joueurs : personnage et animations Mixamo (Adobe).
 - Sons du stade : Mixkit (licence gratuite).
+- Voix des commentateurs : synthèse [Piper](https://github.com/rhasspy/piper) (MIT), modèle « UPMC » (voix Pierre et Jessica, données MaryTTS UPMC, CC BY-SA 4.0). Les extraits générés (`voix/pierre.js`, `voix/jessica.js`) sont sous CC BY-SA 4.0.
