@@ -4,7 +4,10 @@
    Il faut Node 22 ou plus et Chrome (variable CHROME pour un chemin précis).
    Le script sert le jeu en local, l'ouvre dans Chrome sans fenêtre, et appelle window.__anim.selfTest() :
    un joueur seul court à vitesse imposée et on mesure le glissement de ses pieds au sol,
-   le clip dominant (états de locomotion) et le plus grand saut de poids d'une image à l'autre. */
+   le clip dominant (états de locomotion) et le plus grand saut de poids d'une image à l'autre.
+   Puis deux matchs IA contre IA joués image par image (window.__anim.run) mesurent la distance pied-ballon
+   au départ des frappes, à chaque touche de dribble, et le glissement des pieds en jeu,
+   d'abord avec l'ancien comportement (sans calibration ni synchronisation), puis avec. */
 const http=require('http'),fs=require('fs'),path=require('path'),{spawn}=require('child_process');
 const ROOT=path.resolve(__dirname,'../..'),HTML=path.resolve(process.argv[2]||path.join(ROOT,'index.html'));
 const THREE_LOCAL=path.join(ROOT,'outils/three-r128.min.js');
@@ -27,11 +30,14 @@ const checks=[];const ok=(cond,label,detail)=>{checks.push({ok:!!cond,label,deta
   ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id&&P[d.id]){P[d.id](d);delete P[d.id]}};await new Promise(r=>ws.onopen=r);
   const send=(method,params={})=>new Promise(r=>{const i=++id;P[i]=r;ws.send(JSON.stringify({id:i,method,params}))});
   const ev=async expr=>{const r=await send('Runtime.evaluate',{expression:expr,awaitPromise:true,returnByValue:true,timeout:300000});if(r.result.exceptionDetails)throw new Error(r.result.exceptionDetails.exception.description);return r.result.result.value};
-  await send('Page.enable');await send('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('fcstar27',JSON.stringify({intro:false}))}catch(e){}"});
+  await send('Page.enable');await send('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('fcstar27',JSON.stringify({intro:false}))}catch(e){};window.__errs=[];addEventListener('error',e=>window.__errs.push(String(e.message)))"});
   await send('Page.navigate',{url:`http://127.0.0.1:${PORT}/?v=${Date.now()}`});
   const rep=await ev(`(async()=>{for(let i=0;i<150&&!(window.__anim&&__anim.HM.ok);i++)await new Promise(r=>setTimeout(r,200));if(!window.__anim)return{err:'window.__anim absent'};
     const H=__anim.HM,out={calMs:H.calMs,nat:H.nat,cyc:H.cyc&&Object.fromEntries(Object.entries(H.cyc).map(([k,c])=>[k,c.c])),runv:H.runv,runs:{}};
     for(const rv of ['runStd','run2','runB']){const s={nat:H.nat,runv:H.runv,cyc:H.cyc};H.nat=H.runv=H.cyc=null;const avant=__anim.selfTest({rv});Object.assign(H,s);out.runs[rv]={avant,apres:__anim.selfTest({rv})}}
+    // match IA contre IA image par image (30 i/s, sans dessin GPU) : sans puis avec synchronisation ballon-pied
+    __fc.cfg.dur=3;const match=async off=>{const sv={nat:H.nat,cyc:H.cyc,runv:H.runv};if(off)H.nat=H.cyc=H.runv=null;__fc.startGame();await new Promise(r=>setTimeout(r,1500));const G=__fc.G;G.kwOff=G.drOff=off;__anim.noGL=true;__anim.ADBG.on=false;__anim.ADBG.toggle();__anim.run(170,30);const st=__anim.stats();Object.assign(H,sv);return{phase:G.phase,score:[G.A.score,G.B.score],...st}};
+    out.match={sans:await match(true),avec:await match(false)};out.errs=window.__errs||[];
     return out})()`);
   ws.close();ch.kill();srv.close();
   if(rep.err)throw new Error(rep.err);
@@ -50,6 +56,18 @@ const checks=[];const ok=(cond,label,detail)=>{checks.push({ok:!!cond,label,deta
       const lim=b.v<=6?.8:1.2;ok(b.glissement<lim,`${rv} à ${b.v} m/s : glissement < ${lim} m/s`,b.glissement.toFixed(2));
       if(STATE[b.v])ok(STATE[b.v].test(b.dominant),`${rv} à ${b.v} m/s : état ${STATE[b.v]}`,b.dominant)}
     ok(apres.sautMaxPoids<.2,`${rv} : transitions sans saut de poids (rampe 0 → 8 → 0 m/s)`,'saut max '+apres.sautMaxPoids)}
+  // 3. ballon et pied (frappes, passes, dribble) en match
+  const M=rep.match;if(M){const a=M.sans,b=M.avec;
+    console.log(`\nMatch IA (170 s) — distance pied-ballon quand le ballon part : ${a.kick?a.kick.pied.toFixed(2):'-'} → ${b.kick?b.kick.pied.toFixed(2):'-'} m (élan ${b.kick?b.kick.elanMs.toFixed(0):'-'} ms, ${b.kick?b.kick.n:0} frappes)`);
+    console.log(`Match IA — distance pied-ballon à chaque touche de dribble : ${a.touche?a.touche.pied.toFixed(2):'-'} → ${b.touche?b.touche.pied.toFixed(2):'-'} m (${b.touche?b.touche.n:0} touches)`);
+    ok(b.kick&&b.kick.n>=8,'match : au moins 8 frappes ou passes mesurées',b.kick&&b.kick.n);
+    ok(b.kick&&b.kick.pied<.25,'match : le pied touche le ballon quand il part (< 0,25 m)',b.kick&&b.kick.pied.toFixed(2)+' m');
+    ok(a.kick&&b.kick&&b.kick.pied<a.kick.pied*.7,'match : distance pied-ballon au départ réduite d\'au moins 30 %',a.kick&&b.kick&&(a.kick.pied.toFixed(2)+' → '+b.kick.pied.toFixed(2)));
+    ok(b.kick&&b.kick.elanMs>40&&b.kick.elanMs<220,'match : élan de frappe entre 40 et 220 ms',b.kick&&b.kick.elanMs.toFixed(0)+' ms');
+    ok(b.touche&&b.touche.pied<.3,'match : touches de dribble près du pied (< 0,3 m)',b.touche&&b.touche.pied.toFixed(2)+' m');
+    console.log(`Match IA — glissement moyen des pieds au sol (joueurs > 2,5 m/s, virages compris) : ${a.glisse.toFixed(2)} → ${b.glisse.toFixed(2)} m/s`);
+    ok(b.glisse<a.glisse*.75,'match : glissement des pieds réduit d\'au moins 25 % en conditions de jeu',a.glisse.toFixed(2)+' → '+b.glisse.toFixed(2)+' m/s');
+    ok(b.phase!=='end'&&!(rep.errs||[]).length,'match : aucune erreur pendant 2 × 170 s de jeu',(rep.errs||[]).join(' | '))}
   const gain=1-sb/sa;ok(gain>.4,'glissement moyen réduit d\'au moins 40 % par rapport à sans calibration',(gain*100).toFixed(0)+' %');
   console.log('');let fail=0;for(const c of checks){console.log(`${c.ok?'OK   ':'ÉCHEC'} ${c.label}${c.detail?'  ('+c.detail+')':''}`);if(!c.ok)fail++}
   console.log(`\n${checks.length-fail}/${checks.length} vérifications réussies`);process.exit(fail?1:0)
