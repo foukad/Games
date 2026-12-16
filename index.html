@@ -305,7 +305,7 @@ body.modal #tick,body.modal #lu{display:none!important}body.luon #tc,body.luon #
   <div class="icred"><div class="icr"><p class="ic1">Un jeu <b>F2A</b></p><p><i>Drapeaux</i>flag-icons, Panayiotis Lipiridis (licence MIT)</p><p><i>Ballon</i>« Football Design Blue », NAEEMSADIQ (CC BY 4.0)</p><p><i>Trophée</i>« Football Trophy », Lasercat (CC BY 4.0)</p><p><i>Joueurs et animations</i>Mixamo (Adobe)</p><p><i>Sons du stade</i>Mixkit</p><p><i>Moteur 3D</i>three.js (licence MIT)</p><p><i>Musique et voix du générique</i>créées dans le jeu</p><p class="ic1">F2A Football Arena 27</p><p class="ic1"><b>Allume le stade.</b></p></div></div>
   <div class="itap" id="itap">Appuie sur une touche, touche l'écran<br>ou ✕ sur la manette</div><div class="iskip" id="iskip">Passer ›</div></div></div>
 <main id="home" class="scr">
-  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.49</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
+  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.50</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
   <p class="note hidden" id="padBlk" style="border:1px solid #ffd23f;border-radius:12px;padding:10px 14px;color:#ffe9a6"></p>
   <h2 class="hh">Jouer</h2>
   <div class="tiles">
@@ -374,7 +374,7 @@ body.modal #tick,body.modal #lu{display:none!important}body.luon #tc,body.luon #
     <div class="opt">Générique « F2A Football Arena 27 » <div class="seg" id="introv"><button data-v="1">Au lancement</button><button data-v="0">Désactivé</button><button data-v="play">▶ Revoir</button></div></div>
   </div>
   <h2 class="rh">Commandes</h2><button class="go2b" id="kmapBtn" style="margin-bottom:10px">🎮 Personnaliser les touches (clavier et manette)</button><div class="help" id="help"></div>
-  <h2 class="rh">Crédits</h2><div class="note" style="line-height:1.7">Drapeaux : flag-icons par Panayiotis Lipiridis (github.com/lipis/flag-icons), licence MIT. Écussons des clubs inventés pour le jeu.<br>Ballon : « Football Design Blue » par NAEEMSADIQ (sketchfab.com/NAEEMSKT), licence CC BY 4.0, texture réduite et maillage simplifié.<br>Trophée : « Football Trophy » par Lasercat (sketchfab.com/Lasercat), licence CC BY 4.0, rendu en image dorée.<br>Joueurs : personnage et animations Mixamo (Adobe). Sons du stade : Mixkit (licence gratuite).<br>Voix des commentateurs : synthèse Piper (licence MIT) avec le modèle « UPMC » (voix Pierre et Jessica, données MaryTTS UPMC, licence CC BY-SA 4.0) ; extraits audio générés pour le jeu, sous la même licence CC BY-SA 4.0.</div>
+  <h2 class="rh">Crédits</h2><div class="note" style="line-height:1.7">Drapeaux : flag-icons par Panayiotis Lipiridis (github.com/lipis/flag-icons), licence MIT. Écussons des clubs inventés pour le jeu.<br>Ballon : « Football Design Blue » par NAEEMSADIQ (sketchfab.com/NAEEMSKT), licence CC BY 4.0, texture réduite et maillage simplifié.<br>Trophée : « Football Trophy » par Lasercat (sketchfab.com/Lasercat), licence CC BY 4.0, rendu en image dorée.<br>Joueurs : personnage et animations Mixamo (Adobe). Sons du stade : Mixkit (licence gratuite).<br>Voix des commentateurs : synthèse Piper (licence MIT). Commentateur principal : modèle « MLS » (lecteur 3190, données Multilingual LibriSpeech, licence CC BY 4.0). Consultante : modèle « UPMC » (voix Jessica, données MaryTTS UPMC, licence CC BY-SA 4.0). Extraits audio générés pour le jeu, sous la licence de leur modèle.</div>
 </main>
 <main id="menu" class="scr hidden">
   <div class="hero"><div><h1 id="mTitle">Match rapide</h1></div><button class="hset" data-h="home">← Accueil</button></div>
@@ -4841,7 +4841,7 @@ function help(){
   document.querySelectorAll('#camv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===cfg.cam));
   const gc=$('#goC');gc.textContent='Lancer : '+COMPS[cfg.comp].run;gc.classList.toggle('hidden',MM!=='comp');$('#go').classList.toggle('hidden',MM==='comp');$('#goR').classList.add('hidden');
   $('#modesRow').classList.toggle('hidden',MM==='comp');$('#compRow').classList.toggle('hidden',MM==='comp');
-  try{document.querySelectorAll('#sndv button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='1')===snd));document.querySelectorAll('#voxv button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='1')===voiceOn));document.querySelectorAll('#voxt button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='ia')===(cfg.vox===true)));document.querySelectorAll('#introv button').forEach(b=>b.dataset.v!=='play'&&b.setAttribute('aria-pressed',(b.dataset.v==='1')===(cfg.intro!==false)))}catch(e){}
+  try{document.querySelectorAll('#sndv button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='1')===snd));document.querySelectorAll('#voxv button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='1')===voiceOn));document.querySelectorAll('#voxt button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='ia')===(cfg.vox!==false)));document.querySelectorAll('#introv button').forEach(b=>b.dataset.v!=='play'&&b.setAttribute('aria-pressed',(b.dataset.v==='1')===(cfg.intro!==false)))}catch(e){}
 }
 panel('a');panel('b');help();
 /* carrousels de la page match (mode, équipes) */
@@ -4960,14 +4960,14 @@ function voxBuf(k,key){const id=k+key;if(VOX.cache.has(id))return VOX.cache.get(
 function voxStop(){for(const s of VOX.src){try{s.stop()}catch(e){}}VOX.src=[];VOX.until=0;VOX.pend=0}
 function voxBusy(){return VOX.pend>performance.now()||(AC&&VOX.until>AC.currentTime)}
 function comBusy(){return voxBusy()||!!(window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending))}
-function voxSay(txt,prio,who){if(!AC||cfg.vox!==true)return false;const k=who===2?'J':'P',seq=voxSeg(txt,k);if(!seq)return false;const tok=(VOX.tok=(VOX.tok||0)+1);VOX.pend=performance.now()+600;
+function voxSay(txt,prio,who){if(!AC||cfg.vox===false)return false;const k=who===2?'J':'P',seq=voxSeg(txt,k);if(!seq)return false;const tok=(VOX.tok=(VOX.tok||0)+1);VOX.pend=performance.now()+600;
   Promise.all(seq.map(x=>typeof x==='number'?x:voxBuf(k,x))).then(bs=>{if(tok!==VOX.tok||!G||G.paused||!voiceOn||!snd)return;VOX.pend=0;let t=AC.currentTime+.03;const rate=who===2?1:prio>=3?1.07:1+(G.ex||0)*.04,g=AC.createGain();g.gain.value=prio>=3?1.15:1;g.connect(AC.destination);VOX.src=[];
     for(const b of bs){if(typeof b==='number'){t+=b;continue}if(!b)continue;const s=AC.createBufferSource();s.buffer=b;s.playbackRate.value=rate;s.connect(g);s.start(t);VOX.src.push(s);t+=b.duration/rate-.02}VOX.until=t});
   return true}
 function say(txt,prio,who){
   G.lastCom=G.time;
   if(!voiceOn||!snd)return;
-  if(cfg.vox===true&&(VOX.P||VOX.J)){if(comBusy()){if(prio>=2||(prio>=1&&who!==2&&G&&G.time-(G.cmT||-9)>1.2)){voxStop();VOX.tok=(VOX.tok||0)+1;try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}else return}if(voxSay(txt,prio,who)){if(G)G.cmT=G.time;return}}
+  if(cfg.vox!==false&&(VOX.P||VOX.J)){if(comBusy()){if(prio>=2||(prio>=1&&who!==2&&G&&G.time-(G.cmT||-9)>1.2)){voxStop();VOX.tok=(VOX.tok||0)+1;try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}else return}if(voxSay(txt,prio,who)){if(G)G.cmT=G.time;return}}
   if(!window.speechSynthesis)return;
   try{const busy=speechSynthesis.speaking||speechSynthesis.pending;
     if(busy){if(prio>=2||(prio>=1&&who!==2&&G&&G.time-(G.cmT||-9)>1.2))speechSynthesis.cancel();else return}if(G)G.cmT=G.time;
@@ -5743,7 +5743,7 @@ function startGame(){
   ['#menu','#home','#set','#cup','#car'].forEach(s=>$(s).classList.add('hidden'));syncSB();$('#match').classList.remove('hidden');$('#tc').classList.toggle('hidden',!TOUCH||!!(G&&G.ref));$('#rot').classList.toggle('show',TOUCH);TJ.on=false;TJ.x=TJ.y=0;tbMode='';$('#ov').classList.add('hidden');
   if(document.activeElement)document.activeElement.blur();
   A.tac=cfg.tac||'eq';B.tac=B.human?(cfg.tac2||'eq'):'eq';tacLbl();
-  FX=[];hush();if(cfg.vox===true)try{voxLoad()}catch(e){}if(R3.ok){R3.dispose();R3.ok=false}initR3();resize();kickoff(A);cam.x=52.5;cam.y=34;crowdOn(true);try{showLineups()}catch(e){}
+  FX=[];hush();if(cfg.vox!==false)try{voxLoad()}catch(e){}if(R3.ok){R3.dispose();R3.ok=false}initR3();resize();kickoff(A);cam.x=52.5;cam.y=34;crowdOn(true);try{showLineups()}catch(e){}
   cancelAnimationFrame(raf);G.last=performance.now();raf=requestAnimationFrame(loop);
 }
 function toMenu(t){hush();G=null;refHud();cancelAnimationFrame(raf);crowdOn(false);carApply(false);if(t==='menu')openMenu();else showHome()}
@@ -7589,7 +7589,7 @@ function introInput(){const el=$('#intro');if(el.classList.contains('hidden')||e
 function introStart(force){if(cfg.intro===false&&!force)return;const el=$('#intro');el.className='';if(INTRO.bound)return;INTRO.bound=1;
   el.addEventListener('click',introInput);for(const ev of['wheel','touchmove'])el.addEventListener(ev,e=>e.preventDefault(),{passive:false});addEventListener('keydown',e=>{if(introInput())e.preventDefault()},true);addEventListener('touchstart',()=>{},{passive:true});
   let pv=false;const poll=()=>{if(el.classList.contains('hidden'))return;let p=false;try{for(const g of padList())if(g.buttons.some(b=>b.pressed))p=true}catch(e){}if(p&&!pv)introInput();pv=p;requestAnimationFrame(poll)};requestAnimationFrame(poll)}
-if(cfg.snd===false)snd=false;if(cfg.voice===false)voiceOn=false;try{loadMX()}catch(e){}try{loadHM()}catch(e){}
+if(cfg.snd===false)snd=false;if(cfg.voice===false)voiceOn=false;if(cfg.voxV!==2){cfg.vox=true;cfg.voxV=2;try{save()}catch(e){}}try{loadMX()}catch(e){}try{loadHM()}catch(e){}
 /* ---------- touches personnalisables (clavier J1/J2, manette) ---------- */
 const KACT=[['u','Haut'],['d','Bas'],['l','Gauche'],['r','Droite'],['pass','Passe / tacle'],['lob','Passe lobée / presser'],['shoot','Tir / tacle glissé'],['skill','Geste technique'],['sprint','Sprint'],['sw','Changer de joueur']];
 const KDEF={L:{},R:{}};for(const sd of['L','R'])for(const[k]of KACT)KDEF[sd][k]=(KB[sd][k]||[]).slice();
