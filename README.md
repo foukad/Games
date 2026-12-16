@@ -61,8 +61,10 @@ Sur téléphone (iPhone, Android), des commandes tactiles apparaissent : joystic
 
 - **Debug en jeu** : touche **F9** pendant un match, ou `?ball=1` à la fin de l'adresse. Traînée jaune (2 dernières secondes), trajectoire prévue en pointillés bleus, flèche de vitesse, points de contact colorés (vert touche, cyan virage, orange touche sous pression, rouge ballon perdu, blanc réception, magenta frappe) et panneau (vitesse, hauteur, effet, état, dernier contact).
 - **Conduite de balle physique** : le ballon roule seul entre deux touches ; une touche part quand le pied du joueur arrive au ballon. `__ball.free = false` remet l'ancienne conduite (ballon collé) pour comparer.
+- **Pied de frappe** : chaque joueur a un pied fort (environ un sur quatre est gaucher). Il frappe de son pied fort, sauf si le ballon est nettement du côté de l'autre pied. Une frappe enroulée part de l'intérieur du pied qui donne cet effet, sinon de l'extérieur du pied fort avec moins d'effet. Le pied faible est un peu moins précis. Les clips de passe et de tir sont joués en miroir pour l'autre pied (`hmMirror`).
+- **Contact de frappe** : au chargement, `hmCalib` mesure dans chaque clip le pied qui frappe, l'instant et le point de contact de l'orteil (`HM.kc`, `HM.kf`). Pendant l'élan, le ballon est amené sous ce point, et il part quand l'orteil de la pose affichée le touche (ou passe au plus près), avec une seule impulsion.
 - **Console** : `__ball.sim({vx:10})`, `__ball.sim({vz:8})`, `__ball.sim({z:2})`… simulent un ballon seul avec la physique du jeu (pas fixe 1/120 s) et renvoient distance, hauteur max, rebonds, durée de vol, instant d'arrêt.
-- **Tests automatiques** : `node outils/tests/test_ballon.js` (roulement, pluie, gravité, rebond, air, effet, déterminisme, puis deux matchs IA : conduite, contact du pied, pertes, une seule impulsion par frappe).
+- **Tests automatiques** : `node outils/tests/test_ballon.js` (roulement, pluie, gravité, rebond, air, effet, déterminisme, clips de frappe et leur miroir, choix du pied, puis deux matchs IA : conduite, contact du pied, pertes, une seule impulsion par frappe, orteil au ballon au départ).
 
 ## Licences et crédits
 
