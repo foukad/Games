@@ -49,6 +49,12 @@ La page d'accueil regroupe les modes par rubrique :
 
 Sur téléphone (iPhone, Android), des commandes tactiles apparaissent : joystick à gauche, boutons Passe, Tir, Sprint, Changer et Geste à droite.
 
+## Animation des joueurs : debug et tests
+
+- **Debug en jeu** : touche **F8** pendant un match, ou `?anim=1` à la fin de l'adresse. Un panneau montre, pour le joueur contrôlé (ou le plus proche du ballon), sa vitesse, la cadence de ses foulées, les clips d'animation actifs avec leur poids et leur vitesse de lecture, et l'état de chaque pied. Sous ses pieds, un anneau vert indique un pied posé qui ne glisse pas, un anneau rouge un pied posé qui glisse (plus de 0,4 m/s). En bas du panneau : le glissement moyen de tous les joueurs qui courent.
+- **Console du navigateur** : `__anim.selfTest()` fait courir un joueur seul de 0 à 8 m/s et renvoie le glissement des pieds, l'état dominant à chaque vitesse et le plus grand saut de poids entre deux images.
+- **Tests automatiques** : `node outils/tests/test_animation.js` (Node 22 et Chrome ; variable `CHROME` pour indiquer le chemin de Chrome). Le script ouvre le jeu sans fenêtre et vérifie la calibration, le glissement à chaque vitesse, les états (arrêt, marche, footing, sprint) et l'absence de saut de poids.
+
 ## Licences et crédits
 
 - Three.js est sous licence MIT.
