@@ -305,7 +305,7 @@ body.modal #tick,body.modal #lu{display:none!important}body.luon #tc,body.luon #
   <div class="icred"><div class="icr"><p class="ic1">Un jeu <b>F2A</b></p><p><i>Drapeaux</i>flag-icons, Panayiotis Lipiridis (licence MIT)</p><p><i>Ballon</i>« Football Design Blue », NAEEMSADIQ (CC BY 4.0)</p><p><i>Trophée</i>« Football Trophy », Lasercat (CC BY 4.0)</p><p><i>Joueurs et animations</i>Mixamo (Adobe)</p><p><i>Sons du stade</i>Mixkit</p><p><i>Moteur 3D</i>three.js (licence MIT)</p><p><i>Musique et voix du générique</i>créées dans le jeu</p><p class="ic1">F2A Football Arena 27</p><p class="ic1"><b>Allume le stade.</b></p></div></div>
   <div class="itap" id="itap">Appuie sur une touche, touche l'écran<br>ou ✕ sur la manette</div><div class="iskip" id="iskip">Passer ›</div></div></div>
 <main id="home" class="scr">
-  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.39</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
+  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.40</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
   <p class="note hidden" id="padBlk" style="border:1px solid #ffd23f;border-radius:12px;padding:10px 14px;color:#ffe9a6"></p>
   <h2 class="hh">Jouer</h2>
   <div class="tiles">
@@ -6739,11 +6739,11 @@ function initR3(){
       else bd.position.copy(W(52.5,-1.2,1.1+up*1.25));bd.rotation.set(0,0,0)};R3.fo=fo}
   // ballon
   const btex=ctex(256,128,(c,w,h)=>{c.fillStyle='#f4f4f4';c.fillRect(0,0,w,h);c.fillStyle='#1d2126';for(let i=0;i<12;i++){const x=(i%6)*w/6+(i>5?w/12:0),y=i>5?h*.7:h*.3;c.beginPath();for(let k=0;k<5;k++){const a=k*1.2566;c.lineTo(x+14*Math.cos(a),y+14*Math.sin(a))}c.fill()}});
-  const ball=new T.Mesh(new T.SphereGeometry(.2,24,16),new T.MeshLambertMaterial({map:btex}));ball.castShadow=true;sc.add(ball);
-  try{const be=document.getElementById('ball3d');let bb=null;if(be){const z=atob(be.textContent.trim()),u=new Uint8Array(z.length);for(let i=0;i<z.length;i++)u[i]=z.charCodeAt(i);bb=u.buffer}if(bb&&T.GLTFLoader)new T.GLTFLoader().parse(bb,'',g=>{const o=g.scene,bx=new T.Box3().setFromObject(o),c=bx.getCenter(new T.Vector3()),sz=bx.getSize(new T.Vector3()).x||1,k=.4/sz;
+  const BRAD=.115,ball=new T.Mesh(new T.SphereGeometry(BRAD,24,16),new T.MeshLambertMaterial({map:btex}));ball.castShadow=true;sc.add(ball);
+  try{const be=document.getElementById('ball3d');let bb=null;if(be){const z=atob(be.textContent.trim()),u=new Uint8Array(z.length);for(let i=0;i<z.length;i++)u[i]=z.charCodeAt(i);bb=u.buffer}if(bb&&T.GLTFLoader)new T.GLTFLoader().parse(bb,'',g=>{const o=g.scene,bx=new T.Box3().setFromObject(o),c=bx.getCenter(new T.Vector3()),sz=bx.getSize(new T.Vector3()).x||1,k=2*BRAD/sz;
     o.traverse(m=>{if(m.isMesh){const mt=m.material;m.material=new T.MeshPhongMaterial({map:mt.map,shininess:40,specular:0x222222});m.castShadow=true}});
     const pv=new T.Group();o.position.sub(c);pv.add(o);pv.scale.setScalar(k);ball.add(pv);ball.material.visible=false},e=>{window.__ballErr=''+e})}catch(e){window.__ballErr=e.message}
-  const bsh=new T.Mesh(new T.CircleGeometry(.2,16),new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.35,depthWrite:false}));bsh.rotation.x=-Math.PI/2;sc.add(bsh);
+  const bsh=new T.Mesh(new T.CircleGeometry(BRAD,16),new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.35,depthWrite:false}));bsh.rotation.x=-Math.PI/2;sc.add(bsh);
   // buts
   const postM=new T.MeshLambertMaterial({color:0xffffff,emissive:0x333333});const netM=new T.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.42});
   const bar=(a,b,r,m)=>{const d=b.clone().sub(a),o=new T.Mesh(new T.CylinderGeometry(r,r,d.length(),10),m);o.position.copy(a).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());o.castShadow=true;sc.add(o);return o};
@@ -6844,7 +6844,7 @@ function initR3(){
       else{anim(m,sp,dt);if(up){m.arms[1].rotation.x=-2.9;m.elbows[1].rotation.x=0}else if(r.k!=='ref'){m.arms[1].rotation.x=-.3}}if(r.card){r.card.visible=up;if(up)r.card.material.color.set(G.cardShow.c)}}
     for(const[i,c]of coaches.entries()){const st=G.coach&&G.coach[i],a=st?st.a:0,bx=i?57:48;if(st&&st.out){c.g.visible=false;continue}const w=a>.35?Math.sin(G.time*1.6+i)*1.6*a:0;c.g.position.x=bx-52.5+w;c.g.position.z=-36+(a>.35?Math.min(1.2,a*1.5):0);c.g.position.y=a>.6?Math.abs(Math.sin(G.time*7))*.1:0;anim(c,a>.35?2.2:0,dt);c.g.rotation.y=Math.atan2(b.x-52.5-c.g.position.x,b.y-34-c.g.position.z)}
     // ballon
-    const bs=Math.hypot(b.vx,b.vy),go=b.owner,gm=go&&go.role==='GK'&&go.hand&&go.m3&&go.m3.B&&go.m3.B.LeftHand?go.m3:null;if(gm){gm.g.updateMatrixWorld(true);const B=gm.B,l=B.LeftHand.getWorldPosition(tmpV),lx=l.x,ly=l.y,lz=l.z,r=B.RightHand.getWorldPosition(tmpV);ball.position.set((lx+r.x)/2+go.fx*.1,Math.max(.2,(ly+r.y)/2),(lz+r.z)/2+go.fy*.1)}else ball.position.copy(W(b.x,b.y,b.z+.2));if(bs>.05){tmpV.set(b.vy,0,-b.vx).normalize();ball.rotateOnWorldAxis(tmpV,-bs*dt/.2)}
+    const bs=Math.hypot(b.vx,b.vy),go=b.owner,gm=go&&go.role==='GK'&&go.hand&&go.m3&&go.m3.B&&go.m3.B.LeftHand?go.m3:null;if(gm){gm.g.updateMatrixWorld(true);const B=gm.B,l=B.LeftHand.getWorldPosition(tmpV),lx=l.x,ly=l.y,lz=l.z,r=B.RightHand.getWorldPosition(tmpV);ball.position.set((lx+r.x)/2+go.fx*.07,Math.max(BRAD,(ly+r.y)/2),(lz+r.z)/2+go.fy*.07)}else ball.position.copy(W(b.x,b.y,b.z+BRAD));if(bs>.05){tmpV.set(b.vy,0,-b.vx).normalize();ball.rotateOnWorldAxis(tmpV,-bs*dt/BRAD)}
     bsh.position.copy(W(b.x,b.y,.015));bsh.scale.setScalar(1+b.z*.15);bsh.material.opacity=.35/(1+b.z*.4);
     // filets
     for(const n of nets){const pa=n.back.geometry.attributes.position,net=G.net&&G.net.s===n.s?G.net:null,age=net?t-net.t:9;
