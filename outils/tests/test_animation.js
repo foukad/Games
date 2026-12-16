@@ -35,9 +35,10 @@ const checks=[];const ok=(cond,label,detail)=>{checks.push({ok:!!cond,label,deta
   const rep=await ev(`(async()=>{for(let i=0;i<150&&!(window.__anim&&__anim.HM.ok);i++)await new Promise(r=>setTimeout(r,200));if(!window.__anim)return{err:'window.__anim absent'};
     const H=__anim.HM,out={calMs:H.calMs,nat:H.nat,cyc:H.cyc&&Object.fromEntries(Object.entries(H.cyc).map(([k,c])=>[k,c.c])),runv:H.runv,runs:{}};
     for(const rv of ['runStd','run2','runB']){const s={nat:H.nat,runv:H.runv,cyc:H.cyc};H.nat=H.runv=H.cyc=null;const avant=__anim.selfTest({rv});Object.assign(H,s);out.runs[rv]={avant,apres:__anim.selfTest({rv})}}
+    out.ik=__anim.selfTest({rv:'runStd',ik:true});
     out.dirs={};for(const d of [45,-45,90,-90,135,-135,180]){const r=__anim.selfTest({rv:'runStd',ang:d*Math.PI/180,speeds:[1.5,2.5,3.5]});out.dirs[d]=r.err?r:r.vitesses}
     // match IA contre IA image par image (30 i/s, sans dessin GPU) : sans puis avec synchronisation ballon-pied
-    __fc.cfg.dur=3;const match=async off=>{const sv={nat:H.nat,cyc:H.cyc,runv:H.runv};if(off)H.nat=H.cyc=H.runv=null;__anim.setAnchor(!off);__fc.startGame();await new Promise(r=>setTimeout(r,1500));const G=__fc.G;G.kwOff=G.drOff=off;__anim.noGL=true;__anim.ADBG.on=false;__anim.ADBG.toggle();__anim.run(170,30);const st=__anim.stats();Object.assign(H,sv);return{phase:G.phase,score:[G.A.score,G.B.score],...st}};
+    __fc.cfg.dur=3;const match=async off=>{const sv={nat:H.nat,cyc:H.cyc,runv:H.runv};if(off)H.nat=H.cyc=H.runv=null;__anim.setAnchor(!off);__anim.setIK(!off);__fc.startGame();await new Promise(r=>setTimeout(r,1500));const G=__fc.G;G.kwOff=G.drOff=off;__anim.noGL=true;__anim.ADBG.on=false;__anim.ADBG.toggle();__anim.run(170,30);const st=__anim.stats();Object.assign(H,sv);return{phase:G.phase,score:[G.A.score,G.B.score],...st}};
     out.match={sans:await match(true),avec:await match(false)};out.errs=window.__errs||[];
     return out})()`);
   ws.close();ch.kill();srv.close();
@@ -63,6 +64,9 @@ const checks=[];const ok=(cond,label,detail)=>{checks.push({ok:!!cond,label,deta
   for(const [d,V] of Object.entries(rep.dirs||{})){if(V.err){ok(false,'direction '+d+'°',V.err);continue}console.log(`  ${String(d).padStart(4)}°  ${V.map(x=>x.glissement.toFixed(2)).join(' / ')}   état ${V[1].dominant}`);
     const lim=d==='135'?1.5:1;ok(V.every(x=>x.glissement<lim),`direction ${d}° : glissement < ${lim} m/s jusqu'à 3,5 m/s`,V.map(x=>x.glissement.toFixed(2)).join(' / '));
     ok(DSTATE[d].test(V[1].dominant),`direction ${d}° : clip ${DSTATE[d]}`,V[1].dominant)}
+  // 2 ter. verrouillage des pieds par IK : un pied posé ne doit presque plus bouger, à toutes les vitesses
+  if(rep.ik&&!rep.ik.err){console.log('\nAvec IK des pieds (runStd) : '+rep.ik.vitesses.map(x=>x.v+' m/s '+x.glissement.toFixed(2)).join(', '));
+    ok(rep.ik.vitesses.every(x=>x.glissement<.15),'IK : glissement < 0,15 m/s à toutes les vitesses',rep.ik.vitesses.map(x=>x.glissement.toFixed(2)).join(' / '))}else ok(false,'IK : selfTest',rep.ik&&rep.ik.err)
   // 3. ballon et pied (frappes, passes, dribble) en match
   const M=rep.match;if(M){const a=M.sans,b=M.avec;
     console.log(`\nMatch IA (170 s) — distance pied-ballon quand le ballon part : ${a.kick?a.kick.pied.toFixed(2):'-'} → ${b.kick?b.kick.pied.toFixed(2):'-'} m (élan ${b.kick?b.kick.elanMs.toFixed(0):'-'} ms, ${b.kick?b.kick.n:0} frappes)`);
@@ -74,7 +78,7 @@ const checks=[];const ok=(cond,label,detail)=>{checks.push({ok:!!cond,label,deta
     ok(b.touche&&b.touche.pied<.3,'match : touches de dribble près du pied (< 0,3 m)',b.touche&&b.touche.pied.toFixed(2)+' m');
     console.log(`Match IA — glissement moyen des pieds au sol (joueurs > 2,5 m/s, virages compris) : ${a.glisse.toFixed(2)} → ${b.glisse.toFixed(2)} m/s`);
     ok(b.glisse<a.glisse*.75,'match : glissement des pieds réduit d\'au moins 25 % en conditions de jeu',a.glisse.toFixed(2)+' → '+b.glisse.toFixed(2)+' m/s');
-    ok(b.glisse<1.2,'match : glissement moyen des pieds au sol sous 1,2 m/s (ancrage du pied d\'appui)',b.glisse.toFixed(2)+' m/s');
+    ok(b.glisse<.8,'match : glissement moyen des pieds au sol sous 0,8 m/s (ancrage + IK des pieds)',b.glisse.toFixed(2)+' m/s');
     ok(b.phase!=='end'&&!(rep.errs||[]).length,'match : aucune erreur pendant 2 × 170 s de jeu',(rep.errs||[]).join(' | '))}
   const gain=1-sb/sa;ok(gain>.4,'glissement moyen réduit d\'au moins 40 % par rapport à sans calibration',(gain*100).toFixed(0)+' %');
   console.log('');let fail=0;for(const c of checks){console.log(`${c.ok?'OK   ':'ÉCHEC'} ${c.label}${c.detail?'  ('+c.detail+')':''}`);if(!c.ok)fail++}
