@@ -41,11 +41,11 @@ const checks=[];const ok=(cond,label,detail)=>{checks.push({ok:!!cond,label,deta
     // pied de frappe (règles de jeu), sur un joueur posé devant le ballon
     __fc.cfg.dur=3;__fc.startGame();await new Promise(r=>setTimeout(r,800));{const G=__fc.G,b=G.ball,p=G.A.pl[9],sav=[p.x,p.y,p.fx,p.fy,b.x,b.y];p.fx=1;p.fy=0;b.x=p.x+.4;b.y=p.y;const R=[];
       for(const pf of['R','L']){p.pfoot=pf;R.push([pf,B.shotFoot(p,-.5,'place'),B.shotFoot(p,.5,'place')])}p.pfoot=null;const feet=B.feet();out.sf=R;out.left=feet.split('').filter(c=>c==='L').length/feet.length;out.feetDet=feet===B.feet();[p.x,p.y,p.fx,p.fy,b.x,b.y]=sav}
-    const match=async free=>{for(const k in B.DRS)B.DRS[k]=0;for(const k in B.KST)B.KST[k]=0;for(const k in B.KFS)B.KFS[k]=0;__fc.startGame();await new Promise(r=>setTimeout(r,1500));const G=__fc.G;B.free=free;__anim.noGL=true;__anim.ADBG.on=false;__anim.ADBG.toggle();
+    const match=async free=>{for(const k in B.DRS)B.DRS[k]=0;for(const k in B.KST)B.KST[k]=0;for(const k in B.KFS)B.KFS[k]=0;window.__fpl=free?[]:null;__fc.startGame();await new Promise(r=>setTimeout(r,1500));const G=__fc.G;B.free=free;__anim.noGL=true;__anim.ADBG.on=false;__anim.ADBG.toggle();
       const R={n:0,dv:0,d:0,dmax:0,chg:0,lost:0,t:0};let po=null;const A=__anim.ADBG,tk=A.tick.bind(A);
       A.tick=function(dt){tk(dt);if(!(dt>0)||G.phase!=='play')return;R.t+=dt;const b=G.ball,o=b.owner;if(o!==po){if(po&&o&&o.team!==po.team)R.chg++;po=o}if(b.lost&&G.time-b.lost<dt)R.lost++;
         if(!o||o.role==='GK'||o.locked||o.hand)return;const sp=Math.hypot(o.vx,o.vy);if(sp<1)return;const d=Math.hypot(b.x-o.x,b.y-o.y);R.n++;R.dv+=Math.hypot(b.vx-o.vx,b.vy-o.vy);R.d+=d;R.dmax=Math.max(R.dmax,d)};
-      __anim.run(170,30);A.tick=tk;const st=__anim.stats();__anim.ADBG.toggle();return{phase:G.phase,dv:R.dv/R.n,d:R.d/R.n,dmax:R.dmax,chgMin:R.chg/R.t*60,lostMin:R.lost/R.t*60,touche:st.touche,kick:st.kick,DRS:{...B.DRS},KST:{...B.KST},KFS:{...B.KFS}}};
+      __anim.run(170,30);A.tick=tk;const st=__anim.stats();__anim.ADBG.toggle();return{phase:G.phase,dv:R.dv/R.n,d:R.d/R.n,dmax:R.dmax,chgMin:R.chg/R.t*60,lostMin:R.lost/R.t*60,touche:st.touche,kick:st.kick,DRS:{...B.DRS},KST:{...B.KST},KFS:{...B.KFS},fpl:(window.__fpl||[]).map(x=>x[0]).sort((x,y)=>x-y)}};
     out.colle=await match(false);out.libre=await match(true);out.errs=window.__errs||[];return out})()`);
   ws.close();ch.kill();srv.close();
   if(rep.err)throw new Error(rep.err);
@@ -79,6 +79,8 @@ const checks=[];const ok=(cond,label,detail)=>{checks.push({ok:!!cond,label,deta
   ok(b.d>.3&&b.d<1&&b.dmax<2.7,'conduite : ballon entre 0,3 et 1 m du joueur en moyenne, jamais au-delà de 2,7 m',f2(b.d)+' m, max '+f2(b.dmax));
   ok(b.DRS.c>=(b.DRS.c+b.DRS.f)*.85,'conduite : au moins 85 % des touches partent au contact du pied',b.DRS.c+' / '+(b.DRS.c+b.DRS.f));
   ok(b.touche&&b.touche.pied<.3,'conduite : pied-ballon à la touche < 0,3 m',f2(b.touche&&b.touche.pied)+' m');
+  {const L=b.fpl||[],med=L.length?L[L.length>>1]:null;console.log(`  prises de balle : ${L.length}, orteil-ballon au premier contact (médiane) ${f2(med)} m`);
+  ok(L.length>=10&&med<.5,'récupération : le ballon garde sa course jusqu\'au pied (orteil-ballon au premier contact < 0,5 m en médiane à 30 i/s ; 0,76 m avant la v28.52)',f2(med)+' m sur '+L.length)}
   ok(b.lostMin<1,'conduite : moins d\'une touche trop longue par minute',f2(b.lostMin));
   ok(b.chgMin<6,'jeu : changements de possession dans la plage habituelle (< 6 par minute ; très variable d\'un match à l\'autre)',f2(a.chgMin)+' → '+f2(b.chgMin)+' /min');
   ok(b.KST.q===b.KST.r+b.KST.i+b.KST.over||b.KST.q===b.KST.r+b.KST.i+b.KST.over+1,'frappes : une seule impulsion par frappe (chaque élan part une fois)',JSON.stringify(b.KST));
