@@ -1,0 +1,75 @@
+#!/usr/bin/env node
+/* Tests de la physique du ballon et de l'interaction joueur-ballon (F2A Football Arena 27)
+   Usage : node outils/tests/test_ballon.js [chemin/index.html]   (Node 22 et Chrome ; variable CHROME pour un chemin précis)
+   1. Physique pure (window.__ball.sim, fonction ballStep du jeu, pas fixe 1/120 s) : roulement, pelouse mouillée, gravité,
+      rebond, freinage de l'air, effet (Magnus), déterminisme.
+   2. Deux matchs IA contre IA joués image par image : ancienne conduite (ballon collé au joueur) puis conduite physique.
+      On mesure l'écart de vitesse ballon/joueur, la distance, les touches au contact du pied, les pertes, et qu'une frappe
+      ne donne qu'une impulsion au ballon. */
+const http=require('http'),fs=require('fs'),path=require('path'),{spawn}=require('child_process');
+const ROOT=path.resolve(__dirname,'../..'),HTML=path.resolve(process.argv[2]||path.join(ROOT,'index.html'));
+const THREE_LOCAL=path.join(ROOT,'outils/three-r128.min.js');
+const CHROMES=[process.env.CHROME,'google-chrome','chromium','chromium-browser','C:/Program Files/Google/Chrome/Application/chrome.exe','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
+const PORT=8000+Math.floor(Math.random()*900),DBG=9300+Math.floor(Math.random()*500);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);
+  if(u==='/'||u==='/index.html'){let s=fs.readFileSync(HTML,'utf8');s=s.replace('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','/three.min.js');r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(s)}
+  if(u==='/three.min.js'){r.writeHead(200,{'content-type':'text/javascript'});return r.end(fs.readFileSync(THREE_LOCAL))}
+  const f=path.join(path.dirname(HTML),u);if(f.startsWith(path.dirname(HTML))&&fs.existsSync(f)&&fs.statSync(f).isFile()){r.writeHead(200);return r.end(fs.readFileSync(f))}
+  r.writeHead(404);r.end()}).listen(PORT,'127.0.0.1');
+
+function launch(){for(const c of CHROMES){try{const p=spawn(c,['--headless=new','--no-sandbox','--remote-debugging-port='+DBG,'--use-angle=swiftshader','--enable-unsafe-swiftshader','--window-size=1280,720','about:blank'],{stdio:'ignore'});p.on('error',()=>{});return p}catch(e){}}throw new Error('Chrome introuvable (variable CHROME)')}
+
+const checks=[];const ok=(cond,label,detail)=>{checks.push({ok:!!cond,label,detail});return cond};
+
+(async()=>{const ch=launch();let tabs;for(let i=0;i<60&&!tabs;i++){try{tabs=await (await fetch(`http://127.0.0.1:${DBG}/json`)).json()}catch(e){await sleep(250)}}
+  if(!tabs)throw new Error('Chrome ne répond pas');const t=tabs.find(x=>x.type==='page');const ws=new WebSocket(t.webSocketDebuggerUrl);let id=0;const P={};
+  ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id&&P[d.id]){P[d.id](d);delete P[d.id]}};await new Promise(r=>ws.onopen=r);
+  const send=(method,params={})=>new Promise(r=>{const i=++id;P[i]=r;ws.send(JSON.stringify({id:i,method,params}))});
+  const ev=async expr=>{const r=await send('Runtime.evaluate',{expression:expr,awaitPromise:true,returnByValue:true,timeout:300000});if(r.result.exceptionDetails)throw new Error(r.result.exceptionDetails.exception.description);return r.result.result.value};
+  await send('Page.enable');await send('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('fcstar27',JSON.stringify({intro:false}))}catch(e){};window.__errs=[];addEventListener('error',e=>window.__errs.push(String(e.message)))"});
+  await send('Page.navigate',{url:`http://127.0.0.1:${PORT}/?v=${Date.now()}`});
+  const rep=await ev(`(async()=>{for(let i=0;i<150&&!(window.__anim&&__anim.HM.ok);i++)await new Promise(r=>setTimeout(r,200));if(!window.__ball)return{err:'window.__ball absent'};
+    const B=__ball,out={};
+    // 1. physique pure (ballStep), sans match : déterministe
+    out.roll=B.sim({vx:10});out.rollPluie=B.sim({vx:10,kf:.5});out.lob=B.sim({vz:8,sec:3});out.drop=B.sim({z:2,sec:4});
+    out.air=B.sim({z:500,vx:25,sec:1});out.magnus=B.sim({vx:20,spin:1,z:100,sec:1});out.det=[JSON.stringify(B.sim({vx:13,vy:4,vz:6,spin:.6})),JSON.stringify(B.sim({vx:13,vy:4,vz:6,spin:.6}))];
+    // 2. match IA image par image : conduite physique puis ancienne conduite (ballon collé) pour comparer
+    __fc.cfg.dur=3;const match=async free=>{for(const k in B.DRS)B.DRS[k]=0;for(const k in B.KST)B.KST[k]=0;__fc.startGame();await new Promise(r=>setTimeout(r,1500));const G=__fc.G;B.free=free;__anim.noGL=true;__anim.ADBG.on=false;__anim.ADBG.toggle();
+      const R={n:0,dv:0,d:0,dmax:0,chg:0,lost:0,t:0};let po=null;const A=__anim.ADBG,tk=A.tick.bind(A);
+      A.tick=function(dt){tk(dt);if(!(dt>0)||G.phase!=='play')return;R.t+=dt;const b=G.ball,o=b.owner;if(o!==po){if(po&&o&&o.team!==po.team)R.chg++;po=o}if(b.lost&&G.time-b.lost<dt)R.lost++;
+        if(!o||o.role==='GK'||o.locked||o.hand)return;const sp=Math.hypot(o.vx,o.vy);if(sp<1)return;const d=Math.hypot(b.x-o.x,b.y-o.y);R.n++;R.dv+=Math.hypot(b.vx-o.vx,b.vy-o.vy);R.d+=d;R.dmax=Math.max(R.dmax,d)};
+      __anim.run(170,30);A.tick=tk;const st=__anim.stats();__anim.ADBG.toggle();return{phase:G.phase,dv:R.dv/R.n,d:R.d/R.n,dmax:R.dmax,chgMin:R.chg/R.t*60,lostMin:R.lost/R.t*60,touche:st.touche,kick:st.kick,DRS:{...B.DRS},KST:{...B.KST}}};
+    out.colle=await match(false);out.libre=await match(true);out.errs=window.__errs||[];return out})()`);
+  ws.close();ch.kill();srv.close();
+  if(rep.err)throw new Error(rep.err);
+  const f2=x=>x==null?'-':(+x).toFixed(2);
+  // physique
+  console.log(`Roulement à 10 m/s : arrêt à ${f2(rep.roll.dist)} m en ${f2(rep.roll.arret)} s (pluie ${f2(rep.rollPluie.dist)} m)`);
+  ok(rep.roll.dist>13&&rep.roll.dist<18&&rep.roll.arret!=null,'roulement : 10 m/s s\'arrête entre 13 et 18 m',f2(rep.roll.dist)+' m');
+  ok(rep.rollPluie.dist>rep.roll.dist,'roulement : roule plus loin sur pelouse mouillée',f2(rep.rollPluie.dist)+' > '+f2(rep.roll.dist));
+  ok(Math.abs(rep.lob.vol-1.63)<.05&&Math.abs(rep.lob.zmax-3.27)<.06,'vol : ballon lancé à 8 m/s vers le haut, 1,63 s et 3,27 m (gravité 9,8)',f2(rep.lob.vol)+' s, '+f2(rep.lob.zmax)+' m');
+  ok(rep.drop.pics.length&&Math.abs(rep.drop.pics[0]-.245)<.05&&rep.drop.rebonds<6&&rep.drop.z===0,'rebond : lâché de 2 m, remonte à ~0,25 m (restitution 0,35) puis s\'arrête',(rep.drop.pics||[]).map(f2).join(', ')+' m, '+rep.drop.rebonds+' rebonds');
+  ok(Math.abs(rep.air.x-22.7)<.6,'air : 25 m/s en vol, freinage de l\'air sur 1 s',f2(rep.air.x)+' m parcourus');
+  ok(rep.magnus.y>1&&Math.abs(rep.magnus.spin)<1,'effet : un ballon brossé (effet +1) courbe vers la gauche et l\'effet s\'amortit',f2(rep.magnus.y)+' m d\'écart, effet restant '+f2(rep.magnus.spin));
+  ok(rep.det[0]===rep.det[1],'déterminisme : deux simulations identiques donnent le même résultat','');
+  // match
+  const a=rep.colle,b=rep.libre;
+  console.log(`\nMatch IA (170 s), ballon collé → conduite physique :`);
+  console.log(`  écart de vitesse ballon/joueur ${f2(a.dv)} → ${f2(b.dv)} m/s ; distance moyenne ${f2(a.d)} → ${f2(b.d)} m (max ${f2(b.dmax)})`);
+  console.log(`  touches : ${b.DRS.c} au contact du pied, ${b.DRS.f} forcées, ${b.DRS.v} de virage ; pied-ballon à la touche ${f2(a.touche&&a.touche.pied)} → ${f2(b.touche&&b.touche.pied)} m`);
+  console.log(`  changements de possession/min ${f2(a.chgMin)} → ${f2(b.chgMin)} ; touches trop longues/min ${f2(b.lostMin)}`);
+  console.log(`  frappes : ${b.KST.q} élans, ${b.KST.r} départs au contact, ${b.KST.i} départs immédiats, ${b.KST.over} élans écrasés`);
+  ok(b.dv>.6&&a.dv<.3,'conduite : le ballon a sa propre vitesse (n\'est plus collé au joueur)',f2(a.dv)+' → '+f2(b.dv)+' m/s');
+  ok(b.d>.3&&b.d<1&&b.dmax<2.7,'conduite : ballon entre 0,3 et 1 m du joueur en moyenne, jamais au-delà de 2,7 m',f2(b.d)+' m, max '+f2(b.dmax));
+  ok(b.DRS.c>=(b.DRS.c+b.DRS.f)*.85,'conduite : au moins 85 % des touches partent au contact du pied',b.DRS.c+' / '+(b.DRS.c+b.DRS.f));
+  ok(b.touche&&b.touche.pied<.3,'conduite : pied-ballon à la touche < 0,3 m',f2(b.touche&&b.touche.pied)+' m');
+  ok(b.lostMin<1,'conduite : moins d\'une touche trop longue par minute',f2(b.lostMin));
+  ok(b.chgMin<6,'jeu : changements de possession dans la plage habituelle (< 6 par minute ; très variable d\'un match à l\'autre)',f2(a.chgMin)+' → '+f2(b.chgMin)+' /min');
+  ok(b.KST.q===b.KST.r+b.KST.i+b.KST.over||b.KST.q===b.KST.r+b.KST.i+b.KST.over+1,'frappes : une seule impulsion par frappe (chaque élan part une fois)',JSON.stringify(b.KST));
+  ok(b.kick&&b.kick.pied<.25,'frappes : pied au ballon quand il part (< 0,25 m)',f2(b.kick&&b.kick.pied)+' m');
+  ok(b.phase!=='end'&&!(rep.errs||[]).length,'aucune erreur pendant 2 × 170 s de jeu',(rep.errs||[]).join(' | '));
+  console.log('');let fail=0;for(const c of checks){console.log(`${c.ok?'OK   ':'ÉCHEC'} ${c.label}${c.detail?'  ('+c.detail+')':''}`);if(!c.ok)fail++}
+  console.log(`\n${checks.length-fail}/${checks.length} vérifications réussies`);process.exit(fail?1:0)
+})().catch(e=>{console.error('ERREUR',e.message);process.exit(2)});

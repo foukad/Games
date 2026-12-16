@@ -57,6 +57,13 @@ Sur téléphone (iPhone, Android), des commandes tactiles apparaissent : joystic
 - **Ancrage du pied d'appui** : quand un pied est posé, le corps entier est décalé de quelques centimètres (18 cm au plus, 5 cm pour le porteur du ballon) pour que ce pied reste fixe pendant les virages, les gestes joués sur place et la célébration. La ligne « ancrage » du panneau F8 montre ce décalage.
 - **Tests automatiques** : `node outils/tests/test_animation.js` (Node 22 et Chrome ; variable `CHROME` pour indiquer le chemin de Chrome). Le script ouvre le jeu sans fenêtre et vérifie la calibration, le glissement à chaque vitesse, les états (arrêt, marche, footing, sprint) et l'absence de saut de poids. Il joue ensuite deux matchs IA contre IA image par image (ancien puis nouveau comportement) et compare la distance pied-ballon quand le ballon part, à chaque touche de dribble, et le glissement des pieds en jeu.
 
+## Physique du ballon : debug et tests
+
+- **Debug en jeu** : touche **F9** pendant un match, ou `?ball=1` à la fin de l'adresse. Traînée jaune (2 dernières secondes), trajectoire prévue en pointillés bleus, flèche de vitesse, points de contact colorés (vert touche, cyan virage, orange touche sous pression, rouge ballon perdu, blanc réception, magenta frappe) et panneau (vitesse, hauteur, effet, état, dernier contact).
+- **Conduite de balle physique** : le ballon roule seul entre deux touches ; une touche part quand le pied du joueur arrive au ballon. `__ball.free = false` remet l'ancienne conduite (ballon collé) pour comparer.
+- **Console** : `__ball.sim({vx:10})`, `__ball.sim({vz:8})`, `__ball.sim({z:2})`… simulent un ballon seul avec la physique du jeu (pas fixe 1/120 s) et renvoient distance, hauteur max, rebonds, durée de vol, instant d'arrêt.
+- **Tests automatiques** : `node outils/tests/test_ballon.js` (roulement, pluie, gravité, rebond, air, effet, déterminisme, puis deux matchs IA : conduite, contact du pied, pertes, une seule impulsion par frappe).
+
 ## Licences et crédits
 
 - Three.js est sous licence MIT.
