@@ -39,9 +39,15 @@ const checks=[];const ok=(cond,label,detail)=>{checks.push({ok:!!cond,label,deta
     // 2. clips de frappe : pied, instant et point de contact mesurés ; clips en miroir pour l'autre pied
     {const H=__anim.HM;out.kc=H.kc;out.kf=H.kf}
     // pied de frappe (règles de jeu), sur un joueur posé devant le ballon
-    __fc.cfg.dur=3;__fc.startGame();await new Promise(r=>setTimeout(r,800));{const G=__fc.G,b=G.ball,p=G.A.pl[9],sav=[p.x,p.y,p.fx,p.fy,b.x,b.y];p.fx=1;p.fy=0;b.x=p.x+.4;b.y=p.y;const R=[];
+    __fc.cfg.dur=20;__fc.startGame();await new Promise(r=>setTimeout(r,800));{const G=__fc.G,b=G.ball,p=G.A.pl[9],sav=[p.x,p.y,p.fx,p.fy,b.x,b.y];p.fx=1;p.fy=0;b.x=p.x+.4;b.y=p.y;const R=[];
       for(const pf of['R','L']){p.pfoot=pf;R.push([pf,B.shotFoot(p,-.5,'place'),B.shotFoot(p,.5,'place')])}p.pfoot=null;const feet=B.feet();out.sf=R;out.left=feet.split('').filter(c=>c==='L').length/feet.length;out.feetDet=feet===B.feet();[p.x,p.y,p.fx,p.fy,b.x,b.y]=sav}
-    const match=async free=>{for(const k in B.DRS)B.DRS[k]=0;for(const k in B.KST)B.KST[k]=0;for(const k in B.KFS)B.KFS[k]=0;window.__fpl=free?[]:null;__fc.startGame();await new Promise(r=>setTimeout(r,1500));const G=__fc.G;B.free=free;__anim.noGL=true;__anim.ADBG.on=false;__anim.ADBG.toggle();
+    // 3. passe lobée vers un receveur seul, dos au but adverse : amorti orienté, il se retourne vers l'attaque
+    {const G=__fc.G,res=[];__anim.noGL=true;__anim.run(3,30);for(let k=0;k<8;k++){const A=G.A,dir=A.dir;G.phase='play';G.koPass=null;G.ko=null;G.kq=null;const ps=A.pl.filter(p=>p.role!=='GK'),pa=ps[5],r=ps[9];
+      for(const t of G.teams)for(const p of t.pl){p.vx=p.vy=0;p.stun=0;p.anim=null;if(p!==pa&&p!==r&&p.role!=='GK'){p.x=52.5-dir*30;p.y=10+((p.i*7)%50)}}
+      pa.x=dir>0?40:65;pa.y=34;r.x=pa.x+dir*(24+(k%4)*3);r.y=24+(k%3)*8;pa.fx=dir;pa.fy=0;r.fx=-dir;r.fy=0;r.ctlT=-9;{const df=G.B.pl.filter(p=>p.role!=='GK')[2];df.x=r.x+dir*7;df.y=r.y>34?r.y-14:r.y+14}const b=G.ball;Object.assign(b,{x:pa.x+dir*.4,y:pa.y,z:0,vx:0,vy:0,vz:0,owner:null,target:null});B.possess(pa);B.passTo(pa,r,'lob');
+      let cush=false,face=null;const t0=G.time;for(let i=0;i<120;i++){__anim.run(1/30,30);if(r.anim&&/chestc|thighc|headc/.test(r.anim.n)&&r.anim.t>t0)cush=true;if(b.owner===r&&G.time-(b.pT||0)>.7){face=r.fx*dir;break}if(G.phase!=='play'||(b.owner&&b.owner!==r))break}
+      res.push({own:b.owner===r,cush,face})}out.lobp=res}
+    __fc.cfg.dur=3;    const match=async free=>{for(const k in B.DRS)B.DRS[k]=0;for(const k in B.KST)B.KST[k]=0;for(const k in B.KFS)B.KFS[k]=0;window.__fpl=free?[]:null;__fc.startGame();await new Promise(r=>setTimeout(r,1500));const G=__fc.G;B.free=free;__anim.noGL=true;__anim.ADBG.on=false;__anim.ADBG.toggle();
       const R={n:0,dv:0,d:0,dmax:0,chg:0,lost:0,t:0};let po=null;const A=__anim.ADBG,tk=A.tick.bind(A);
       A.tick=function(dt){tk(dt);if(!(dt>0)||G.phase!=='play')return;R.t+=dt;const b=G.ball,o=b.owner;if(o!==po){if(po&&o&&o.team!==po.team)R.chg++;po=o}if(b.lost&&G.time-b.lost<dt)R.lost++;
         if(!o||o.role==='GK'||o.locked||o.hand)return;const sp=Math.hypot(o.vx,o.vy);if(sp<1)return;const d=Math.hypot(b.x-o.x,b.y-o.y);R.n++;R.dv+=Math.hypot(b.vx-o.vx,b.vy-o.vy);R.d+=d;R.dmax=Math.max(R.dmax,d)};
@@ -68,6 +74,9 @@ const checks=[];const ok=(cond,label,detail)=>{checks.push({ok:!!cond,label,deta
   const sf=rep.sf||[];const sfOk=sf.length===2&&sf[0][1].f==='R'&&sf[0][1].spin===-.5&&sf[0][2].f==='R'&&Math.abs(sf[0][2].spin-.3)<1e-9&&sf[1][1].f==='L'&&Math.abs(sf[1][1].spin+.3)<1e-9&&sf[1][2].f==='L'&&sf[1][2].spin===.5;
   ok(sfOk,'enroulé : intérieur du pied fort si l\'effet lui va (droitier vers sa gauche), sinon extérieur avec moins d\'effet',JSON.stringify(sf));
   ok(rep.left>.08&&rep.left<.45&&rep.feetDet,'pied fort : une minorité de gauchers, toujours le même pied pour un joueur',Math.round(rep.left*100)+' % de gauchers');
+  {const L=rep.lobp||[],kept=L.filter(e=>e.own).length,cu=L.filter(e=>e.cush),fm=cu.filter(e=>e.face!=null);const avg=fm.length?fm.reduce((a,e)=>a+e.face,0)/fm.length:null;
+    console.log(`\nPasses lobées vers un receveur seul : ${kept}/${L.length} gardées, ${cu.length} amortis, orientation après contrôle ${f2(avg)} (1 = face au but adverse)`);
+    ok(kept>=L.length-1&&cu.length>=3&&avg>.5,'passe lobée : amorti orienté, le receveur se retourne vers le but adverse',kept+'/'+L.length+' gardées, orientation '+f2(avg))}
   // match
   const a=rep.colle,b=rep.libre;
   console.log(`\nMatch IA (170 s), ballon collé → conduite physique :`);
