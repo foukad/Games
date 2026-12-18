@@ -305,7 +305,7 @@ body.modal #tick,body.modal #lu{display:none!important}body.luon #tc,body.luon #
   <div class="icred"><div class="icr"><p class="ic1">Un jeu <b>F2A</b></p><p><i>Drapeaux</i>flag-icons, Panayiotis Lipiridis (licence MIT)</p><p><i>Ballon</i>« Football Design Blue », NAEEMSADIQ (CC BY 4.0)</p><p><i>Trophée</i>« Football Trophy », Lasercat (CC BY 4.0)</p><p><i>Joueurs et animations</i>Mixamo (Adobe)</p><p><i>Sons du stade</i>Mixkit</p><p><i>Moteur 3D</i>three.js (licence MIT)</p><p><i>Musique et voix du générique</i>créées dans le jeu</p><p class="ic1">F2A Football Arena 27</p><p class="ic1"><b>Allume le stade.</b></p></div></div>
   <div class="itap" id="itap">Appuie sur une touche, touche l'écran<br>ou ✕ sur la manette</div><div class="iskip" id="iskip">Passer ›</div></div></div>
 <main id="home" class="scr">
-  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.70</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
+  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.71</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
   <p class="note hidden" id="padBlk" style="border:1px solid #ffd23f;border-radius:12px;padding:10px 14px;color:#ffe9a6"></p>
   <h2 class="hh">Jouer</h2>
   <div class="tiles">
@@ -5408,7 +5408,7 @@ function mxUpdate(p,m,sp,dt,lat){
   if(G.phase!=='goal'){m.cel1=0;m.celQ=null}
   let ow=0;if(m.one){const o=m.one;if((o.n==='receive'||o.n==='receive2'||o.n==='knee'||o.n==='head2'&&!(p.anim&&p.anim.n==='head'))&&(v>2.6&&G.time-o.t0>.22||v>4.2&&G.time-o.t0>.1))o.end=Math.min(o.end,G.time+.12);
     // frappe terminée et joueur reparti en course : on rend la main à la course (sinon il glisse en pose de frappe, saccades au sprint)
-    if(/^(pass|sideK|strike2?|strikeO|powerK)M?$/.test(o.n)&&v>3&&G.time-o.t0>.3)o.end=Math.min(o.end,G.time+.12);if(o.hold&&o.hold())o.end=Math.max(o.end,G.time+.15);{const tw=Math.max(0,Math.min(1,(G.time-o.t0)/.16,(o.end-G.time)/.22)),pw=m.owS??0;ow=tw<pw?Math.max(tw,pw-dt/.2):tw;if(G.time>o.end&&ow>.02&&!m.celQ){o.end=G.time+ow*.2}}if(m.celQ&&G.time>o.end-.2){const q=m.celQ;m.celQ=null;mxPlay(m,q,0,1,()=>G&&G.phase==='goal');ow=1}else if(G.time>o.end){o.a.stop();m.one=null;ow=0}else o.a.setEffectiveWeight(ow)}m.owS=ow;
+    if((/^(pass|sideK|strike2?|strikeO|powerK)M?$/.test(o.n)&&G.time-o.t0>.3||/^gk(throw|drop)$/.test(o.n)&&!p.wu&&G.time-o.t0>.75)&&v>3)o.end=Math.min(o.end,G.time+.12);if(o.hold&&o.hold())o.end=Math.max(o.end,G.time+.15);{const tw=Math.max(0,Math.min(1,(G.time-o.t0)/.16,(o.end-G.time)/.22)),pw=m.owS??0;ow=tw<pw?Math.max(tw,pw-dt/.2):tw;if(G.time>o.end&&ow>.02&&!m.celQ){o.end=G.time+ow*.2}}if(m.celQ&&G.time>o.end-.2){const q=m.celQ;m.celQ=null;mxPlay(m,q,0,1,()=>G&&G.phase==='goal');ow=1}else if(G.time>o.end){o.a.stop();m.one=null;ow=0}else o.a.setEffectiveWeight(ow)}m.owS=ow;
   if(m.prv){const P=m.prv,w=P.w*(1-(G.time-P.t0)/.18);if(w<=0||P.a===(m.one&&m.one.a)){if(P.a!==(m.one&&m.one.a))P.a.stop();m.prv=null}else{P.a.setEffectiveWeight(w);ow=Math.min(1,ow+w*(1-ow))}}
   if(m.hm){m.owv=ow;m.vr=sp;hmLoco(p,m,v,dt,ow);const far=R3.tgt&&!m.one&&Math.abs(p.x-52.5-R3.tgt.x)>30;if(far){m.acc=(m.acc||0)+dt;if((m.fc=(m.fc||0)+1)%2)return;m.mixer.update(m.acc);m.acc=0}else{if(m.acc){dt+=m.acc;m.acc=0}m.mixer.update(dt)}hmPosture(p,m);gkHold(p,m);thrHold(p,m);return}
   const wI=clamp(1-v/1.1,0,1),wR=clamp((v-1.7)/1.7,0,1),wW=Math.max(0,1-wI-wR),ws=v>1&&v<5.5&&Math.abs(lat)>.55?Math.min(1,(Math.abs(lat)-.55)*3):0,k=(1-ow);
@@ -6160,7 +6160,7 @@ function gkLongT(p){const tm=p.team,opp=other(tm);let best=null,bs=-1e9;
   for(const m of tm.pl){if(m===p||m.off||m.stun>0)continue;const D=dist(p,m),prog=(m.x-p.x)*tm.dir;if(D<20||D>64||prog<12)continue;
     const op=Math.min(...opp.pl.map(o=>Math.hypot(o.x-m.x,o.y-m.y)),30),sc=Math.min(op,9)*1.3+prog*.06-Math.abs(D-42)*.04+(m.role==='FW'?.8:m.role==='MF'?.5:0)+(Math.abs(m.y-34)>18?.6:0)+rnd()*1.2;
     if(sc>bs){bs=sc;best=m}}return best}
-function gkRelease(p,hand){p.team.gkRelT=G.time;const tm=p.team,opp=other(tm);
+function gkRelease(p,hand){if(p.wu)return;p.team.gkRelT=G.time;const tm=p.team,opp=other(tm);
   if(hand){const s=gkShortT(p,tm.dir,0,32),L=gkLongT(p),u=rnd();
     if(s&&(u<.65||!L)){passTo(p,s,dist(p,s)>20?'lob':undefined);G.skTxt={p,txt:'Relance à la main vers '+(s.name||'un coéquipier'),t:G.time};return}
     if(s&&u<.85){p.hand=false;passTo(p,s,dist(p,s)>30?'lob':'ground');G.skTxt={p,txt:'Relance au pied vers '+(s.name||'un coéquipier'),t:G.time};return}
@@ -6174,7 +6174,7 @@ function gkRelease(p,hand){p.team.gkRelT=G.time;const tm=p.team,opp=other(tm);
 /* le gardien ne sort sur un ballon libre que s'il y arrive avant tout adversaire et peut le prendre à la main */
 /* relance courte du gardien : coéquipier démarqué dans la direction visée, à portée de main (ou de passe au sol) */
 function gkShortT(gk,dx,dy,maxD){const tm=gk.team,opp=other(tm);let best=null,bs=-1e9;for(const m of tm.pl){if(m===gk||m.off)continue;const vx=m.x-gk.x,vy=m.y-gk.y,d=Math.hypot(vx,vy);if(d<6||d>maxD)continue;const al=(vx*dx+vy*dy)/d;if(al<.2)continue;let fr=99;for(const o of opp.pl)fr=Math.min(fr,dist(o,m),segD(o,gk,m)*1.6);if(fr<1.8)continue;const sc=al*12+Math.min(fr,9)*2-Math.abs(d-18)*.25;if(sc>bs){bs=sc;best=m}}return best}
-function gkHuman(tm,gk,map,first){let ix=(any(map.r)?1:0)-(any(map.l)?1:0),iy=(any(map.d)?1:0)-(any(map.u)?1:0);if(map.touch&&TJ.on&&(TJ.x||TJ.y)){ix=TJ.x;iy=TJ.y}if(map.pad!=null&&GP[map.pad]&&(GP[map.pad].x||GP[map.pad].y)){ix=GP[map.pad].x;iy=GP[map.pad].y}
+function gkHuman(tm,gk,map,first){if(gk.wu)return;let ix=(any(map.r)?1:0)-(any(map.l)?1:0),iy=(any(map.d)?1:0)-(any(map.u)?1:0);if(map.touch&&TJ.on&&(TJ.x||TJ.y)){ix=TJ.x;iy=TJ.y}if(map.pad!=null&&GP[map.pad]&&(GP[map.pad].x||GP[map.pad].y)){ix=GP[map.pad].x;iy=GP[map.pad].y}
   const im=Math.hypot(ix,iy);if(im){ix/=im;iy/=im;tm.gkAim=[ix,iy]}const A=tm.gkAim||[tm.dir,0],dx=A[0],dy=A[1];
   if(!tm.gkTip||G.time-tm.gkTip>40){tm.gkTip=G.time;G.skTxt={p:gk,txt:gk.hand?'Gardien : Passe = à la main · Geste = passe au pied · Tir ou Lob = dégagement':'Gardien : Passe = relance courte · Tir ou Lob = dégagement long',t:G.time}}
   if(G.time-(tm.hintT||0)>.12){tm.hintT=G.time;const r=pickPass(gk,dx,dy,false);tm.hint=r?r.m:null}
