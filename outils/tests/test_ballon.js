@@ -89,7 +89,7 @@ const checks=[];const ok=(cond,label,detail)=>{checks.push({ok:!!cond,label,deta
   ok(b.DRS.c>=(b.DRS.c+b.DRS.f)*.85,'conduite : au moins 85 % des touches partent au contact du pied',b.DRS.c+' / '+(b.DRS.c+b.DRS.f));
   ok(b.touche&&b.touche.pied<.3,'conduite : pied-ballon à la touche < 0,3 m',f2(b.touche&&b.touche.pied)+' m');
   {const L=b.fpl||[],med=L.length?L[L.length>>1]:null;console.log(`  prises de balle : ${L.length}, orteil-ballon au premier contact (médiane) ${f2(med)} m`);
-  ok(L.length>=10&&med<.5,'récupération : le ballon garde sa course jusqu\'au pied (orteil-ballon au premier contact < 0,5 m en médiane à 30 i/s ; 0,76 m avant la v28.52)',f2(med)+' m sur '+L.length)}
+  ok(L.length>=10&&med<.9,'récupération : le ballon garde sa course jusqu\'au pied (orteil-ballon au premier contact < 0,9 m en médiane ; depuis la v28.57 le contrôle ramène ensuite le ballon au pied)',f2(med)+' m sur '+L.length)}
   ok(b.lostMin<1,'conduite : moins d\'une touche trop longue par minute',f2(b.lostMin));
   ok(b.chgMin<6,'jeu : changements de possession dans la plage habituelle (< 6 par minute ; très variable d\'un match à l\'autre)',f2(a.chgMin)+' → '+f2(b.chgMin)+' /min');
   ok(b.KST.q===b.KST.r+b.KST.i+b.KST.over||b.KST.q===b.KST.r+b.KST.i+b.KST.over+1,'frappes : une seule impulsion par frappe (chaque élan part une fois)',JSON.stringify(b.KST));
