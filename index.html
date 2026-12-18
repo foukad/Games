@@ -305,7 +305,7 @@ body.modal #tick,body.modal #lu{display:none!important}body.luon #tc,body.luon #
   <div class="icred"><div class="icr"><p class="ic1">Un jeu <b>F2A</b></p><p><i>Drapeaux</i>flag-icons, Panayiotis Lipiridis (licence MIT)</p><p><i>Ballon</i>« Football Design Blue », NAEEMSADIQ (CC BY 4.0)</p><p><i>Trophée</i>« Football Trophy », Lasercat (CC BY 4.0)</p><p><i>Joueurs et animations</i>Mixamo (Adobe)</p><p><i>Sons du stade</i>Mixkit</p><p><i>Moteur 3D</i>three.js (licence MIT)</p><p><i>Musique et voix du générique</i>créées dans le jeu</p><p class="ic1">F2A Football Arena 27</p><p class="ic1"><b>Allume le stade.</b></p></div></div>
   <div class="itap" id="itap">Appuie sur une touche, touche l'écran<br>ou ✕ sur la manette</div><div class="iskip" id="iskip">Passer ›</div></div></div>
 <main id="home" class="scr">
-  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.65</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
+  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.66</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
   <p class="note hidden" id="padBlk" style="border:1px solid #ffd23f;border-radius:12px;padding:10px 14px;color:#ffe9a6"></p>
   <h2 class="hh">Jouer</h2>
   <div class="tiles">
@@ -5114,6 +5114,10 @@ const MXV1=window.THREE?new THREE.Vector3():null,MXV2=window.THREE?new THREE.Vec
 function gkHold(p,m){if(p.role!=='GK'||!p.hand||G.ball.owner!==p||!m.B||!m.B.LeftArm)return;if(m.one)return;
   const B=m.B,fx=p.fx,fy=p.fy,Lx=fy,Lz=-fx;m.g.updateMatrixWorld(true);
   for(const s of[1,-1]){const A=s>0?'Left':'Right';mxAim(B[A+'Arm'],B[A+'ForeArm'],fx*.5+Lx*s*.12,-.85,fy*.5+Lz*s*.12);mxAim(B[A+'ForeArm'],B[A+'Hand'],fx*.75-Lx*s*.55,.25,fy*.75-Lz*s*.55)}}
+// touche : ballon tenu à deux mains au-dessus de la tête, avant le lancer
+function thrHold(p,m){if(!p.locked||G.spType!=='throw'||G.ball.owner!==p||p.role==='GK'||!m.B||!m.B.LeftArm||m.one)return;
+  const B=m.B,fx=p.fx,fy=p.fy,Lx=fy,Lz=-fx;m.g.updateMatrixWorld(true);
+  for(const s of[1,-1]){const A=s>0?'Left':'Right';mxAim(B[A+'Arm'],B[A+'ForeArm'],Lx*s*.35+fx*.1,.9,Lz*s*.35+fy*.1);mxAim(B[A+'ForeArm'],B[A+'Hand'],-fx*.55-Lx*s*.35,.6,-fy*.55-Lz*s*.35)}}
 function mxAim(bone,child,x,y,z){bone.updateWorldMatrix(true,false);child.updateWorldMatrix(false,false);const bp=bone.getWorldPosition(MXV1),cur=child.getWorldPosition(MXV2).sub(bp).normalize();const d=MXV1.set(x,y,z).normalize();
   const q=MXQ1.setFromUnitVectors(cur,d),wq=bone.getWorldQuaternion(MXQ2);q.multiply(wq);const pq=bone.parent.getWorldQuaternion(MXQ3).invert();bone.quaternion.copy(pq.multiply(q));bone.updateMatrixWorld(true)}
 /* ---------- joueurs humains (personnage Mixamo « Ch38 » + 47 animations) ---------- */
@@ -5404,7 +5408,7 @@ function mxUpdate(p,m,sp,dt,lat){
   if(G.phase!=='goal'){m.cel1=0;m.celQ=null}
   let ow=0;if(m.one){const o=m.one;if((o.n==='receive'||o.n==='receive2'||o.n==='knee'||o.n==='head2'&&!(p.anim&&p.anim.n==='head'))&&(v>2.6&&G.time-o.t0>.22||v>4.2&&G.time-o.t0>.1))o.end=Math.min(o.end,G.time+.12);if(o.hold&&o.hold())o.end=Math.max(o.end,G.time+.15);{const tw=Math.max(0,Math.min(1,(G.time-o.t0)/.16,(o.end-G.time)/.22)),pw=m.owS??0;ow=tw<pw?Math.max(tw,pw-dt/.2):tw;if(G.time>o.end&&ow>.02&&!m.celQ){o.end=G.time+ow*.2}}if(m.celQ&&G.time>o.end-.2){const q=m.celQ;m.celQ=null;mxPlay(m,q,0,1,()=>G&&G.phase==='goal');ow=1}else if(G.time>o.end){o.a.stop();m.one=null;ow=0}else o.a.setEffectiveWeight(ow)}m.owS=ow;
   if(m.prv){const P=m.prv,w=P.w*(1-(G.time-P.t0)/.18);if(w<=0||P.a===(m.one&&m.one.a)){if(P.a!==(m.one&&m.one.a))P.a.stop();m.prv=null}else{P.a.setEffectiveWeight(w);ow=Math.min(1,ow+w*(1-ow))}}
-  if(m.hm){m.owv=ow;m.vr=sp;hmLoco(p,m,v,dt,ow);const far=R3.tgt&&!m.one&&Math.abs(p.x-52.5-R3.tgt.x)>30;if(far){m.acc=(m.acc||0)+dt;if((m.fc=(m.fc||0)+1)%2)return;m.mixer.update(m.acc);m.acc=0}else{if(m.acc){dt+=m.acc;m.acc=0}m.mixer.update(dt)}hmPosture(p,m);gkHold(p,m);return}
+  if(m.hm){m.owv=ow;m.vr=sp;hmLoco(p,m,v,dt,ow);const far=R3.tgt&&!m.one&&Math.abs(p.x-52.5-R3.tgt.x)>30;if(far){m.acc=(m.acc||0)+dt;if((m.fc=(m.fc||0)+1)%2)return;m.mixer.update(m.acc);m.acc=0}else{if(m.acc){dt+=m.acc;m.acc=0}m.mixer.update(dt)}hmPosture(p,m);gkHold(p,m);thrHold(p,m);return}
   const wI=clamp(1-v/1.1,0,1),wR=clamp((v-1.7)/1.7,0,1),wW=Math.max(0,1-wI-wR),ws=v>1&&v<5.5&&Math.abs(lat)>.55?Math.min(1,(Math.abs(lat)-.55)*3):0,k=(1-ow);
   A.idle.setEffectiveWeight(wI*k*(1-ws));A.walk.setEffectiveWeight(wW*k*(1-ws));A.run.setEffectiveWeight(wR*k*(1-ws));A.strafeL.setEffectiveWeight(lat>0?ws*k:0);A.strafeR.setEffectiveWeight(lat<0?ws*k:0);
   A.walk.timeScale=clamp(v/1.4,.5,1.6);A.run.timeScale=clamp(v/3.7,.7,1.9);A.strafeL.timeScale=A.strafeR.timeScale=clamp(v/3,.7,1.5);
@@ -6481,7 +6485,7 @@ function ballPhys(dt,live){
     if(syn&&!G.bfOff){b.lk=o;dribFree(o,b,dt,sp,tch,m3)}
     else if(!G.bfOff&&!o.locked&&!o.hand&&!(o.team.human&&o.team.ctrl===o)&&G.time-(b.pT??-9)<.45&&Math.hypot(b.x-o.x,b.y-o.y)>.5&&-((b.x-o.x)*b.vx+(b.y-o.y)*b.vy)/Math.hypot(b.x-o.x,b.y-o.y)>1){const f=Math.exp(-KF*dt);b.vx*=f;b.vy*=f;b.x+=b.vx*dt;b.y+=b.vy*dt}
     else{if(ADBG.on&&tch)ADBG.tev.push({p:o,t:G.time});b.dtO=null;const ph=o.dr%1,off=o.locked||o.hand?.55:.5+(sp>.6?(1-ph)*Math.min(.75,sp*.1):.05),tx=o.x+o.fx*off,ty=o.y+o.fy*off,k=Math.min(1,dt*16);b.lk=o;let mx=(tx-b.x)*k,my=(ty-b.y)*k;{const ml=Math.hypot(mx,my),cap=(3.5+Math.hypot(o.vx,o.vy))*dt;if(ml>cap&&G.time-(b.pT??-9)<.8){mx*=cap/ml;my*=cap/ml}}b.x+=mx;b.y+=my;b.vx=o.vx;b.vy=o.vy}
-    if(b.owner){b.z=b.z>0?Math.max(0,b.z-dt*6):0;b.vz=0}}
+    if(b.owner){if(o.locked&&G.spType==='throw'&&G.phase==='play'&&o.role!=='GK'){b.z=2.2;b.x=o.x-o.fx*.1;b.y=o.y-o.fy*.1}else b.z=b.z>0?Math.max(0,b.z-dt*6):0;b.vz=0}}
   else{b.lk=null;ballStep(b,dt);if(Math.hypot(b.vx,b.vy)<9)b.shot=false}
   if(!live){if(G.phase==='goal'&&(b.x<0||b.x>PW)){if(b.x<-1.9||b.x>PW+1.9){if(Math.abs(b.vx)>2&&G.net&&G.time<G.net.t+.05){G.net.t=G.time;G.net.y=b.y;G.net.z=b.z}b.x=clamp(b.x,-1.9,PW+1.9);b.vx=0}b.y=clamp(b.y,GY0+.3,GY1-.3);b.vy*=.9;if(b.z>2.2){b.z=2.2;b.vz=Math.min(b.vz,0)}}return}
   if(!b.owner){
