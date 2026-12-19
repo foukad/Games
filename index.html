@@ -21,6 +21,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,html.pad button:focus{outline:3px solid var(--acc);outline-offset:2px}
 .scr{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,36px) max(4vw,14px)}
 .hidden{display:none!important}
+html.tv .scr{zoom:var(--tvm)}
+html.tv #match .sb,html.tv #tick,html.tv #ban,html.tv #mlogo,html.tv #amb,html.tv #com{zoom:var(--tvz)}
+html.tv #intro .ilj,html.tv #intro .icred,html.tv #intro .itap,html.tv #intro .iskip{zoom:var(--tvm)}
+html.tv #keys{display:none}
 h1{font-size:clamp(44px,7vw,76px);line-height:1;margin:0;font-weight:800}
 h1 span{color:var(--acc)}
 .sub{color:var(--mut);margin:6px 0 20px;max-width:62ch}
@@ -307,7 +311,7 @@ body.modal #tick,body.modal #lu{display:none!important}body.luon #tc,body.luon #
   <div class="icred"><div class="icr"><p class="ic1">Un jeu <b>F2A</b></p><p><i>Drapeaux</i>flag-icons, Panayiotis Lipiridis (licence MIT)</p><p><i>Ballon</i>« Football Design Blue », NAEEMSADIQ (CC BY 4.0)</p><p><i>Trophée</i>« Football Trophy », Lasercat (CC BY 4.0)</p><p><i>Joueurs et animations</i>Mixamo (Adobe)</p><p><i>Sons du stade</i>Mixkit</p><p><i>Moteur 3D</i>three.js (licence MIT)</p><p><i>Musique et voix du générique</i>créées dans le jeu</p><p class="ic1">F2A Football Arena 27</p><p class="ic1"><b>Allume le stade.</b></p></div></div>
   <div class="itap" id="itap">Appuie sur une touche, touche l'écran<br>ou ✕ sur la manette</div><div class="iskip" id="iskip">Passer ›</div></div></div>
 <main id="home" class="scr">
-  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.74</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
+  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.76</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
   <p class="note hidden" id="padBlk" style="border:1px solid #ffd23f;border-radius:12px;padding:10px 14px;color:#ffe9a6"></p>
   <h2 class="hh">Jouer</h2>
   <div class="tiles">
@@ -372,6 +376,8 @@ body.modal #tick,body.modal #lu{display:none!important}body.luon #tc,body.luon #
     <div class="opt">Météo <div class="seg" id="wxv"><button data-v="rand">Aléatoire</button><button data-v="beau">Beau</button><button data-v="pluie">Pluie</button><button data-v="chaud">Chaud</button><button data-v="froid">Froid</button></div></div>
     <div class="opt">Moment <div class="seg" id="todv"><button data-v="rand">Aléatoire</button><button data-v="jour">Jour</button><button data-v="nuit">Nuit</button></div></div>
     <div class="opt">Caméra <div class="seg" id="camv"><button data-v="near">Proche</button><button data-v="tv">Large</button></div></div>
+    <div class="opt">Affichage <div class="seg" id="dispv"><button data-v="auto">Auto</button><button data-v="tv">Télé (grand)</button><button data-v="std">Standard</button></div></div>
+    <div class="opt">Graphismes <div class="seg" id="gfxv"><button data-v="auto">Auto</button><button data-v="eco">Économie (télé, PC lent)</button></div></div>
     <div class="opt">Radar (mini-terrain) <div class="seg" id="radv"><button data-v="1">Affiché</button><button data-v="0">Masqué</button></div></div>
   </div>
   <h2 class="rh">Son et commentaire</h2><div class="setg">
@@ -4614,6 +4620,10 @@ function ctlMaps(A,B){const P=ctlPlan(),used=[P.a,P.b].filter(r=>r&&r.dev==='pad
   const mk=(r,sd)=>r.dev==='pad'?mkMap(null,r.pad,sd==='a'&&TOUCH):mkMap(r.keys,free.length?free.shift():null,sd==='a'&&TOUCH);const ctl=[[A,mk(P.a,'a')]];if(P.b)ctl.push([B,mk(P.b,'b')]);const pt={};for(const[tm,m]of ctl)if(m.pad!=null)pt[m.pad]=tm;return{ctl,pt}}
 const SOLO={};for(const k in P2)if(Array.isArray(P2[k]))SOLO[k]=P1[k].concat(P2[k]);SOLO.pad=0;P1.touch=SOLO.touch=true;
 const TOUCH=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;if(TOUCH)document.documentElement.classList.add('touch');
+const TVUA=/smart-?tv|tizen|web0s|webos|netcast|bravia|hbbtv|viera|aquos|philipstv|crkey|googletv|android tv|aft[a-z]|vidaa|roku/i.test(navigator.userAgent);
+function tvOn(){const d=cfg.disp||'auto';if(d==='tv')return true;if(d==='std')return false;return TVUA||(!TOUCH&&padSeen&&innerWidth>=1500)}
+function tvApply(){const on=tvOn(),D=document.documentElement;D.classList.toggle('tv',on);if(on){D.style.setProperty('--tvz',Math.max(innerWidth<1200?1.1:1.25,Math.min(2,innerHeight/720)).toFixed(2));D.style.setProperty('--tvm',Math.max(1,Math.min(1.5,innerWidth/1320)).toFixed(2))}}
+addEventListener('resize',()=>{try{tvApply()}catch(e){}});
 const KBOK=!TOUCH||matchMedia('(hover:hover)').matches;
 const TJ={on:false,x:0,y:0,id:null,ox:0,oy:0};
 const MAC=/Mac/i.test(navigator.platform||navigator.userAgent)&&!TOUCH;
@@ -4891,6 +4901,7 @@ function upd(s){
 }
 const K1=`<kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd>`, K2=`<kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd>`;
 function help(){
+  try{tvApply()}catch(e){}
   const cpu=cfg.mode==='cpu';
   $('#tpb').querySelector('h2 i').textContent=cpu?'Ordinateur':'Joueur 2';
   $('#diffRow').classList.toggle('hidden',!cpu);
@@ -4904,7 +4915,9 @@ function help(){
   document.querySelectorAll('#dur button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===cfg.dur));
   document.querySelectorAll('#diff button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===cfg.diff));
   document.querySelectorAll('#comp button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===cfg.comp));
-  document.querySelectorAll('#radv button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='1')===(cfg.radar!==false)));setTimeout(mcarRender,0);
+  document.querySelectorAll('#radv button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='1')===(cfg.radar!==false)));
+  document.querySelectorAll('#dispv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(cfg.disp||'auto')));
+  document.querySelectorAll('#gfxv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(cfg.gfx==='eco'?'eco':'auto')));setTimeout(mcarRender,0);
   document.querySelectorAll('#subv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===cfg.subs));
   document.querySelectorAll('#asv button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===cfg.assist));
   document.querySelectorAll('#wxv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===cfg.wx));
@@ -4933,6 +4946,8 @@ const menuClick=e=>{
   else if(b.closest('#comp')){cfg.comp=b.dataset.v;const P=pool();if(!P.includes(cfg.a))cfg.a=P[0];if(!P.includes(cfg.b)||cfg.b===cfg.a)cfg.b=P.find(i=>i!==cfg.a);panel('a');panel('b');help()}
   else if(b.closest('#camv')){cfg.cam=b.dataset.v;help()}
   else if(b.closest('#radv')){cfg.radar=b.dataset.v==='1';help()}
+  else if(b.closest('#dispv')){cfg.disp=b.dataset.v;help()}
+  else if(b.closest('#gfxv')){cfg.gfx=b.dataset.v;cfg.gfxA=null;help()}
   else if(b.closest('#tacv')){cfg.tac=b.dataset.v;help()}
   else if(b.closest('#d2v')){cfg.d2=b.dataset.v;help()}
   else if(b.closest('#subv')){cfg.subs=b.dataset.v;help()}
@@ -6790,7 +6805,7 @@ function drawBall(b,dt){
   for(let k=0;k<3;k++){const o=Math.sin(b.rot+k*2.1)*r*.55;if(Math.cos(b.rot+k*2.1)<-.2)continue;ctx.beginPath();ctx.arc(x+Math.cos(ang)*o+Math.cos(ang+1.57)*(k-1)*r*.45,y+Math.sin(ang)*o*TY+Math.sin(ang+1.57)*(k-1)*r*.45,r*.22,0,7);ctx.fill()}
 }
 function drawMini(){
-  const mw=CW<520?Math.max(76,Math.round(CW*.22)):TOUCH||CW<700?112:CW>1600?200:160,mh=mw*68/105,x0=CW-mw-10,y0=10,k=mw/105;
+  const mw=document.documentElement.classList.contains('tv')?Math.round(CW<1200?150:Math.max(170,CW*.15)):CW<520?Math.max(76,Math.round(CW*.22)):TOUCH||CW<700?112:CW>1600?200:160,mh=mw*68/105,x0=CW-mw-10,y0=10,k=mw/105;
   ctx.setTransform(DPR,0,0,DPR,0,0);
   ctx.fillStyle='#03100acc';ctx.fillRect(x0-4,y0-4,mw+8,mh+8);ctx.strokeStyle='#ffffff99';ctx.lineWidth=1;ctx.strokeRect(x0,y0,mw,mh);
   ctx.beginPath();ctx.moveTo(x0+mw/2,y0);ctx.lineTo(x0+mw/2,y0+mh);ctx.stroke();ctx.strokeRect(x0,y0+(34-20.16)*k,16.5*k,40.32*k);ctx.strokeRect(x0+mw-16.5*k,y0+(34-20.16)*k,16.5*k,40.32*k);
@@ -6813,8 +6828,8 @@ function initR3(){
   try{
   const T=THREE;
   const old=$('#gl'),gl=old.cloneNode();old.replaceWith(gl);
-  const rd=new T.WebGLRenderer({canvas:gl,antialias:true,powerPreference:'high-performance'});
-  rd.setPixelRatio(Math.min(2,devicePixelRatio||1));rd.outputEncoding=T.sRGBEncoding;rd.toneMapping=T.ACESFilmicToneMapping;rd.toneMappingExposure=1.0;rd.shadowMap.enabled=true;rd.shadowMap.type=T.PCFSoftShadowMap;
+  const rd=new T.WebGLRenderer({canvas:gl,antialias:!ECO(),powerPreference:'high-performance'});
+  rd.setPixelRatio(Math.min(2,devicePixelRatio||1));rd.outputEncoding=T.sRGBEncoding;rd.toneMapping=T.ACESFilmicToneMapping;rd.toneMappingExposure=1.0;rd.shadowMap.enabled=true;rd.shadowMap.type=ECO()?T.BasicShadowMap:T.PCFSoftShadowMap;
   const sc=new T.Scene();R3.sc=sc;sc.background=new T.Color(0x060a14);sc.fog=new T.Fog(0x060a14,110,260);
   const cam=new T.PerspectiveCamera(32,1,.5,500);R3.cam=cam;{const rc=new T.Raycaster(),pl=new T.Plane(new T.Vector3(0,1,0),0),v=new T.Vector3(),n=new T.Vector2();R3.pick=(cx,cy)=>{const el=document.getElementById('gl'),r=el.getBoundingClientRect();n.set((cx-r.left)/r.width*2-1,-((cy-r.top)/r.height)*2+1);rc.setFromCamera(n,cam);if(!rc.ray.intersectPlane(pl,v))return null;return{x:v.x+52.5,y:v.z+34}}}
   const W=(x,y,z=0)=>new T.Vector3(x-52.5,z,y-34);
@@ -6824,7 +6839,7 @@ function initR3(){
   const soft=ctex(64,64,(c,w,h)=>{const g=c.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,h)});
   // lumières
   const hemi=new T.HemisphereLight(0xc8d8ff,0x203a20,.62);sc.add(hemi);
-  const sun=new T.DirectionalLight(0xfff6e8,.85);sun.castShadow=true;const sm=TOUCH?1024:2048;sun.shadow.mapSize.set(sm,sm);
+  const sun=new T.DirectionalLight(0xfff6e8,.85);sun.castShadow=true;R3.sun=sun;const sm=TOUCH||ECO()?1024:2048;sun.shadow.mapSize.set(sm,sm);
   Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:10,far:140});sun.shadow.bias=-.0005;sc.add(sun);sc.add(sun.target);
   const fill=new T.DirectionalLight(0xdde6ff,.35);fill.position.set(-40,50,-30);sc.add(fill);
   // pelouse
@@ -6869,7 +6884,7 @@ function initR3(){
   const neutral=['#e8e2d6','#30343a','#ffffff','#2c3e50','#7f8c8d','#c0392b','#2c6fbb','#e0e0e0','#556b2f','#4a4a52','#d9cbb0','#1f1f24'].map(c=>new T.Color(c));
   const JK=['#1c1f26','#2b2f38','#3b3f46','#20304a','#4a3b2c','#5a5f66','#111111','#6b2b2b'].map(c=>new T.Color(c)),PN=['#1f2a44','#2a3550','#1c1c1f','#3a3a40','#4b4136','#2f3d5c','#5d6a7a'].map(c=>new T.Color(c));
   const COLD=G.wx&&(G.wx.w==='froid'||G.wx.w==='pluie'),HOT=G.wx&&G.wx.w==='chaud';
-  const DESK=!TOUCH&&innerWidth>=900&&cfg.stad!=='simple';let standTeam=null,curStand=0,fanTeam=0,stCorner=0;const cA=new T.Color(G.A.sh),cB=new T.Color(G.B.sh),cA2=new T.Color(G.A.so||G.A.sh),cB2=new T.Color(G.B.so||G.B.sh);
+  const DESK=!TOUCH&&innerWidth>=900&&cfg.stad!=='simple'&&!ECO();let standTeam=null,curStand=0,fanTeam=0,stCorner=0;const cA=new T.Color(G.A.sh),cB=new T.Color(G.B.sh),cA2=new T.Color(G.A.so||G.A.sh),cB2=new T.Color(G.B.so||G.B.sh);
   const fanColor=(x,ultra)=>{const k=standTeam||(rnd()<.7?'A':rnd()<.6?'B':null);const r=rnd();fanTeam=k==='A'?1:k==='B'?2:0;
     if(k){const tm=k==='A'?cA:cB,t2=k==='A'?cA2:cB2;if(!standTeam&&r<.25){fanTeam=0;return neutral[(rnd()*neutral.length)|0]}return ultra?(r<.88?tm:t2):(r<.55?tm:r<.68?t2:neutral[(rnd()*neutral.length)|0])}return neutral[(rnd()*neutral.length)|0]};
   // tifos : mosaïque de cartons par supporter, échantillonnée sur un dessin
@@ -7385,10 +7400,11 @@ function loop(ts){
   if(G.rpS)replayTick(dt);if(G.lu)luTick();
   if(!G.paused&&G.phase!=='end'&&!(G.ref&&G.ref.q)&&!G.rpS&&!G.lu){G.acc+=dt;let first=true;const h=1/120;while(G.acc>=h){step(h,first);first=false;G.acc-=h;if(!G||G.phase==='end')break}}
   for(const k in E)delete E[k];for(const k in U)delete U[k];
-  if(G){crowdUpd();{const sd=G.rpS?dt*G.rpS.segs[G.rpS.k].sp:G.ref&&G.ref.q&&G.ref.q.rp?dt*(G.ref.q.slow||.45):dt;if(sd!==dt&&!G.paused)G.time+=sd;draw(sd)}if(R3.ok&&R3.setPR&&dt>0){let q=G.perf;if(!q){q=G.perf={a:16,t:0,pr:prCap()};R3.setPR(q.pr)}q.a+=(Math.min(dt,.1)*1000-q.a)*.05;q.t+=dt;if(q.t>2){q.t=0;const mx=prCap();if(q.a>19.5&&q.pr>.75){q.pr=Math.max(.75,q.pr-.25);q.dn=(q.dn||0)+1;R3.setPR(q.pr)}else if(q.pr>mx+.01){q.pr=mx;R3.setPR(q.pr)}else if(q.a<12.5&&q.pr<mx-.01&&!q.dn){q.pr=Math.min(mx,q.pr+.25);R3.setPR(q.pr)}}}raf=requestAnimationFrame(loop)}
+  if(G){crowdUpd();{const sd=G.rpS?dt*G.rpS.segs[G.rpS.k].sp:G.ref&&G.ref.q&&G.ref.q.rp?dt*(G.ref.q.slow||.45):dt;if(sd!==dt&&!G.paused)G.time+=sd;draw(sd)}if(R3.ok&&R3.setPR&&dt>0){let q=G.perf;if(!q){q=G.perf={a:16,t:0,pr:prCap()};R3.setPR(q.pr)}q.a+=(Math.min(dt,.1)*1000-q.a)*.05;q.t+=dt;if(q.t>2){q.t=0;const mx=prCap();if(q.a>19.5&&q.pr>.75){q.pr=Math.max(.75,q.pr-.25);q.dn=(q.dn||0)+1;R3.setPR(q.pr)}else if(q.a>26&&q.pr<=.76&&cfg.gfx!=='eco'&&cfg.gfxA!=='eco'&&G.phase==='play'){q.slow=(q.slow||0)+1;if(q.slow>=2){cfg.gfxA='eco';save();if(R3.sun)R3.sun.castShadow=false;try{ticker('Graphismes','Mode économie activé : le jeu était trop lent sur cet écran',4)}catch(e){}}}else if(q.pr>mx+.01){q.pr=mx;R3.setPR(q.pr)}else if(q.a<12.5&&q.pr<mx-.01&&!q.dn){q.pr=Math.min(mx,q.pr+.25);R3.setPR(q.pr)}}}raf=requestAnimationFrame(loop)}
 }
 // ordinateur : grande fenêtre Retina = trop de pixels à calculer ; on plafonne à ~2,3 millions de pixels rendus
-function prCap(){const d=Math.min(2,devicePixelRatio||1);if(TOUCH)return d;return Math.max(1,Math.min(d,Math.sqrt(2.3e6/Math.max(1,CW*CH))))}
+const ECO=()=>cfg.gfx==='eco'||cfg.gfxA==='eco';
+function prCap(){const d=Math.min(2,devicePixelRatio||1);if(ECO())return Math.min(d,1);if(TOUCH)return d;return Math.max(1,Math.min(d,Math.sqrt(2.3e6/Math.max(1,CW*CH))))}
 function box(html){$('#box').innerHTML=html;$('#ov').classList.remove('hidden');for(const k in K)K[k]=false}
 new MutationObserver(()=>document.body.classList.toggle('modal',!$('#ov').classList.contains('hidden'))).observe(document.getElementById('ov'),{attributes:true,attributeFilter:['class']});
 function togglePause(){
@@ -7445,7 +7461,16 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,()=>{if(
 /* ---------- manettes (Gamepad API, PS4) ---------- */
 const GP=[{x:0,y:0},{x:0,y:0}],PADPREV=[[],[]];let padUIprev=[],padNavT=0;
 const padSet=(c,on)=>{if(on){if(!K[c])E[c]=true;K[c]=true}else if(K[c]){K[c]=false;U[c]=true}};
-function padList(){try{return Array.from(navigator.getGamepads?navigator.getGamepads():[]).filter(Boolean)}catch(e){return[]}}
+// manettes : vraies manettes d'abord (mapping standard, assez de boutons), télécommandes/capteurs ignorés ;
+// mapping non standard (Firefox, navigateurs de télé) ramené au mapping standard
+const PADNB=Array.from({length:17},()=>({pressed:false,value:0}));
+function padNorm(g){if(g.mapping==='standard')return g;const raw=g.buttons,ax=g.axes||[],sony=/054c|sony|wireless controller|dualshock|dualsense/i.test(g.id||'');
+  const b=Array.from({length:17},(_,j)=>raw[j]||PADNB[j]);if(sony&&raw.length>=13&&raw.length<17){b[0]=raw[1];b[1]=raw[2];b[2]=raw[0];b[3]=raw[3];b[12]=b[13]=b[14]=b[15]=PADNB[0]}
+  let h=ax.length>=10?ax[9]:null;const P=v=>({pressed:v,value:v?1:0});if(h!=null&&Math.abs(h)<=1.05){const k=Math.round((h+1)*3.5);b[12]=P(k===0||k===1||k===7);b[14]=P(k>=5&&k<=7);b[13]=P(k>=3&&k<=5);b[15]=P(k>=1&&k<=3)}
+  return{id:g.id,index:g.index,mapping:'standard',connected:true,buttons:b,axes:[ax[0]||0,ax[1]||0,ax[2]||0,(sony&&ax.length>5?ax[5]:ax[3])||0]}}
+(function(){const KC={37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',13:'Enter',32:'Space',27:'Escape',8:'Escape',461:'Escape',10009:'Escape',415:'Enter',19:'Escape'};
+  for(const t of['keydown','keyup'])addEventListener(t,e=>{if(e.code||e.__fx)return;const c=KC[e.keyCode]||(e.key&&/^Arrow|^Enter$|^Escape$/.test(e.key)?e.key:null);if(!c)return;e.stopImmediatePropagation();const n=new KeyboardEvent(t,{code:c,key:c==='Space'?' ':c,bubbles:true,cancelable:true});n.__fx=1;(e.target||window).dispatchEvent(n)},true)})();
+function padList(){try{return Array.from(navigator.getGamepads?navigator.getGamepads():[]).filter(g=>g&&g.connected!==false&&g.buttons&&g.buttons.length>=8).sort((a,b)=>(b.mapping==='standard')-(a.mapping==='standard')||a.index-b.index).map(padNorm)}catch(e){return[]}}
 function pollPads(){
   const L=padList();
   for(let i=0;i<2;i++){const g=L[i],pre='Pad'+i+'_';const S=['pass','lob','shoot','skill','sprint','sw','thru'];
@@ -7482,7 +7507,7 @@ function selPads(L){const P=ctlPlan();let used=false;L.slice(0,2).forEach((g,i)=
 function padUI(){try{padUI1()}catch(e){console.warn('padUI',e)}requestAnimationFrame(padUI)}
 function padUI1(){
   const L=padList();if(L.length){if(!padSeen){padSeen=true;document.documentElement.classList.add('pad');help&&help()}}
-  const ui=!G||G.paused||G.phase==='end';const g=L[0];
+  const ui=!G||G.paused||G.phase==='end';const g=L.length>1?{buttons:Array.from({length:17},(_,j)=>({pressed:L.some(q=>q.buttons[j]&&q.buttons[j].pressed)})),axes:[0,1].map(a=>L.map(q=>q.axes[a]||0).reduce((m,v)=>Math.abs(v)>Math.abs(m)?v:m,0))}:L[0];
   // pendant le générique, ✕ sert seulement à le lancer/passer : ne rien cliquer derrière
   const ie=$('#intro');if(ie&&!ie.classList.contains('hidden')){padUIprev=g?g.buttons.map(b=>b.pressed):[];return}
   if(typeof kPadCap==='function'&&kPadCap())return;
