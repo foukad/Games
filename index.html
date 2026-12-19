@@ -311,7 +311,7 @@ body.modal #tick,body.modal #lu{display:none!important}body.luon #tc,body.luon #
   <div class="icred"><div class="icr"><p class="ic1">Un jeu <b>F2A</b></p><p><i>Drapeaux</i>flag-icons, Panayiotis Lipiridis (licence MIT)</p><p><i>Ballon</i>« Football Design Blue », NAEEMSADIQ (CC BY 4.0)</p><p><i>Trophée</i>« Football Trophy », Lasercat (CC BY 4.0)</p><p><i>Joueurs et animations</i>Mixamo (Adobe)</p><p><i>Sons du stade</i>Mixkit</p><p><i>Moteur 3D</i>three.js (licence MIT)</p><p><i>Musique et voix du générique</i>créées dans le jeu</p><p class="ic1">F2A Football Arena 27</p><p class="ic1"><b>Allume le stade.</b></p></div></div>
   <div class="itap" id="itap">Appuie sur une touche, touche l'écran<br>ou ✕ sur la manette</div><div class="iskip" id="iskip">Passer ›</div></div></div>
 <main id="home" class="scr">
-  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.76</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
+  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.77</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
   <p class="note hidden" id="padBlk" style="border:1px solid #ffd23f;border-radius:12px;padding:10px 14px;color:#ffe9a6"></p>
   <h2 class="hh">Jouer</h2>
   <div class="tiles">
@@ -7403,8 +7403,8 @@ function loop(ts){
   if(G){crowdUpd();{const sd=G.rpS?dt*G.rpS.segs[G.rpS.k].sp:G.ref&&G.ref.q&&G.ref.q.rp?dt*(G.ref.q.slow||.45):dt;if(sd!==dt&&!G.paused)G.time+=sd;draw(sd)}if(R3.ok&&R3.setPR&&dt>0){let q=G.perf;if(!q){q=G.perf={a:16,t:0,pr:prCap()};R3.setPR(q.pr)}q.a+=(Math.min(dt,.1)*1000-q.a)*.05;q.t+=dt;if(q.t>2){q.t=0;const mx=prCap();if(q.a>19.5&&q.pr>.75){q.pr=Math.max(.75,q.pr-.25);q.dn=(q.dn||0)+1;R3.setPR(q.pr)}else if(q.a>26&&q.pr<=.76&&cfg.gfx!=='eco'&&cfg.gfxA!=='eco'&&G.phase==='play'){q.slow=(q.slow||0)+1;if(q.slow>=2){cfg.gfxA='eco';save();if(R3.sun)R3.sun.castShadow=false;try{ticker('Graphismes','Mode économie activé : le jeu était trop lent sur cet écran',4)}catch(e){}}}else if(q.pr>mx+.01){q.pr=mx;R3.setPR(q.pr)}else if(q.a<12.5&&q.pr<mx-.01&&!q.dn){q.pr=Math.min(mx,q.pr+.25);R3.setPR(q.pr)}}}raf=requestAnimationFrame(loop)}
 }
 // ordinateur : grande fenêtre Retina = trop de pixels à calculer ; on plafonne à ~2,3 millions de pixels rendus
-const ECO=()=>cfg.gfx==='eco'||cfg.gfxA==='eco';
-function prCap(){const d=Math.min(2,devicePixelRatio||1);if(ECO())return Math.min(d,1);if(TOUCH)return d;return Math.max(1,Math.min(d,Math.sqrt(2.3e6/Math.max(1,CW*CH))))}
+const ECO=()=>cfg.gfx==='eco'||cfg.gfxA==='eco'||(TVUA&&cfg.gfx!=='hd');
+function prCap(){const d=Math.min(2,devicePixelRatio||1);if(ECO())return Math.min(d,TVUA&&cfg.gfx!=='hd'?.75:1);if(TOUCH)return d;return Math.max(1,Math.min(d,Math.sqrt(2.3e6/Math.max(1,CW*CH))))}
 function box(html){$('#box').innerHTML=html;$('#ov').classList.remove('hidden');for(const k in K)K[k]=false}
 new MutationObserver(()=>document.body.classList.toggle('modal',!$('#ov').classList.contains('hidden'))).observe(document.getElementById('ov'),{attributes:true,attributeFilter:['class']});
 function togglePause(){
@@ -7537,7 +7537,12 @@ function padDiag(){const el=$('#padBlk');if(!el)return;const n=padList().length;
   if(PADBLK){t='🎮 Les manettes sont bloquées dans cette fenêtre intégrée. Ouvre le jeu dans son propre onglet (version GitHub Pages : https://foukad.github.io/Games/) pour jouer à la manette.'}
   else if(!n&&!TOUCH)t='🎮 Aucune manette détectée par le navigateur. Branche-la, puis appuie sur un de ses boutons (✕) avec la fenêtre du jeu active.'+(INFRAME?' Si elle marche ailleurs, c\'est la page claude.ai qui la bloque : lance le jeu dans son propre onglet (GitHub Pages ou version hors ligne).':'');
   else if(n)t='🎮 '+n+' manette'+(n>1?'s':'')+' détectée'+(n>1?'s':'')+'.';
+  if(TVUA||DIAG){let raw=[];try{raw=Array.from(navigator.getGamepads?navigator.getGamepads():[]).filter(Boolean)}catch(e){}
+    t+=' | Appareils : '+(raw.length?raw.map(g=>(g.id||'?').slice(0,28)+' ['+(g.mapping||'non standard')+', '+g.buttons.length+' boutons, '+g.axes.length+' axes]').join(' ; '):'aucun')+' | Dernier bouton : '+(DIAGB||'—')+' | Dernière touche : '+(DIAGK||'—')}
   el.textContent=t;el.classList.toggle('hidden',!t)}
+let DIAGB='',DIAGK='';const DIAG=/[?&]diag=1/.test(location.search);
+addEventListener('keydown',e=>{DIAGK=(e.key||'')+' / '+(e.code||'sans code')+' / '+e.keyCode},true);
+setInterval(()=>{if(!(TVUA||DIAG))return;try{for(const g of navigator.getGamepads()){if(!g)continue;g.buttons.forEach((b,j)=>{if(b&&(b.pressed||b.value>.5))DIAGB='manette '+g.index+' bouton '+j});g.axes.forEach((a,j)=>{if(Math.abs(a)>.6&&Math.abs(a)<1.05)DIAGB='manette '+g.index+' axe '+j+' = '+a.toFixed(2)})}}catch(e){}},100);
 setInterval(()=>{if(!G)try{padDiag()}catch(e){}},1000);
 addEventListener('gamepadconnected',e=>{if(G)banner('Manette connectée',`Manette ${e.gamepad.index+1}`,1.6);else try{updIn()}catch(_){}});addEventListener('gamepaddisconnected',()=>{if(!G)try{updIn()}catch(_){}});
 requestAnimationFrame(padUI);
