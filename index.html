@@ -306,7 +306,7 @@ body.modal #tick,body.modal #lu{display:none!important}body.luon #tc,body.luon #
   <div class="icred"><div class="icr"><p class="ic1">Un jeu <b>F2A</b></p><p><i>Drapeaux</i>flag-icons, Panayiotis Lipiridis (licence MIT)</p><p><i>Ballon</i>« Football Design Blue », NAEEMSADIQ (CC BY 4.0)</p><p><i>Trophée</i>« Football Trophy », Lasercat (CC BY 4.0)</p><p><i>Joueurs et animations</i>Mixamo (Adobe)</p><p><i>Sons du stade</i>Mixkit</p><p><i>Moteur 3D</i>three.js (licence MIT)</p><p><i>Musique et voix du générique</i>créées dans le jeu</p><p class="ic1">F2A Football Arena 27</p><p class="ic1"><b>Allume le stade.</b></p></div></div>
   <div class="itap" id="itap">Appuie sur une touche, touche l'écran<br>ou ✕ sur la manette</div><div class="iskip" id="iskip">Passer ›</div></div></div>
 <main id="home" class="scr">
-  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.72</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
+  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.73</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
   <p class="note hidden" id="padBlk" style="border:1px solid #ffd23f;border-radius:12px;padding:10px 14px;color:#ffe9a6"></p>
   <h2 class="hh">Jouer</h2>
   <div class="tiles">
@@ -4779,6 +4779,50 @@ TUN:['Dahmen','Abdi','Talbi','Bronn','Valery','Skhiri','Laïdouni','Mejbri','Ach
 URU:['Rochet','M. Olivera','J. M. Giménez','R. Araújo','Nández','Ugarte','Valverde','Bentancur','Pellistri','Darwin Núñez','M. Araújo'],
 ECU:['Galíndez','Estupiñán','Pacho','Hincapié','Preciado','Caicedo','A. Franco','K. Páez','G. Plata','E. Valencia','Yeboah'],
 PAR:['R. Fernández','J. Alonso','G. Gómez','Alderete','J. Cáceres','D. Gómez','Cubas','Galarza','Almirón','Sanabria','Enciso']});
+// v28.73 : 4 clubs de plus par championnat (ajoutés à la fin pour garder les index des sauvegardes)
+TEAMS.push(
+CLUB('STR','Strasbourg','l1','#0055a4','#ffffff',['#0055a4','#ffffff'],['#ffffff','#0055a4'],[78,77,76,80,77]),
+CLUB('NAN','Nantes','l1','#fcd405','#00824a',['#fcd405','#00824a'],['#00824a','#fcd405'],[75,76,76,77,78]),
+CLUB('TLS','Toulouse','l1','#6b2c91','#ffffff',['#6b2c91','#ffffff'],['#ffffff','#6b2c91'],[76,77,76,78,76]),
+CLUB('BRS','Brest','l1','#e30613','#ffffff',['#e30613','#ffffff'],['#ffffff','#e30613'],[76,76,75,77,77]),
+CLUB('BET','Séville Verdiblancos','liga','#00954c','#ffffff',['#00954c','#ffffff','str','#ffffff'],['#ffffff','#00954c'],[80,80,77,80,78]),
+CLUB('CEL','Vigo','liga','#8ac3ee','#ffffff',['#8ac3ee','#ffffff'],['#ffffff','#8ac3ee'],[77,77,75,78,76]),
+CLUB('GIR','Gérone','liga','#cd2534','#ffffff',['#cd2534','#ffffff','str','#ffffff'],['#ffffff','#cd2534'],[77,78,75,78,77]),
+CLUB('OSA','Pampelune','liga','#d91a21','#0a346f',['#d91a21','#0a346f'],['#ffffff','#0a346f'],[76,76,78,76,78]),
+CLUB('BOL','Bologne','sa','#1a2f48','#a21c26',['#a21c26','#1a2f48','str','#1a2f48'],['#ffffff','#1a2f48'],[79,79,78,79,79]),
+CLUB('COM','Côme','sa','#0b3a7e','#ffffff',['#0b3a7e','#ffffff'],['#ffffff','#0b3a7e'],[79,79,76,79,77]),
+CLUB('TUG','Turin Granata','sa','#8b1a1a','#ffffff',['#8b1a1a','#ffffff'],['#ffffff','#8b1a1a'],[76,77,77,77,79]),
+CLUB('UDI','Udine','sa','#111111','#ffffff',['#111111','#ffffff','str','#ffffff'],['#ffffff','#111111'],[75,76,77,77,77]),
+CLUB('BHA','Brighton','pl','#0057b8','#ffffff',['#0057b8','#ffffff','str','#ffffff'],['#ffffff','#0057b8'],[80,80,78,80,79]),
+CLUB('EVE','Liverpool Toffees','pl','#003399','#ffffff',['#003399','#ffffff'],['#ffffff','#003399'],[76,77,79,77,81]),
+CLUB('WHU','Londres Hammers','pl','#7a263a','#1bb1e7',['#7a263a','#ffffff'],['#1bb1e7','#7a263a'],[78,78,76,79,77]),
+CLUB('CRY','Londres Eagles','pl','#1b458f','#c4122e',['#1b458f','#c4122e','str','#c4122e'],['#ffffff','#1b458f'],[79,78,79,79,79]),
+CLUB('FRB','Fribourg','bl','#e2001a','#111111',['#e2001a','#111111'],['#111111','#e2001a'],[77,78,78,78,78]),
+CLUB('HOF','Hoffenheim','bl','#1c63b7','#ffffff',['#1c63b7','#ffffff'],['#ffffff','#1c63b7'],[78,77,75,79,76]),
+CLUB('WER','Brême','bl','#1d9053','#ffffff',['#1d9053','#ffffff'],['#ffffff','#1d9053'],[76,76,75,78,76]),
+CLUB('M05','Mayence','bl','#c3141e','#ffffff',['#c3141e','#ffffff'],['#ffffff','#c3141e'],[76,77,77,77,78]));
+Object.assign(NAMES,{
+STR:['Penders','Doukouré','Sarr','Omobamidele','Ouattara','Barco','Santos','Diarra','Moreira','Emegha','Panichelli'],
+NAN:['Lopes','Guessand','Tati','Awaziem','Centonze','Leroux','Sissoko','Coquelin','Abline','Mohamed','Guirassy'],
+TLS:['Restes','Nicolaisen','Cresswell','Sidibé','McKenzie','Casseres','Sauer','Donnum','Gboho','Magri','Emersonn'],
+BRS:['Coudert','Lala','Chardonnet','Le Guen','Coulibaly','Magnetti','Camara','Lees-Melou','Doumbia','Ajorque','Del Castillo'],
+BET:['Vieites','Bellerín','Llorente','Natan','Ricardo Rodríguez','Altimira','Fornals','Lo Celso','Antony','Cucho Hernández','Abde'],
+CEL:['Radu','Mingueza','Starfelt','Marcos Alonso','Carreira','Beltrán','Moriba','Swedberg','Iago Aspas','Borja Iglesias','Durán'],
+GIR:['Gazzaniga','Arnau Martínez','Blind','Krejčí','Miguel Gutiérrez','Witsel','Iván Martín','Asprilla','Tsygankov','Vanat','Ounahi'],
+OSA:['Sergio Herrera','Rosier','Catena','Boyomo','Bretones','Moncayola','Torró','Aimar Oroz','Rubén García','Budimir','Víctor Muñoz'],
+BOL:['Skorupski','Holm','Lucumí','Heggem','Miranda','Freuler','Ferguson','Odgaard','Orsolini','Castro','Bernardeschi'],
+COM:['Butez','Smolčić','Kempf','Diego Carlos','Valle','Perrone','Da Cunha','Nico Paz','Kühn','Morata','Addai'],
+TUG:['Israel','Lazaro','Maripán','Coco','Biraghi','Ilić','Casadei','Vlašić','Aboukhlal','Adams','Simeone'],
+UDI:['Okoye','Kabasele','Solet','Kristensen','Kamara','Karlström','Atta','Ekkelenkamp','Zanoli','Davis','Zaniolo'],
+BHA:['Verbruggen','Wieffer','Van Hecke','Dunk','Kadıoğlu','Baleba','Ayari','Gómez','Minteh','Welbeck','Mitoma'],
+EVE:['Pickford','O\'Brien','Tarkowski','Branthwaite','Mykolenko','Gueye','Garner','Dewsbury-Hall','Ndiaye','Beto','Grealish'],
+WHU:['Areola','Wan-Bissaka','Kilman','Todibo','Diouf','Soucek','Ward-Prowse','Paquetá','Bowen','Wilson','Summerville'],
+CRY:['Henderson','Muñoz','Lacroix','Guéhi','Mitchell','Wharton','Hughes','Sarr','Kamada','Mateta','Pino'],
+FRB:['Atubolu','Kübler','Ginter','Lienhart','Günter','Eggestein','Osterhage','Manzambi','Beste','Höler','Grifo'],
+HOF:['Baumann','Kaderábek','Hranáč','Prass','Bernardo','Avdullahu','Burger','Lemperle','Touré','Kramarić','Asllani'],
+WER:['Backhaus','Pieper','Friedl','Stark','Agu','Stage','Lynen','Schmid','Mbangula','Grüll','Njinmah'],
+M05:['Zentner','Caci','Kohr','Hanche-Olsen','Mwene','Amiri','Sano','Nebel','Lee Jae-sung','Sieb','Weiper']});
+
 
 COMPS.my={n:'Toutes',run:'Tournoi libre',g:['my','nat','l1','liga','sa','pl','bl'],ko:1};
 const pname=(code,i)=>{if(PCV&&PCV.c===code&&PCV.i===i)return PCV.n;if(CARV&&cfg.car&&TEAMS[cfg.car.club].c===code&&cfg.car.squad[i])return cfg.car.squad[i];const c=cfg.names&&cfg.names[code];return(c&&c[i]&&c[i].trim())||(NAMES[code]||[])[i]||('n°'+FORM[i][3])};
@@ -5435,17 +5479,18 @@ function simMatch(a,b){const d=ovr(TEAMS[a])-ovr(TEAMS[b]);return[poisson(1.35*M
 function shootout(a,b){const pa=.74+(TEAMS[a].s[0]-TEAMS[b].s[4])*.006,pb=.74+(TEAMS[b].s[0]-TEAMS[a].s[4])*.006;let x=0,y=0;for(let i=0;i<5;i++){if(rnd()<pa)x++;if(rnd()<pb)y++}while(x===y){if(rnd()<pa)x++;if(rnd()<pb)y++}return[x,y]}
 function startRun(){
   const c=cfg.comp,P=pool(c),u=cfg.a;let teams;
-  if(COMPS[c].ko){const o=P.filter(i=>i!==u).sort((i,j)=>ovr(TEAMS[j])+rnd()*6-ovr(TEAMS[i])-rnd()*6).slice(COMPS[c].mid?5:0,COMPS[c].mid?12:7);teams=[u,...o].sort(()=>rnd()-.5)}
+  if(COMPS[c].ko){const N=P.length>=16?16:8,o=P.filter(i=>i!==u).sort((i,j)=>ovr(TEAMS[j])+rnd()*6-ovr(TEAMS[i])-rnd()*6).slice(COMPS[c].mid?(N>8?8:5):0,COMPS[c].mid?(N>8?23:12):N-1);teams=[u,...o].sort(()=>rnd()-.5)}
   else teams=P.slice();
   const run={comp:c,ko:!!COMPS[c].ko,user:u,teams,round:0,res:[],done:false,out:false};
   if(!run.ko){const n=teams.length,arr=teams.slice(),rounds=[];for(let r=0;r<n-1;r++){const pr=[];for(let i=0;i<n/2;i++){const x=arr[i],y=arr[n-1-i];pr.push(r%2?[y,x]:[x,y])}rounds.push(pr);arr.splice(1,0,arr.pop())}run.sched=rounds}
-  else run.sched=[[[teams[0],teams[1]],[teams[2],teams[3]],[teams[4],teams[5]],[teams[6],teams[7]]]];
+  else run.sched=[Array.from({length:teams.length>>1},(_,i)=>[teams[2*i],teams[2*i+1]])];
   cfg.run=run;save();showCup();
 }
 function table(run){const T={};for(const i of run.teams)T[i]={i,j:0,g:0,n:0,p:0,bp:0,bc:0,pts:0};
   for(const rd of run.res)for(const m of rd){const A=T[m.a],B=T[m.b];A.j++;B.j++;A.bp+=m.ga;A.bc+=m.gb;B.bp+=m.gb;B.bc+=m.ga;if(m.ga>m.gb){A.g++;B.p++;A.pts+=3}else if(m.ga<m.gb){B.g++;A.p++;B.pts+=3}else{A.n++;B.n++;A.pts++;B.pts++}}
   return Object.values(T).sort((x,y)=>y.pts-x.pts||(y.bp-y.bc)-(x.bp-x.bc)||y.bp-x.bp)}
 const KON=['Quarts de finale','Demi-finales','Finale'];
+const koN=(run,r)=>({8:'Huitièmes de finale',4:'Quarts de finale',2:'Demi-finales',1:'Finale'})[((run&&run.sched&&run.sched[r])||[]).length]||KON[r]||'Match';
 function userFix(run){if(run.done||run.out)return null;return(run.sched[run.round]||[]).find(p=>p.includes(run.user))||null}
 function recordRound(run,ug){ // ug=[buts utilisateur, buts adversaire, tab?]
   const rd=[];for(const p of run.sched[run.round]){let m;
@@ -5468,12 +5513,12 @@ function showCup(){
   const C=COMPS[run.comp],u=run.user,fx=userFix(run);let h=`<h1>${C.run}</h1><p class="sub">Tu joues avec ${TEAMS[u].n}.</p>`;
   if(run.done){const won=run.champ===u;h+=`<div class="cupres ${won?'win':''}">${won?'🏆 Champion ! ':'Vainqueur : '}${tn(run.champ)}</div>`}
   else if(run.out)h+=`<div class="cupres">Éliminé. La compétition continue sans toi.</div>`;
-  if(fx){const opp=fx[0]===u?fx[1]:fx[0];h+=`<div class="next"><small>${run.ko?KON[run.round]||'Match':'Journée '+(run.round+1)+' sur '+run.sched.length}</small><div>${tn(u)}<b>contre</b>${tn(opp)}</div>
+  if(fx){const opp=fx[0]===u?fx[1]:fx[0];h+=`<div class="next"><small>${run.ko?koN(run,run.round)||'Match':'Journée '+(run.round+1)+' sur '+run.sched.length}</small><div>${tn(u)}<b>contre</b>${tn(opp)}</div>
     <div class="btns"><button class="pri" data-c="play">Jouer le match</button><button data-c="sim">Simuler le match</button><button data-c="menu">Menu</button></div></div>`}
   else h+=`<div class="btns"><button class="pri" data-c="end">Terminer la compétition</button><button data-c="menu">Menu</button></div>`;
   if(!run.ko){h+=`<table class="lt"><thead><tr><th>#</th><th>Équipe</th><th>J</th><th>G</th><th>N</th><th>P</th><th>Diff.</th><th>Pts</th></tr></thead><tbody>${table(run).map((r,k)=>`<tr class="${r.i===u?'me':''}"><td>${k+1}</td><td>${tn(r.i)}</td><td>${r.j}</td><td>${r.g}</td><td>${r.n}</td><td>${r.p}</td><td>${r.bp-r.bc>0?'+':''}${r.bp-r.bc}</td><td><b>${r.pts}</b></td></tr>`).join('')}</tbody></table>`;
     if(run.res.length){h+=`<h2 class="rh">Résultats de la journée ${run.res.length}</h2><ul class="rl">${run.res[run.res.length-1].map(m=>`<li>${tn(m.a)}<b>${m.ga} - ${m.gb}</b>${tn(m.b)}</li>`).join('')}</ul>`}}
-  else{run.sched.forEach((rd,r)=>{const res=run.res[r];h+=`<h2 class="rh">${KON[r]}</h2><ul class="rl">${rd.map((p,k)=>{const m=res&&res[k];return`<li class="${p.includes(u)?'me':''}">${tn(p[0])}<b>${m?`${m.ga} - ${m.gb}${m.pa!=null?` <small>(${m.pa}-${m.pb} t.a.b.)</small>`:''}`:'–'}</b>${tn(p[1])}</li>`}).join('')}</ul>`})}
+  else{run.sched.forEach((rd,r)=>{const res=run.res[r];h+=`<h2 class="rh">${koN(run,r)}</h2><ul class="rl">${rd.map((p,k)=>{const m=res&&res[k];return`<li class="${p.includes(u)?'me':''}">${tn(p[0])}<b>${m?`${m.ga} - ${m.gb}${m.pa!=null?` <small>(${m.pa}-${m.pb} t.a.b.)</small>`:''}`:'–'}</b>${tn(p[1])}</li>`}).join('')}</ul>`})}
   $('#cupc').innerHTML=h;window.scrollTo(0,0);
 }
 function playRun(){RUNO=null;const run=cfg.run,fx=userFix(run);if(!fx)return;const opp=fx[0]===run.user?fx[1]:fx[0];cfg.a=run.user;cfg.b=opp;cfg.mode='cpu';RUNM=true;$('#cup').classList.add('hidden');startGame()}
@@ -5542,14 +5587,14 @@ function showCareer(){
   <div class="carbar"><div><small>Objectif</small><b>${OBJN(c.obj)}</b></div><div><small>Confiance de la direction</small><div class="conf"><i style="width:${c.conf}%;background:${c.conf<30?'#ff6b5a':c.conf<55?'#ffd23f':'#2fa35b'}"></i></div></div><div><small>Palmarès</small><b>${c.trophies.length?'🏆 '+c.trophies.length:'Aucun titre'}</b></div></div>`;
   if(c.fired){h+=`<div class="cupres">La direction t'a remercié. Ta carrière à ${T.n} s'arrête ici.</div><div class="btns" style="justify-content:flex-start"><button class="pri" data-k="reset">Nouvelle carrière</button><button data-k="menu">Menu</button></div>`}
   else if(c.phase==='season'&&nx){const opp=nx.f[0]===c.club?nx.f[1]:nx.f[0],home=nx.f[0]===c.club;
-    h+=`<div class="next"><small>${nx.cup?'Ligue des champions · '+KON[nx.run.round]:COMPS[c.lg].n+' · Journée '+(nx.run.round+1)+' sur '+nx.run.sched.length} · ${home?'à domicile':'à l\'extérieur'}</small><div>${tn(c.club)}<b>contre</b>${tn(opp)}</div>
+    h+=`<div class="next"><small>${nx.cup?'Ligue des champions · '+koN(nx.run,nx.run.round):COMPS[c.lg].n+' · Journée '+(nx.run.round+1)+' sur '+nx.run.sched.length} · ${home?'à domicile':'à l\'extérieur'}</small><div>${tn(c.club)}<b>contre</b>${tn(opp)}</div>
       <div class="btns"><button class="pri" data-k="play">Jouer le match</button><button data-k="sim">Simuler le match</button><button data-k="menu">Menu</button></div></div>`}
   else if(c.phase==='off'){const hs=c.hist[c.hist.length-1];
     h+=`<div class="cupres ${hs.pos===1?'win':''}">Fin de saison : ${hs.pos}${hs.pos===1?'er':'e'} du championnat${hs.pos<=hs.obj?', objectif atteint':', objectif manqué'} · Ligue des champions : ${hs.cup} · +${hs.prize} M€</div>
     <h2 class="rh">Mercato · budget ${c.budget} M€</h2><ul class="rl mk">${c.offers.map((o,k)=>`<li><span><b class="nm2">${o.name}</b><small>${POSN[o.i]} · ${o.from}</small></span><span class="gain">+${o.gain} ${STATN[o.st]}</span><span>${o.done?'<em>Signé</em>':`<button data-k="buy" data-i="${k}" ${c.budget<o.price?'disabled':''}>${o.price} M€</button>`}</span></li>`).join('')}</ul>
     <div class="btns" style="justify-content:flex-start"><button class="pri" data-k="next">Commencer la saison ${c.year+1}-${String(c.year+2).slice(2)}</button><button data-k="menu">Menu</button></div>`}
   if(c.phase==='season'){const tab=table(c.league);h+=`<h2 class="rh">${COMPS[c.lg].n}</h2><table class="lt"><thead><tr><th>#</th><th>Équipe</th><th>J</th><th>G</th><th>N</th><th>P</th><th>Diff.</th><th>Pts</th></tr></thead><tbody>${tab.map((r,k)=>`<tr class="${r.i===c.club?'me':''}"><td>${k+1}</td><td>${tn(r.i)}</td><td>${r.j}</td><td>${r.g}</td><td>${r.n}</td><td>${r.p}</td><td>${r.bp-r.bc>0?'+':''}${r.bp-r.bc}</td><td><b>${r.pts}</b></td></tr>`).join('')}</tbody></table>`;
-    if(c.cup){h+=`<h2 class="rh">Ligue des champions</h2><ul class="rl">${c.cup.sched.map((rd,r)=>rd.map((p,k)=>{const m=c.cup.res[r]&&c.cup.res[r][k];return`<li class="${p.includes(c.club)?'me':''}">${tn(p[0])}<b>${m?`${m.ga} - ${m.gb}${m.pa!=null?` <small>(${m.pa}-${m.pb} t.a.b.)</small>`:''}`:KON[r]}</b>${tn(p[1])}</li>`}).join('')).join('')}</ul>`}
+    if(c.cup){h+=`<h2 class="rh">Ligue des champions</h2><ul class="rl">${c.cup.sched.map((rd,r)=>rd.map((p,k)=>{const m=c.cup.res[r]&&c.cup.res[r][k];return`<li class="${p.includes(c.club)?'me':''}">${tn(p[0])}<b>${m?`${m.ga} - ${m.gb}${m.pa!=null?` <small>(${m.pa}-${m.pb} t.a.b.)</small>`:''}`:koN(c.cup,r)}</b>${tn(p[1])}</li>`}).join('')).join('')}</ul>`}
     else h+=`<p class="note">Pas de Ligue des champions cette saison : finis dans les 2 premiers pour te qualifier.</p>`}
   const scs=Object.entries(c.scorers).sort((a,b)=>b[1]-a[1]).slice(0,5);if(scs.length)h+=`<h2 class="rh">Meilleurs buteurs de la saison</h2><ul class="rl">${scs.map(([n,g])=>`<li><span>${n}</span><b>${g}</b><span></span></li>`).join('')}</ul>`;
   h+=`<h2 class="rh">Effectif</h2><div class="sq">${c.squad.map((n,i)=>`<span><small>${FORM[i][3]} · ${POSN[i]}</small>${n}</span>`).join('')}</div>`;
@@ -6195,7 +6240,7 @@ function gkClaim(p){const tm=p.team,b=G.ball,gx=tm.dir>0?0:PW,opp=other(tm),sg=m
   if(mate&&tO>1)return null;return tG<tO-.12||(Math.abs(q.x-gx)<5.5&&tG<tO+.05)?q:null}
 function gkAI(p,dt){
   const tm=p.team,b=G.ball,gx=tm.dir>0?0:PW,S4=tm.T.s[4];p.faceB=0;
-  if(b.owner===p){p.hold+=dt;const h=p.hold;
+  if(b.owner===p){{const mo=p.m3&&p.m3.one;if(mo&&/^(dive[LR]|gkblock|gkDiveJ|gkLow|gkmiss)$/.test(mo.n)&&G.time<mo.end-.2){p.dvx=p.dvy=0;p.vx*=.7;p.vy*=.7;if(G.time-mo.t0>.9)mo.a.timeScale=Math.max(mo.a.timeScale,1.5);return}}p.hold+=dt;const h=p.hold;
     if(!p.hand){p.dvx=p.dvy=0;if(h>(tm.human&&!G.meP?6:1.1+(p.i%3)*.2))gkRelease(p,false);return}
     if(h<.15)p.gkRel=tm.human&&!G.meP?7:2.6+rnd()*1.4;const up=p.stun>0||h<.85;
     const fx=gx+tm.dir*(10.5+(p.i%3)),fy=clamp(34+(p.y-34)*.45,24,44),d=Math.hypot(fx-p.x,fy-p.y);
@@ -6203,7 +6248,9 @@ function gkAI(p,dt){
     if(h>p.gkRel||(d<.6&&h>(tm.human&&!G.meP?7:2.2)))gkRelease(p,true);
     return}
   const bA=tm.dir>0?b.x:PW-b.x,spd=1+(S4-75)*.012;
-  if(G.pen&&G.pen.team!==tm){if(G.penDive&&G.time-G.lastShot>.12)steer(p,gx+(tm.dir>0?.4:-.4),G.penDive.y,2*spd);else{p.dvx=p.dvy=0;p.x=gx+(tm.dir>0?.3:-.3);p.y=34;p.ready=1}return}
+  if(G.pen&&G.pen.team!==tm){if(G.penDive&&G.time-G.lastShot>.12)steer(p,gx+(tm.dir>0?.4:-.4),G.penDive.y,2*spd);else{p.dvx=p.dvy=0;p.vx=p.vy=0;p.x=gx+(tm.dir>0?.3:-.3);p.y=34;p.ready=1;{const k=G.ball,dx=k.x-p.x,dy=k.y-p.y,d=Math.hypot(dx,dy)||1;p.fx=dx/d;p.fy=dy/d}}return}
+  // au sol après un plongeon : il se relève d'abord (geste accéléré), sans courir pendant qu'il est encore par terre
+  {const mo=p.m3&&p.m3.one;if(!(p.dive>0)&&mo&&/^(dive[LR]|gkblock|gkDiveJ|gkLow|gkmiss)$/.test(mo.n)&&G.time<mo.end-.2&&b.owner!==p){p.dvx=p.dvy=0;p.vx*=.7;p.vy*=.7;mo.a.timeScale=Math.max(mo.a.timeScale,1.6);return}}
   if(p.dive>0){p.dive-=dt;const q=1-Math.max(0,p.dive)/p.dvT,v=p.dvV*(q<.14?.55+q/.14*.45:Math.pow(Math.max(0,1-(q-.14)/.7),1.3));p.dvx=0;p.dvy=p.dvs*v;p.vy=p.dvy;p.vx*=.9;p.ready=0;if(p.dive<=0){p.dive=0;p.stun=(p.m3&&p.m3.hm?.85:.55)+rnd()*.25}return}
   p.ready=0;p.faceB=1;
   if(!b.owner&&b.vx*-tm.dir>3){const kk=b.z>.6||b.vz>2.5?.2:KF,rr=(p.x-b.x)*kk/b.vx,t=rr>0&&rr<.97?-Math.log(1-rr)/kk:-1,ff=t>0?(1-Math.exp(-kk*t))/kk:0;if(t>0&&t<1.6){const py=clamp(b.y+b.vy*ff,GY0-1.5,GY1+1.5),dy=py-p.y,za=b.z+b.vz*t-4.9*t*t;
@@ -7397,7 +7444,9 @@ function padUI1(){
   if(ui&&g){const B=j=>!!(g.buttons[j]&&g.buttons[j].pressed),P=padUIprev;
     let x=g.axes[0]||0,y=g.axes[1]||0;if(Math.abs(x)<.5)x=0;if(Math.abs(y)<.5)y=0;if(B(14))x=-1;if(B(15))x=1;if(B(12))y=-1;if(B(13))y=1;
     const now=performance.now();if((x||y)&&now>padNavT){padNavT=now+(padNavT&&now-padNavT<80?140:260);padMove(x,y)}if(!x&&!y)padNavT=0;
-    if(B(0)&&!P[0]){const a=document.activeElement;if(a&&a.tagName==='BUTTON'&&padVisible(a))a.click();else padMove(0,1)}
+    if(B(0)&&!P[0]){const a=document.activeElement;if(a&&a.tagName==='BUTTON'&&padVisible(a)){a.click();
+      // choix d'équipe à la manette : ✕ sur ton équipe -> l'adversaire, ✕ sur l'adversaire -> bouton « Jouer »
+      const gr=a.closest('#tpa .grid,#tpb .grid');if(gr&&!G){setTimeout(()=>{const nx=gr.closest('#tpa')?document.querySelector('#tpb .ch[data-i="'+cfg.b+'"]'):[$('#go'),$('#goC')].find(padVisible);if(nx&&padVisible(nx)){nx.focus();nx.scrollIntoView({block:'nearest'})}},60)}}else padMove(0,1)}
     if(B(9)&&!P[9]&&!G&&!$('#menu').classList.contains('hidden')){const gb=[$('#go'),$('#goC')].find(padVisible);gb&&gb.click()}
     padUIprev=g.buttons.map(b=>b.pressed)}
 }
