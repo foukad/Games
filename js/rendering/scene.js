@@ -532,7 +532,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
     if(m.head)m.head.rotation.x=-m.body.rotation.x*.6;
   }
 
-  function mxHuman(pal,num,name){if(HM.ok)return hmBuild(T,sc,pal,num,name,ctex,GEO,cd);const root=T.SkeletonUtils.clone(MX.tpl),s=1.8/MX.H*(.95+rnd()*.1);root.scale.setScalar(s);const cols=pal.map(c=>new T.Color(c));
+  function mxHuman(pal,num,name){if(HM.ok)return hmBuild(T,sc,pal,num,name,ctex,GEO,cd,{eco:ECO(),hi:!hooks.TOUCH});const root=T.SkeletonUtils.clone(MX.tpl),s=1.8/MX.H*(.95+rnd()*.1);root.scale.setScalar(s);const cols=pal.map(c=>new T.Color(c));
     root.traverse(o=>{if(!o.isSkinnedMesh)return;const R=MX.reg[o.userData.mi],src=o.geometry,ge=new T.BufferGeometry();for(const k in src.attributes)ge.setAttribute(k,src.attributes[k]);ge.setIndex(src.index);
       const ca=new Float32Array(R.length*3);for(let i=0;i<R.length;i++){const c=cols[R[i]];ca[i*3]=c.r;ca[i*3+1]=c.g;ca[i*3+2]=c.b}ge.setAttribute('color',new T.BufferAttribute(ca,3));o.geometry=ge;o.material=MX.mat;o.castShadow=true;o.frustumCulled=false});
     const g=new T.Group();g.rotation.order='YXZ';g.add(root);sc.add(g);const mixer=new T.AnimationMixer(root),act={};for(const n in MX.clips)act[n]=mixer.clipAction(MX.clips[n]);
@@ -545,7 +545,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
       const fr=new T.Mesh(GEO.front,new T.MeshBasicMaterial({map:ft,transparent:true,depthWrite:false}));fr.scale.set(.8,.8,1);fr.position.set(0,MX.chestY*s,MX.frontZ*s+.015);sc.add(fr);B.Spine2.attach(fr)}
     return{mx:true,g,root,mixer,act,B,ph:0}}
   R3.mxHuman=mxHuman;
-  const mkP=p=>{const tm=p.team;const gk=p.role==='GK';if(MX.ok){const h=(p.i*7+tm.T.c.charCodeAt(1))%13,st=hooks.pskin(tm.T.c,p.i),sk=hooks.SKT[st-1],sh=gk?tm.gkc:tm.sh;if(st>=4&&!p.hairSet){p.hair=['#111111','#1b120c','#2c1b10'][p.i%3];p.hairSet=1}const tp=G.wx?G.wx.temp:20,ls=gk||tp<11||(tp<16&&(p.i*5+tm.T.c.charCodeAt(0))%3===0);p.m3=mxHuman([sh,gk?'#1a1a1a':tm.so,gk?'#222':(tm.pat==='str'?tm.so:tm.sh),sk,BOOTS[h%BOOTS.length],p.hair,gk?'#f0f0f0':sk,gk?sh:sk,ls],p.num,p.name);return}const h=(p.i*7+tm.T.c.charCodeAt(1))%13;p.m3=human(gk?tm.gkc:tm.sh,gk?'#1a1a1a':tm.so,gk?'#222':(tm.pat==='str'?tm.so:tm.sh),hooks.SKT[hooks.pskin(tm.T.c,p.i)-1],p.hair,p.num,gk,p.name,h,BOOTS[h%BOOTS.length],!gk&&tm.pat==='str'?tm.pc:null)};
+  const mkP=p=>{const tm=p.team;const gk=p.role==='GK';if(MX.ok){const h=(p.i*7+tm.T.c.charCodeAt(1))%13,st=hooks.pskin(tm.T.c,p.i),sk=hooks.SKT[st-1],sh=gk?tm.gkc:tm.sh;if(st>=4&&!p.hairSet){p.hair=['#111111','#1b120c','#2c1b10'][p.i%3];p.hairSet=1}const tp=G.wx?G.wx.temp:20,ls=gk||tp<11||(tp<16&&(p.i*5+tm.T.c.charCodeAt(0))%3===0);p.m3=mxHuman([sh,gk?'#1a1a1a':tm.so,gk?'#222':(tm.pat==='str'?tm.so:tm.sh),sk,BOOTS[h%BOOTS.length],p.hair,gk?'#f0f0f0':sk,gk?sh:sk,ls,gk?'':tm.pat,tm.pc],p.num,p.name);return}const h=(p.i*7+tm.T.c.charCodeAt(1))%13;p.m3=human(gk?tm.gkc:tm.sh,gk?'#1a1a1a':tm.so,gk?'#222':(tm.pat==='str'?tm.so:tm.sh),hooks.SKT[hooks.pskin(tm.T.c,p.i)-1],p.hair,p.num,gk,p.name,h,BOOTS[h%BOOTS.length],!gk&&tm.pat==='str'?tm.pc:null)};
   for(const tm of G.teams)for(const p of tm.pl)mkP(p);R3.rebuild=p=>{if(p.m3)sc.remove(p.m3.g);mkP(p)};
   const refC=[G.A.sh,G.B.sh].some(c=>cd(c,'#d7ff3a')<140)?'#151515':'#d7ff3a';
   const RH=(c,sk,hr)=>MX.ok?mxHuman([c,'#111','#111',sk,'#111',hr,sk,sk],null):human(c,'#111','#111',sk,hr,null);
