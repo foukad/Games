@@ -202,9 +202,41 @@ function initR3(){
   const gpm=new T.MeshLambertMaterial({map:grass});gpm.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;float gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}')
     .replace('#include <map_fragment>','#include <map_fragment>\n{vec2 q=vWp.xz;float n=gn(q*.08)*.5+gn(q*.35)*.3+gn(q*2.2)*.2;float fine=gn(q*9.)*.5+gn(q*23.)*.5;diffuseColor.rgb*=.9+.18*n+.07*(fine-.5);float st=mod(floor((vWp.x+60.)/5.25),2.);vec3 vd=normalize(cameraPosition-vWp);diffuseColor.rgb*=1.+(st-.5)*.16*clamp(vd.x*1.6,-1.,1.);float d=length(cameraPosition-vWp);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.93,1.,.95),clamp(d/90.,0.,.5));}');};
-  const gp=new T.Mesh(new T.PlaneGeometry(115,78),gpm);gp.rotation.x=-Math.PI/2;gp.receiveShadow=true;sc.add(gp);
+  /* G3 (hors Éco) : pelouse PBR procédurale. Même texture, mais MeshStandardMaterial modifié par onBeforeCompile
+     (ombres Three.js conservées) : bandes de tonte qui changent la teinte ET la rugosité selon le sens des brins
+     et l'angle de vue, grain haute fréquence (couleur + normale), usure terreuse devant les buts, aux points de
+     penalty et au rond central, humidité (rugosité basse, reflets) quand il pleut (uWet). */
+  const GU={uWet:{value:0}};R3.grassU=GU;
+  const gpS=ECO()?null:new T.MeshStandardMaterial({map:grass,roughness:.9,metalness:0,envMapIntensity:.15});
+  if(gpS){gpS.onBeforeCompile=sh=>{sh.uniforms.uWet=GU.uWet;
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vWp;uniform float uWet;float gST,gWear,gFine;
+float gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}
+float gSpot(vec2 q,vec2 c,vec2 r){vec2 d=(q-c)/r;return 1.-smoothstep(.35,1.,length(d));}`)
+    .replace('#include <map_fragment>',`#include <map_fragment>
+{vec2 q=vWp.xz;float n=gn(q*.08)*.5+gn(q*.35)*.3+gn(q*2.2)*.2;gFine=gn(q*9.)*.5+gn(q*23.)*.3+gn(q*61.)*.2;
+ diffuseColor.rgb*=(.9+.18*n+.1*(gFine-.5))*.86;{float l=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));diffuseColor.rgb=max(mix(vec3(l),diffuseColor.rgb,1.1),0.);}
+ gST=mod(floor((vWp.x+60.)/5.25),2.);vec3 vd=normalize(cameraPosition-vWp);float lean=(gST*2.-1.)*clamp(vd.x*1.6,-1.,1.);
+ diffuseColor.rgb*=1.+lean*.09;
+ float ax=abs(q.x),wn=gn(q*1.7)*.6+gn(q*6.)*.4;
+ gWear=max(max(gSpot(vec2(ax,q.y),vec2(51.,0.),vec2(4.5,3.2)),gSpot(vec2(ax,q.y),vec2(41.5,0.),vec2(1.6,1.6))*.8),gSpot(q,vec2(0.),vec2(1.4,1.4))*.55);
+ gWear=clamp(gWear*(.55+wn*.9)-.15,0.,1.);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.24,.15)*(.8+.4*wn),gWear*.75);
+ diffuseColor.rgb*=1.-.22*uWet*(1.-gWear*.5);
+ float dd=length(cameraPosition-vWp);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.93,1.,.95),clamp(dd/90.,0.,.5));
+ gST=lean;}`)
+    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+roughnessFactor=clamp(roughnessFactor-gST*.1+(gFine-.5)*.08,0.,1.);roughnessFactor=mix(roughnessFactor,.98,gWear);
+roughnessFactor=mix(roughnessFactor,.42+gFine*.12+gWear*.3,uWet);`)
+    .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*=mix(.3,1.,uWet);`)
+    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+{vec2 q=vWp.xz*14.;float e=.3*(1.-gWear*.5)*(1.-.6*uWet)*clamp(1.-length(cameraPosition-vWp)/45.,0.,1.);vec3 pw=vec3(gn(q+3.1)-.5,0.,gn(q.yx+7.7)-.5)*e;normal=normalize(normal+(viewMatrix*vec4(pw,0.)).xyz);}`)}}
+  const gp=new T.Mesh(new T.PlaneGeometry(115,78),gpS||gpm);R3.gp=gp;R3.gpL=gpm;gp.rotation.x=-Math.PI/2;gp.receiveShadow=true;sc.add(gp);
   const det=ctex(256,256,(c,w,h)=>{const d=c.createImageData(w,h),a=d.data;for(let i=0;i<a.length;i+=4){const v=rnd();a[i]=v<.5?8:130;a[i+1]=v<.5?38:175;a[i+2]=v<.5?8:70;a[i+3]=rnd()*70}c.putImageData(d,0,0)},46,31);
-  const dpl=new T.Mesh(new T.PlaneGeometry(115,78),new T.MeshBasicMaterial({map:det,transparent:true,depthWrite:false,opacity:.5}));dpl.rotation.x=-Math.PI/2;dpl.position.y=.005;sc.add(dpl);
+  const dpl=new T.Mesh(new T.PlaneGeometry(115,78),new T.MeshBasicMaterial({map:det,transparent:true,depthWrite:false,opacity:.5}));dpl.rotation.x=-Math.PI/2;dpl.position.y=.005;if(ECO())sc.add(dpl);
   const sur=new T.Mesh(new T.PlaneGeometry(300,240),lam('#173b24'));sur.rotation.x=-Math.PI/2;sur.position.y=-.02;sur.receiveShadow=true;sc.add(sur);
   const track=new T.Mesh(new T.PlaneGeometry(131,94),lam('#1b4a2b'));track.rotation.x=-Math.PI/2;track.position.y=-.015;sc.add(track);
   // lignes
@@ -576,7 +608,7 @@ function initR3(){
   {const w=WXo.w,tod=WXo.tod||(WXo.night?'nuit':'jour'),day=tod==='jour',dusk=tod==='crep';R3.tod=tod;
     /* G2 : éclairage de stade selon le moment (Jour, Crépuscule, Nuit). sun = la lumière qui porte l'ombre :
        le soleil le jour (bas et chaud au crépuscule), le projecteur principal la nuit. flood = les 3 autres pylônes, sans ombre. */
-    const rain=w==='pluie';
+    const rain=w==='pluie';GU.uWet.value=rain?1:0;
     if(day){const sky={beau:0x8db8ea,pluie:0x8e98a3,chaud:0xb8cde0,froid:0xc4d3e2}[w];sc.background=new T.Color(sky);sc.fog=new T.Fog(sky,rain?70:120,rain?220:320);
       hemi.intensity=(rain?.75:.9)*T.LI;hemi.color.set(w==='chaud'?0xfff0d8:0xdfeaff);hemi.groundColor.set(0x3c5a2c);sun.intensity=(rain?.45:w==='froid'?.85:1.15)*T.LI;sun.color.set(w==='chaud'?0xffdcae:0xfff6e8);fill.intensity=.45*T.LI;
       R3.sunOff.set(22,55,18);for(const h of halos)h.material.opacity=0;fanU.uB.value=1}
