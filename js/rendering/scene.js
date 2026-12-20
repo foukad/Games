@@ -187,9 +187,11 @@ function initR3(){
   const soft=ctex(64,64,(c,w,h)=>{const g=c.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,h)});
   // lumières
   const hemi=new T.HemisphereLight(0xc8d8ff,0x203a20,.62*T.LI);sc.add(hemi);
-  const sun=new T.DirectionalLight(0xfff6e8,.85*T.LI);sun.castShadow=true;R3.sun=sun;const sm=hooks.TOUCH||ECO()?1024:2048;sun.shadow.mapSize.set(sm,sm);
-  Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:10,far:140});sun.shadow.bias=-.0005;sc.add(sun);sc.add(sun.target);
+  const sun=new T.DirectionalLight(0xfff6e8,.85*T.LI);sun.castShadow=true;R3.sun=sun;const sm=ECO()?1024:!hooks.TOUCH&&rd.capabilities.maxTextureSize>=8192?4096:2048;sun.shadow.mapSize.set(sm,sm);
+  Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:10,far:140});sun.shadow.bias=-.0003;sun.shadow.normalBias=.02;sc.add(sun);sc.add(sun.target);R3.sunOff=new T.Vector3(22,55,18);R3.sunDir=new T.Vector3();
   const fill=new T.DirectionalLight(0xdde6ff,.35*T.LI);fill.position.set(-40,50,-30);sc.add(fill);
+  /* projecteurs des 3 autres pylônes (sans ombre), éteints le jour ; pas en mode Éco (télé) */
+  const flood=ECO()?[]:[[PW+14,-16],[-14,PH+16],[PW+14,PH+16]].map(([x,y])=>{const l=new T.DirectionalLight(0xfff4e0,0);l.position.copy(W(x,y,41));l.target.position.copy(W(52.5,34,0));sc.add(l);sc.add(l.target);return l});
   // pelouse
   const grass=ctex(2048,1390,(c,w,h)=>{const k=w/115,k0=k;c.fillStyle='#1e5e32';c.fillRect(0,0,w,h);
     for(let i=0;i<20;i++){c.fillStyle=i%2?'#2e8a46':'#277a3e';c.fillRect((5+i*PW/20)*k,0,PW/20*k+1,h)}
@@ -540,11 +542,11 @@ function initR3(){
   const btex=ctex(256,128,(c,w,h)=>{c.fillStyle='#f4f4f4';c.fillRect(0,0,w,h);c.fillStyle='#1d2126';for(let i=0;i<12;i++){const x=(i%6)*w/6+(i>5?w/12:0),y=i>5?h*.7:h*.3;c.beginPath();for(let k=0;k<5;k++){const a=k*1.2566;c.lineTo(x+14*Math.cos(a),y+14*Math.sin(a))}c.fill()}});
   const BRAD=.115,ball=new T.Mesh(new T.SphereGeometry(BRAD,24,16),new T.MeshLambertMaterial({map:btex}));ball.castShadow=true;sc.add(ball);
   try{const be=document.getElementById('ball3d');let bb=null;if(be){const z=atob(be.textContent.trim()),u=new Uint8Array(z.length);for(let i=0;i<z.length;i++)u[i]=z.charCodeAt(i);bb=u.buffer}if(bb&&T.GLTFLoader)new T.GLTFLoader().parse(bb,'',g=>{const o=g.scene,bx=new T.Box3().setFromObject(o),c=bx.getCenter(new T.Vector3()),sz=bx.getSize(new T.Vector3()).x||1,k=2*BRAD/sz;
-    o.traverse(m=>{if(m.isMesh){const mt=m.material;m.material=new T.MeshPhongMaterial({map:mt.map,shininess:40,specular:0x222222});m.castShadow=true}});
+    o.traverse(m=>{if(m.isMesh){const mt=m.material;m.material=ECO()?new T.MeshPhongMaterial({map:mt.map,shininess:40,specular:0x222222}):new T.MeshStandardMaterial({map:mt.map,roughness:.36,metalness:0});m.castShadow=true}});
     const pv=new T.Group();o.position.sub(c);pv.add(o);pv.scale.setScalar(k);ball.add(pv);ball.material.visible=false},e=>{BALLERR.v=''+e})}catch(e){BALLERR.v=e.message}
   const bsh=new T.Mesh(new T.CircleGeometry(BRAD,16),new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.35,depthWrite:false}));bsh.rotation.x=-Math.PI/2;sc.add(bsh);
   // buts
-  const postM=new T.MeshLambertMaterial({color:0xffffff,emissive:0x333333});const netM=new T.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.42});
+  const postM=ECO()?new T.MeshLambertMaterial({color:0xffffff,emissive:0x333333}):new T.MeshStandardMaterial({color:0xffffff,emissive:0x222222,roughness:.25,metalness:.35});const netM=new T.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.42});
   const bar=(a,b,r,m)=>{const d=b.clone().sub(a),o=new T.Mesh(new T.CylinderGeometry(r,r,d.length(),10),m);o.position.copy(a).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());o.castShadow=true;sc.add(o);return o};
   const grid=(p0,pu,pv,nu,nv)=>{const g=new T.PlaneGeometry(1,1,nu,nv),pa=g.attributes.position;for(let i=0;i<pa.count;i++){const u=pa.getX(i)+.5,v=pa.getY(i)+.5;pa.setXYZ(i,p0.x+u*pu.x+v*pv.x,p0.y+u*pu.y+v*pv.y,p0.z+u*pu.z+v*pv.z)}const m=new T.Mesh(g,netM);sc.add(m);return m};
   const nets=[];
@@ -571,11 +573,31 @@ function initR3(){
   R3.proj=(x,y,z)=>{tmpV.copy(W(x,y,z)).project(cam);return[(tmpV.x+1)/2*CW,(1-tmpV.y)/2*CH,tmpV.z<1]};
   // météo et moment de la journée
   const WXo=G.wx||{w:'beau',night:true};let wxP=null,wxV=null,wxN=0,wxK=0;
-  {const w=WXo.w,day=!WXo.night;
-    if(day){const sky={beau:0x8db8ea,pluie:0x8e98a3,chaud:0xb8cde0,froid:0xc4d3e2}[w];sc.background=new T.Color(sky);sc.fog=new T.Fog(sky,w==='pluie'?70:120,w==='pluie'?220:320);
-      hemi.intensity=(w==='pluie'?.75:.9)*T.LI;hemi.color.set(w==='chaud'?0xfff0d8:0xdfeaff);sun.intensity=(w==='pluie'?.45:w==='froid'?.85:1.15)*T.LI;sun.color.set(w==='chaud'?0xffdcae:0xfff6e8);fill.intensity=.45*T.LI;
-      for(const h of halos)h.material.opacity=0;fanU.uB.value=1}
-    else{if(w==='pluie'){sc.background=new T.Color(0x05070b);sc.fog=new T.Fog(0x070a10,60,200);sun.intensity=.7*T.LI}if(w==='froid'){sc.fog=new T.Fog(0x0a1220,90,240)}if(w==='chaud'){sun.color.set(0xffe6c0)}}
+  {const w=WXo.w,tod=WXo.tod||(WXo.night?'nuit':'jour'),day=tod==='jour',dusk=tod==='crep';R3.tod=tod;
+    /* G2 : éclairage de stade selon le moment (Jour, Crépuscule, Nuit). sun = la lumière qui porte l'ombre :
+       le soleil le jour (bas et chaud au crépuscule), le projecteur principal la nuit. flood = les 3 autres pylônes, sans ombre. */
+    const rain=w==='pluie';
+    if(day){const sky={beau:0x8db8ea,pluie:0x8e98a3,chaud:0xb8cde0,froid:0xc4d3e2}[w];sc.background=new T.Color(sky);sc.fog=new T.Fog(sky,rain?70:120,rain?220:320);
+      hemi.intensity=(rain?.75:.9)*T.LI;hemi.color.set(w==='chaud'?0xfff0d8:0xdfeaff);hemi.groundColor.set(0x3c5a2c);sun.intensity=(rain?.45:w==='froid'?.85:1.15)*T.LI;sun.color.set(w==='chaud'?0xffdcae:0xfff6e8);fill.intensity=.45*T.LI;
+      R3.sunOff.set(22,55,18);for(const h of halos)h.material.opacity=0;fanU.uB.value=1}
+    else if(dusk){sc.background=new T.Color(0x3b3352);sc.fog=new T.Fog(rain?0x4a4250:0x6a5060,rain?70:110,rain?210:290);
+      hemi.intensity=.6*T.LI;hemi.color.set(0xffb48a);hemi.groundColor.set(0x2a3a22);sun.intensity=(rain?.5:.95)*T.LI;sun.color.set(0xff9a5a);fill.intensity=.3*T.LI;fill.color.set(0x8c96ff);
+      R3.sunOff.set(62,30,10);for(const f of flood)f.intensity=.22*T.LI;for(const h of halos)h.material.opacity=.45}
+    else{if(rain){sc.background=new T.Color(0x05070b);sc.fog=new T.Fog(0x070a10,60,200)}if(w==='froid'){sc.fog=new T.Fog(0x0a1220,90,240)}
+      hemi.intensity=.32*T.LI;hemi.color.set(0x9fb4ff);hemi.groundColor.set(0x1c3018);sun.intensity=(rain?.85:1.1)*T.LI;sun.color.set(w==='chaud'?0xffe6c0:0xfff1dc);fill.intensity=.15*T.LI;
+      R3.sunOff.set(-38,48,-30);for(const f of flood)f.intensity=.3*T.LI}
+    R3.sunDir.copy(R3.sunOff).normalize();
+    /* boîte d'ombre resserrée sur l'axe incliné : l'empreinte au sol reste de ±32 m quel que soit l'angle de la lumière */
+    {const sh=R3.shS=R3.sunDir.y,c=sun.shadow.camera;c.top=32*sh;c.bottom=-32*sh;c.far=160;c.updateProjectionMatrix()}
+    /* ciel en équirectangulaire : fond (hors Éco) + carte d'environnement PMREM pour les reflets (ballon, poteaux) */
+    if(!ECO())try{const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,256);
+      const st=day?(rain?['#6f7a86','#9aa4ae','#b8c0c6']:['#3f78c8','#8db8ea','#dfeaf6']):dusk?['#1d1c3c','#7a4a6a','#ff9a5a']:['#02040a','#060a14','#101624'];
+      g.addColorStop(0,st[0]);g.addColorStop(.42,st[1]);g.addColorStop(.5,st[2]);g.addColorStop(.52,'#2a3a24');g.addColorStop(1,'#14200f');x.fillStyle=g;x.fillRect(0,0,512,256);
+      if(!day)for(let i=0;i<4;i++){const px=64+i*128,py=88,r=x.createRadialGradient(px,py,0,px,py,22);r.addColorStop(0,'rgba(255,250,235,1)');r.addColorStop(1,'rgba(255,240,210,0)');x.fillStyle=r;x.fillRect(px-22,py-22,44,44)}
+      if(day&&!rain){const r=x.createRadialGradient(150,60,0,150,60,30);r.addColorStop(0,'rgba(255,255,240,1)');r.addColorStop(1,'rgba(255,255,240,0)');x.fillStyle=r;x.fillRect(110,20,80,80)}
+      const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;tx.mapping=T.EquirectangularReflectionMapping;
+      const pm=new T.PMREMGenerator(rd),env=pm.fromEquirectangular(tx);pm.dispose();sc.environment=env.texture;sc.environmentIntensity=day?.9:dusk?.7:.55;R3.envRT=env;
+      if(!rain||!day)sc.background=tx}catch(e){console.warn('env',e)}
     if(w==='pluie'){gp.material.color.setRGB(.82,.86,.9);gp.material.needsUpdate=true}else if(w==='froid'){gp.material.color.setRGB(.9,.95,1)}else if(w==='chaud'){gp.material.color.setRGB(1,.96,.84)}
     if(w==='pluie'||w==='froid'){const rain=w==='pluie';wxN=rain?(hooks.TOUCH?900:1600):(hooks.TOUCH?600:1000);wxK=rain?1:0;const pos=new Float32Array(wxN*(rain?6:3));wxV=new Float32Array(wxN*3);
       for(let i=0;i<wxN;i++){const x=(rnd()-.5)*80,y=rnd()*28,z=(rnd()-.5)*60;wxV[i*3]=x;wxV[i*3+1]=y;wxV[i*3+2]=z}
@@ -607,7 +629,10 @@ function initR3(){
     if(G.phase==='sub'&&G.subS){const S=G.subS,e=S.L[S.k%S.L.length],c=e.c,fx=(clamp(c.x,32,73)*.35+52.5*.65)-52.5,fz=clamp(c.y,-3,14)*.2-34+.6;
       if(!G.scp){G.scp=cam.position.clone();G.scl=new T.Vector3(tgt.x,.8,tgt.z)}const k=Math.min(1,dt*1.5);G.scp.lerp(tmpV.set(fx*.9,3.4,fz+10.5),k);G.scl.lerp(tmpV.set(fx,1.45,fz),k);cam.position.copy(G.scp);cam.lookAt(G.scl)}
     else if(G.scp){G.ccp=G.scp;G.ccl=G.scl;G.scp=null;cam.position.copy(G.ccp);cam.lookAt(G.ccl)}
-    sun.position.set(tgt.x+22,55,tgt.z+18);sun.target.position.set(tgt.x,0,tgt.z);
+    {/* la caméra d'ombre suit la zone filmée, calée sur la grille des texels (pas de scintillement des ombres) */
+      const sd=R3.sunDir,sx=sd.z,sz=-sd.x,sn=Math.hypot(sx,sz)||1,ux=sx/sn,uz=sz/sn,vx=-sd.y*uz,vy=sd.x*uz-sd.z*ux,vz=sd.y*ux,te=64/sun.shadow.mapSize.x,tv=te*R3.shS;
+      const cu=tgt.x*ux+tgt.z*uz,cv=tgt.x*vx+tgt.z*vz,du=Math.round(cu/te)*te-cu,dv=Math.round(cv/tv)*tv-cv;
+      const ox=tgt.x+ux*du+vx*dv,oy=vy*dv,oz=tgt.z+uz*du+vz*dv;sun.target.position.set(ox,oy,oz);sun.position.set(ox+R3.sunOff.x,oy+R3.sunOff.y,oz+R3.sunOff.z)}
     // joueurs
     for(const tm of G.teams)for(const p of tm.pl){const m=p.m3,sp=Math.hypot(p.vx,p.vy);
       if(m.mx){m.g.position.copy(W(p.x,p.y,0));const h=Math.atan2(p.fx,p.fy);let dh=h-(m.h0??h);if(dh>Math.PI)dh-=2*Math.PI;if(dh<-Math.PI)dh+=2*Math.PI;m.h0=h;const lt=clamp(-dh/(dt||.016)*sp*.02,-.22,.22);m.lean=(m.lean||0)+(lt-(m.lean||0))*Math.min(1,dt*6);{if(m.yw==null||p.dive>0||G.phase==='replay'&&!dt)m.yw=h;let d=h-m.yw;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;const own=G.ball.owner===p,k=Math.min(1,dt*(sp>4?11:own?10:7)),st=d*k,mx=dt*(sp>4?8:own?10:8);m.yw+=Math.abs(st)>mx?Math.sign(st)*mx:st;if(Math.abs(d)<.002)m.yw=h}m.g.rotation.y=m.yw;m.g.rotation.z=m.one?0:m.lean;m.g.position.y=p.role==='GK'&&p.dive>0&&p.dvT?(p.dvh||0)*(m.hm?.3:.65)*Math.sin(Math.min(1,(1-p.dive/p.dvT)*1.7)*Math.PI):0;
@@ -658,7 +683,7 @@ function initR3(){
     // foule
     fanU.uT.value=t;fanU.uEx.value=G.ex||0;if(G.cm){const a=G.cm.A,b2=G.cm.B;fanU.uMA.value.set(a.m,a.pm,t-a.t0,a.w);fanU.uMB.value.set(b2.m,b2.pm,t-b2.t0,b2.w)}{const k=G.tifoT!=null?t-G.tifoT:99;fanU.uTifo.value=k<0||k>12?0:Math.min(1,k/1.5,(12-k)/1.5)}if(R3.flagU){R3.flagU.uT.value=t;R3.flagU.uEx.value=G.ex||0}fanU.uWave.value=G.wave!=null?G.wave:-999;fanU.uH.value=rd.domElement.height;
     led.offset.x=(t*.04)%1;
-    if(WXo.night)for(const h of halos)h.material.opacity=.8+Math.sin(t*1.3+h.position.x)*.05;
+    if(R3.tod!=='jour')for(const h of halos)h.material.opacity=(R3.tod==='crep'?.45:.8)+Math.sin(t*1.3+h.position.x)*.05;
     for(const p of pool){if(p.l<=0)continue;p.l-=dt;if(p.l<=0){p.s.visible=false;continue}
       if(p.k==='flare'){p.s.scale.setScalar(2+rnd()*1.4);if(rnd()<dt*5)spawn('smoke',p.s.position.clone(),3,2.5,'#9a9a9a',false)}
       else if(p.k==='smoke'){p.s.position.y+=dt*1.4;p.s.position.x+=dt*.5;p.s.scale.setScalar(p.s.scale.x+dt*1.6);p.s.material.opacity=.35*p.l/p.L}}
