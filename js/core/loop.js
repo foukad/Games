@@ -50,8 +50,8 @@ function startGame(){
   const shB=(awayB?TB.a:TB.k)[0];
   let gA=cd(TA.k[0],'#9be22d')<130?'#7d3cff':'#9be22d', gB=cd(shB,'#ff4fa3')<130?'#ff9e1b':'#ff4fa3';
   const A=mkTeam(cfg.a,false,REFON&&!RUNM?0:1,1,gA),B=mkTeam(cfg.b,awayB,cfg.mode==='pvp'?2:0,-1,gB);
-  const wxw=cfg.wx==='rand'?pick(['beau','beau','pluie','chaud','froid']):cfg.wx,night=cfg.tod==='rand'?rnd()<.5:cfg.tod==='nuit';
-  const temp={beau:[17,24],pluie:[9,15],chaud:[29,36],froid:[-3,5]}[wxw];const WX={w:wxw,night,temp:Math.round(temp[0]+rnd()*(temp[1]-temp[0]))};
+  const wxw=cfg.wx==='rand'?pick(['beau','beau','pluie','chaud','froid']):cfg.wx,tod=cfg.tod==='rand'?(r=>r<.45?'nuit':r<.65?'crep':'jour')(rnd()):cfg.tod,night=tod==='nuit';
+  const temp={beau:[17,24],pluie:[9,15],chaud:[29,36],froid:[-3,5]}[wxw];const WX={w:wxw,night,tod,temp:Math.round(temp[0]+rnd()*(temp[1]-temp[0]))};
   setKF({beau:.62,pluie:.5,chaud:.66,froid:.6}[wxw]);
   setG({stop:0,add1:null,add2:null,run:RUNM,runObj:RUNO,wx:WX,fat:wxw==='chaud'?1.35:1,teams:[A,B],A,B,ball:{x:52.5,y:34,z:0,vx:0,vy:0,vz:0,owner:null,kicker:null,kt:-9,target:null,shot:false,lastTeam:A,touch:null,roll:-1},
     time:0,t:0,dur:cfg.dur*120,half:1,phase:'play',phaseT:0,next:null,paused:false,diff:cfg.mode==='cpu'?cfg.diff:1,ban:null,first:A,acc:0,last:0,ex:0,lastCom:0,cm:{A:{m:0,pm:0,t0:-99,w:0},B:{m:0,pm:0,t0:-99,w:0}},tifoT:null,lastShot:-9,chantT:10,wave:null,cel:null,net:null,comUntil:0,hiMiss:false,flags:Array.from({length:14},(_,i)=>{const t=i%2?B:A;return{x:-8+i*9+rnd()*4,h:3+rnd()*5,c1:t.sh,c2:t.so}}),
@@ -120,7 +120,7 @@ function endPeriod(){const b=G.ball;b.owner=null;G.pen=null;G.waitSaid=0;
 function addT(){const n=clamp(Math.round(1+G.stop+rnd()*1.2),1,6);G.stop=0;banner('Temps additionnel',`+${n} min`,2);return n}
 function clkS(){const m=G.t/G.dur*90,f=x=>{const s=Math.floor(x*60);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};if(G.half===1&&m>=45)return '45:00 +'+f(m-45).replace(/^0/,'');if(m>=90)return '90:00 +'+f(m-90).replace(/^0/,'');return f(m)}
 function clk(){const m=G.t/G.dur*90;if(G.half===1&&m>=45)return "45'+"+(Math.floor(m-45)+1);if(m>=90)return "90'+"+(Math.floor(m-90)+1);return Math.floor(m)+"'"}
-const wxLabel=()=>{const w=G.wx;return `${{beau:'Beau temps',pluie:'Pluie',chaud:'Forte chaleur',froid:'Froid, neige légère'}[w.w]} · ${w.night?'Nuit':'Jour'} · ${w.temp} °C`};
+const wxLabel=()=>{const w=G.wx;return `${{beau:'Beau temps',pluie:'Pluie',chaud:'Forte chaleur',froid:'Froid, neige légère'}[w.w]} · ${w.tod==='crep'?'Crépuscule':w.night?'Nuit':'Jour'} · ${w.temp} °C`};
 function koSpot(t,tm,p){const ax=p.role==='GK'?4:Math.min(p.bx*.8,49);let x=t.dir>0?ax:PW-ax,y=p.by;if(t!==tm&&p.role!=='GK'){const d=Math.hypot(x-52.5,y-34);if(d<9.6){const k=9.6/(d||1);x=52.5+(x-52.5)*k;y=34+(y-34)*k}}return{x,y}}
 function walkBack(tm){const b=G.ball;G.phase='walk';G.phaseT=4.5;G.walkT=G.time;G.celP=null;Object.assign(b,{owner:null,x:52.5,y:34,z:0,vx:0,vy:0,vz:0,target:null,shot:false});
   const st=tm.pl.find(q=>q.num===9)||tm.pl[9],m=tm.pl.find(q=>q.num===10&&q!==st)||tm.pl[7];
