@@ -105,7 +105,9 @@ function hudText(){skHud();updTouch();
   if(G.ban&&G.time>G.ban.until){G.ban=null;$('#ban').classList.add('hidden')}try{tkTick();ambTick()}catch(e){}
   if(G.comUntil&&G.time>G.comUntil){G.comUntil=0;$('#com').classList.add('hidden')}
 }
-function box(html){$('#box').innerHTML=html;$('#ov').classList.remove('hidden');for(const k in K)K[k]=false}
+/* le panneau s'ouvre toujours en haut de son contenu (scrollTop gardé d'un panneau précédent = fin de match tronquée),
+   et on force le calcul de sa mise en page tout de suite, sans attendre un clic */
+function box(html){const bx=$('#box'),ov=$('#ov');bx.innerHTML=html;ov.classList.remove('hidden');bx.scrollTop=0;void ov.offsetHeight;for(const k in K)K[k]=false}
 new MutationObserver(()=>document.body.classList.toggle('modal',!$('#ov').classList.contains('hidden'))).observe(document.getElementById('ov'),{attributes:true,attributeFilter:['class']});
 function togglePause(){
   if(!G||G.phase==='end')return;G.paused=!G.paused;
