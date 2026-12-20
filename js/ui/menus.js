@@ -153,7 +153,7 @@ function simMatch(a,b){const d=ovr(TEAMS[a])-ovr(TEAMS[b]);return[poisson(1.35*M
 function shootout(a,b){const pa=.74+(TEAMS[a].s[0]-TEAMS[b].s[4])*.006,pb=.74+(TEAMS[b].s[0]-TEAMS[a].s[4])*.006;let x=0,y=0;for(let i=0;i<5;i++){if(rnd()<pa)x++;if(rnd()<pb)y++}while(x===y){if(rnd()<pa)x++;if(rnd()<pb)y++}return[x,y]}
 function startRun(){
   const c=cfg.comp,P=pool(c),u=cfg.a;let teams;
-  if(COMPS[c].ko){const Q=P.filter(i=>i!==u).sort((i,j)=>ovr(TEAMS[j])+rnd()*6-ovr(TEAMS[i])-rnd()*6),N=Math.min(COMPS[c].max||32,P.length>=32?32:P.length>=16?16:Math.min(8,P.length)),off=COMPS[c].mid?Math.max(0,Math.min(8,Q.length-(N-1))):0,o=Q.slice(off,off+N-1);teams=[u,...o].sort(()=>rnd()-.5)}
+  if(COMPS[c].ko){const Q=P.filter(i=>i!==u).sort((i,j)=>ovr(TEAMS[j])+rnd()*6-ovr(TEAMS[i])-rnd()*6),N=Math.min(COMPS[c].max||32,P.length>=48&&COMPS[c].max===48?48:P.length>=32?32:P.length>=16?16:Math.min(8,P.length)),off=COMPS[c].mid?Math.max(0,Math.min(8,Q.length-(N-1))):0,o=Q.slice(off,off+N-1);teams=[u,...o].sort(()=>rnd()-.5)}
   else teams=P.slice();
   const run={comp:c,ko:!!COMPS[c].ko,user:u,teams,round:0,res:[],done:false,out:false};
   if(run.ko&&COMPS[c].grp&&teams.length>=8&&teams.length%4===0){grpSetup(run);cfg.run=run;save();showCup();return}
@@ -166,7 +166,14 @@ function grpSetup(run){const T=run.teams.slice().sort((a,b)=>ovr(TEAMS[b])-ovr(T
   for(let pot=0;pot<4;pot++){const P=T.slice(pot*n,pot*n+n).sort(()=>rnd()-.5);P.forEach((t,g)=>gs[g].push(t))}
   run.grp=gs;run.ks=3;run.ko=false;run.sched=[0,1,2].map(d=>gs.flatMap(g=>{const[a,b,c,e]=g;return d===0?[[a,b],[c,e]]:d===1?[[a,c],[e,b]]:[[e,a],[b,c]]}))}
 function gtable(run,g){return table({teams:g,res:run.res.slice(0,run.ks||3).map(rd=>rd.filter(m=>g.includes(m.a)))})}
-function grpToKO(run){const W=run.grp.map(g=>gtable(run,g)),n=W.length,pr=[];for(let i=0;i<n;i+=2){const j=(i+1)%n;pr.push([W[i][0].i,W[j][1].i]);if(n>1)pr.push([W[j][0].i,W[i][1].i])}
+function grpToKO(run){const W=run.grp.map(g=>gtable(run,g)),n=W.length,pr=[];
+  /* 12 groupes (Coupe du monde à 48) : 12 premiers, 12 deuxièmes et les 8 meilleurs troisièmes en seizièmes de finale */
+  if(n===12){const gi=t=>run.grp.findIndex(g=>g.includes(t)),T3=W.map(w=>w[2]).sort((x,y)=>y.pts-x.pts||(y.bp-y.bc)-(x.bp-x.bc)||y.bp-x.bp).slice(0,8).map(r=>r.i);
+    for(let i=0;i<8;i++){const w=W[i][0].i;let k=T3.findIndex(t=>gi(t)!==i);if(k<0)k=0;pr.push([w,T3.splice(k,1)[0]])}
+    for(let i=8;i<12;i++)pr.push([W[i][0].i,W[i-8][1].i]);
+    for(let i=4;i<8;i++)pr.push([W[i][1].i,W[15-i][1].i]);
+    run.ko=true;run.sched.push(pr);if(!pr.some(p=>p.includes(run.user))){run.out=true;simRest(run)}return}
+  for(let i=0;i<n;i+=2){const j=(i+1)%n;pr.push([W[i][0].i,W[j][1].i]);if(n>1)pr.push([W[j][0].i,W[i][1].i])}
   run.ko=true;run.sched.push(pr);if(!pr.some(p=>p.includes(run.user))){run.out=true;simRest(run)}}
 function simRest(run){while(!run.done){const rd2=[];for(const p of run.sched[run.round]){const s=simMatch(p[0],p[1]),m={a:p[0],b:p[1],ga:s[0],gb:s[1]};if(s[0]===s[1]){const t=shootout(p[0],p[1]);m.pa=t[0];m.pb=t[1]}rd2.push(m)}run.res.push(rd2);
   const w2=rd2.map(m=>m.ga>m.gb||(m.ga===m.gb&&m.pa>m.pb)?m.a:m.b);if(w2.length===1){run.done=true;run.champ=w2[0]}else{run.sched.push(Array.from({length:w2.length/2},(_,i)=>[w2[2*i],w2[2*i+1]]));run.round++}}}
@@ -174,7 +181,7 @@ function table(run){const T={};for(const i of run.teams)T[i]={i,j:0,g:0,n:0,p:0,
   for(const rd of run.res)for(const m of rd){const A=T[m.a],B=T[m.b];A.j++;B.j++;A.bp+=m.ga;A.bc+=m.gb;B.bp+=m.gb;B.bc+=m.ga;if(m.ga>m.gb){A.g++;B.p++;A.pts+=3}else if(m.ga<m.gb){B.g++;A.p++;B.pts+=3}else{A.n++;B.n++;A.pts++;B.pts++}}
   return Object.values(T).sort((x,y)=>y.pts-x.pts||(y.bp-y.bc)-(x.bp-x.bc)||y.bp-x.bp)}
 const KON=['Quarts de finale','Demi-finales','Finale'];
-const koN=(run,r)=>({8:'Huitièmes de finale',4:'Quarts de finale',2:'Demi-finales',1:'Finale'})[((run&&run.sched&&run.sched[r])||[]).length]||KON[r]||'Match';
+const koN=(run,r)=>({16:'Seizièmes de finale',8:'Huitièmes de finale',4:'Quarts de finale',2:'Demi-finales',1:'Finale'})[((run&&run.sched&&run.sched[r])||[]).length]||KON[r]||'Match';
 function userFix(run){if(run.done||run.out)return null;return(run.sched[run.round]||[]).find(p=>p.includes(run.user))||null}
 function recordRound(run,ug){ // ug=[buts utilisateur, buts adversaire, tab?]
   const rd=[];for(const p of run.sched[run.round]){let m;
@@ -205,7 +212,7 @@ function showCup(){
   if(fx){const opp=fx[0]===u?fx[1]:fx[0];h+=`<div class="next"><small>${run.ko?koN(run,run.round)||'Match':run.grp?'Phase de groupes · journée '+(run.round+1)+' sur 3':'Journée '+(run.round+1)+' sur '+run.sched.length}</small><div>${tn(u)}<b>contre</b>${tn(opp)}</div>
     <div class="btns"><button class="pri" data-c="play">Jouer le match</button><button data-c="sim">Simuler le match</button><button data-c="menu">Menu</button></div></div>`}
   else h+=`<div class="btns"><button class="pri" data-c="end">Terminer la compétition</button><button data-c="menu">Menu</button></div>`;
-  if(run.grp){const GL='ABCDEFGH';h+=`<h2 class="rh">Phase de groupes</h2><div class="grps">${run.grp.map((g,k)=>`<table class="lt"><thead><tr><th colspan="2">Groupe ${GL[k]}</th><th>J</th><th>Diff.</th><th>Pts</th></tr></thead><tbody>${gtable(run,g).map((r,q)=>`<tr class="${r.i===u?'me':''}${q<2?' qual':''}"><td>${q+1}</td><td>${tn(r.i)}</td><td>${r.j}</td><td>${r.bp-r.bc>0?'+':''}${r.bp-r.bc}</td><td><b>${r.pts}</b></td></tr>`).join('')}</tbody></table>`).join('')}</div>`;
+  if(run.grp){const GL='ABCDEFGHIJKL';h+=`<h2 class="rh">Phase de groupes</h2><div class="grps">${run.grp.map((g,k)=>`<table class="lt"><thead><tr><th colspan="2">Groupe ${GL[k]}</th><th>J</th><th>Diff.</th><th>Pts</th></tr></thead><tbody>${gtable(run,g).map((r,q)=>`<tr class="${r.i===u?'me':''}${q<2?' qual':''}"><td>${q+1}</td><td>${tn(r.i)}</td><td>${r.j}</td><td>${r.bp-r.bc>0?'+':''}${r.bp-r.bc}</td><td><b>${r.pts}</b></td></tr>`).join('')}</tbody></table>`).join('')}</div>`;
     if(!run.ko&&run.res.length){h+=`<h2 class="rh">Ton groupe · journée ${run.res.length}</h2><ul class="rl">${run.res[run.res.length-1].filter(m=>run.grp.some(g=>g.includes(run.user)&&g.includes(m.a))).map(m=>`<li class="${m.a===u||m.b===u?'me':''}">${tn(m.a)}<b>${m.ga} - ${m.gb}</b>${tn(m.b)}</li>`).join('')}</ul>`}
     run.sched.forEach((rd,r)=>{if(r<run.ks)return;const res=run.res[r];h+=`<h2 class="rh">${koN(run,r)}</h2><ul class="rl">${rd.map((p,k)=>{const m=res&&res[k];return`<li class="${p.includes(u)?'me':''}">${tn(p[0])}<b>${m?`${m.ga} - ${m.gb}${m.pa!=null?` <small>(${m.pa}-${m.pb} t.a.b.)</small>`:''}`:'–'}</b>${tn(p[1])}</li>`}).join('')}</ul>`})}
   else if(!run.ko){h+=`<table class="lt"><thead><tr><th>#</th><th>Équipe</th><th>J</th><th>G</th><th>N</th><th>P</th><th>Diff.</th><th>Pts</th></tr></thead><tbody>${table(run).map((r,k)=>`<tr class="${r.i===u?'me':''}"><td>${k+1}</td><td>${tn(r.i)}</td><td>${r.j}</td><td>${r.g}</td><td>${r.n}</td><td>${r.p}</td><td>${r.bp-r.bc>0?'+':''}${r.bp-r.bc}</td><td><b>${r.pts}</b></td></tr>`).join('')}</tbody></table>`;

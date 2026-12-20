@@ -48,6 +48,7 @@ addEventListener('pointerdown',e=>{if(!G||G.paused||!G.spC||!R3.pick)return;cons
 function human(tm,map,dt,first){
   if(G.pen&&G.pen.team!==tm&&!G.penDive&&G.ball.owner&&G.ball.owner.locked){let iy=(any(map.d)?1:0)-(any(map.u)?1:0);if(map.touch&&TJ.on&&(TJ.x||TJ.y))iy=Math.abs(TJ.y)>.35?Math.sign(TJ.y):0;if(map.pad!=null&&GP[map.pad]&&Math.abs(GP[map.pad].y)>.35)iy=Math.sign(GP[map.pad].y);if(!G.penSel||G.penSel.tm!==tm)G.penSel={tm,y:0};if(iy)G.penSel.y=iy;else if(first&&(edge(map.pass)||edge(map.shoot)))G.penSel.y=0;return}
   if(G.subRest&&G.time<G.subRest){const c=tm.ctrl;if(c){c.charge=0;c.pch=null;c.dvx=c.dvy=0}return}
+  if(tm.ctrl&&tm.ctrl.locked&&tm.ctrl.spHold){const c=tm.ctrl;c.charge=0;c.pch=null;c.dvx=c.dvy=0;if(!G.skTxt||G.time-G.skTxt.t>1.5)G.skTxt={p:c,txt:'Attends : un joueur est encore dans le but',t:G.time};return}
   if(G.meP&&tm===G.meP.team&&tm.pl.includes(G.meP))tm.ctrl=G.meP;
   // gardien en possession : le joueur choisit la direction et le type de dégagement
   {const b=G.ball,gk=tm.gk;if(gk&&b.owner===gk&&!G.meP&&!(G.spC&&G.spC.tm===tm)&&G.phase==='play'){gkHuman(tm,gk,map,first);return}}
