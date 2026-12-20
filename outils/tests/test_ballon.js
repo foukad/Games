@@ -8,7 +8,6 @@
       ne donne qu'une impulsion au ballon. */
 const http=require('http'),fs=require('fs'),path=require('path'),{spawn}=require('child_process');
 const ROOT=path.resolve(__dirname,'../..'),HTML=path.resolve(process.argv[2]||path.join(ROOT,'index.html'));
-const THREE_LOCAL=path.join(ROOT,'outils/three-r128.min.js');
 const CHROMES=[process.env.CHROME,'google-chrome','chromium','chromium-browser','C:/Program Files/Google/Chrome/Application/chrome.exe','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
 const PORT=8000+Math.floor(Math.random()*900),DBG=9300+Math.floor(Math.random()*500);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -16,8 +15,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 /* type MIME obligatoire : Chrome refuse un module ES (<script type="module">) servi sans type JavaScript */
 const MIME={'.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.html':'text/html; charset=utf-8','.json':'application/json','.glb':'model/gltf-binary','.mp3':'audio/mpeg','.png':'image/png','.jpg':'image/jpeg','.woff2':'font/woff2'};
 const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);
-  if(u==='/'||u==='/index.html'){let s=fs.readFileSync(HTML,'utf8');s=s.replace('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js','/three.min.js');r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(s)}
-  if(u==='/three.min.js'){r.writeHead(200,{'content-type':'text/javascript'});return r.end(fs.readFileSync(THREE_LOCAL))}
+  if(u==='/'||u==='/index.html'){let s=fs.readFileSync(HTML,'utf8');r.writeHead(200,{'content-type':'text/html; charset=utf-8'});return r.end(s)}
   const f=path.join(path.dirname(HTML),u);if(f.startsWith(path.dirname(HTML))&&fs.existsSync(f)&&fs.statSync(f).isFile()){r.writeHead(200,{'content-type':MIME[path.extname(f).toLowerCase()]||'application/octet-stream'});return r.end(fs.readFileSync(f))}
   r.writeHead(404);r.end()}).listen(PORT,'127.0.0.1');
 
