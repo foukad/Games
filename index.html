@@ -21,6 +21,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,html.pad button:focus{outline:3px solid var(--acc);outline-offset:2px}
 .scr{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,36px) max(4vw,14px)}
 .hidden{display:none!important}
+#padHelp{position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;background:#03100af2;border:2px solid var(--acc);border-radius:12px;padding:10px 18px;font:700 17px/1.35 "Barlow",system-ui,sans-serif;color:#fff;text-align:center;max-width:94vw;box-shadow:0 8px 24px #000a;pointer-events:none}
+#padHelp b{color:var(--acc)}html.tv #padHelp{zoom:var(--tvz)}
+#menu .go:focus{outline:4px solid var(--acc);outline-offset:3px;animation:goP 1s ease-in-out infinite}@keyframes goP{50%{transform:scale(1.06)}}
 #i3d>canvas.logo3d:not([style]){position:absolute;inset:0;margin:auto;width:min(56vh,56vw);height:min(56vh,56vw)}
 html.tv .scr{zoom:var(--tvm)}
 html.tv #match .sb,html.tv #tick,html.tv #ban,html.tv #mlogo,html.tv #amb,html.tv #com{zoom:var(--tvz)}
@@ -312,7 +315,7 @@ body.modal #tick,body.modal #lu{display:none!important}body.luon #tc,body.luon #
   <div class="icred"><div class="icr"><p class="ic1">Un jeu <b>F2A</b></p><p><i>Drapeaux</i>flag-icons, Panayiotis Lipiridis (licence MIT)</p><p><i>Ballon</i>« Football Design Blue », NAEEMSADIQ (CC BY 4.0)</p><p><i>Trophée</i>« Football Trophy », Lasercat (CC BY 4.0)</p><p><i>Joueurs et animations</i>Mixamo (Adobe)</p><p><i>Sons du stade</i>Mixkit</p><p><i>Moteur 3D</i>three.js (licence MIT)</p><p><i>Musique et voix du générique</i>créées dans le jeu</p><p class="ic1">F2A Football Arena 27</p><p class="ic1"><b>Allume le stade.</b></p></div></div>
   <div class="itap" id="itap">Appuie sur une touche, touche l'écran<br>ou ✕ sur la manette</div><div class="iskip" id="iskip">Passer ›</div></div></div>
 <main id="home" class="scr">
-  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.78</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
+  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.79</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
   <p class="note hidden" id="padBlk" style="border:1px solid #ffd23f;border-radius:12px;padding:10px 14px;color:#ffe9a6"></p>
   <h2 class="hh">Jouer</h2>
   <div class="tiles">
@@ -7510,7 +7513,14 @@ function selPads(L){const P=ctlPlan();let used=false;L.slice(0,2).forEach((g,i)=
   if((B(4)&&!S.p[4])||(B(5)&&!S.p[5])){const bs=[...document.querySelectorAll('#comp button')].filter(padVisible);if(bs.length){let k=bs.findIndex(b=>b.dataset.v===cfg.comp);k=(k+(B(5)?1:-1)+bs.length)%bs.length;bs[k].click()}}
   S.p=g.buttons.map(b=>b.pressed)});return used}
 function padUI(){try{padUI1()}catch(e){console.warn('padUI',e)}requestAnimationFrame(padUI)}
+function padHelpUpd(){let el=$('#padHelp');const on=padSeen&&!G&&!$('#menu').classList.contains('hidden');if(!on){el&&el.classList.add('hidden');return}
+  if(!el){el=document.createElement('div');el.id='padHelp';document.body.appendChild(el)}
+  let h;if(cfg.mode==='cpu'){const a=document.activeElement,st=a&&a.closest&&a.closest('#tpb')?2:a&&(a.id==='go'||a.id==='goC')?3:1;
+    h=['<b>1.</b> ✕ sur ton équipe','<b>2.</b> ✕ sur l\'adversaire','<b>3.</b> ✕ sur « Coup d\'envoi »'].map((t,i)=>i+1===st?'<span style="background:#ffd40033;border-radius:6px;padding:0 6px">'+t+'</span>':t).join(' → ')+'<br><b>Options</b> : lancer tout de suite · <b>○</b> : retour'}
+  else h='<b>J1</b> '+(SELR.a?'✅ prêt':'choisis ton équipe puis ✕')+' · <b>J2</b> '+(SELR.b?'✅ prêt':'choisis ton équipe puis ✕')+'<br>Le match démarre quand les deux sont prêts · <b>Options</b> : lancer · <b>○</b> : retour';
+  if(el.innerHTML!==h)el.innerHTML=h;el.classList.remove('hidden')}
 function padUI1(){
+  try{padHelpUpd()}catch(e){}
   const L=padList();if(L.length){if(!padSeen){padSeen=true;document.documentElement.classList.add('pad');help&&help()}}
   const ui=!G||G.paused||G.phase==='end';const g=L.length>1?{buttons:Array.from({length:17},(_,j)=>({pressed:L.some(q=>q.buttons[j]&&q.buttons[j].pressed)})),axes:[0,1].map(a=>L.map(q=>q.axes[a]||0).reduce((m,v)=>Math.abs(v)>Math.abs(m)?v:m,0))}:L[0];
   // pendant le générique, ✕ sert seulement à le lancer/passer : ne rien cliquer derrière
