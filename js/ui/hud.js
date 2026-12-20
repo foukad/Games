@@ -109,7 +109,7 @@ function box(html){$('#box').innerHTML=html;$('#ov').classList.remove('hidden');
 new MutationObserver(()=>document.body.classList.toggle('modal',!$('#ov').classList.contains('hidden'))).observe(document.getElementById('ov'),{attributes:true,attributeFilter:['class']});
 function togglePause(){
   if(!G||G.phase==='end')return;G.paused=!G.paused;
-  if(G.paused){hush();try{if(crowd&&crowd.out)crowd.out.gain.setTargetAtTime(.25,AC.currentTime,.3)}catch(e){}box(`<h2>Pause</h2><p class="keys">${G.A.T.n} ${G.A.score} - ${G.B.score} ${G.B.T.n} · ${hooks.clk()}</p><div class="btns"><button class="pri" data-a="resume">Reprendre</button><button data-a="restart">Recommencer</button>${G.teams.some(t=>t.human&&t.subs<5&&t.bench&&t.bench.length)?'<button data-a="subm">🔁 Changement</button>':''}<button data-a="menu">Menu</button></div>`);$('#box button').focus()}
+  if(G.paused){hush();try{if(crowd&&crowd.out)crowd.out.gain.setTargetAtTime(.25,AC.currentTime,.3)}catch(e){}box(`<h2>Pause</h2><p class="keys">${G.A.T.n} ${G.A.score} - ${G.B.score} ${G.B.T.n} · ${hooks.clk()}</p><div class="btns"><button class="pri" data-a="resume">Reprendre</button><button data-a="restart">Recommencer</button>${G.teams.some(t=>t.human&&t.subs<5&&t.bench&&t.bench.length)?'<button data-a="subm">🔁 Changement</button>':''}<button data-a="quitq">🚪 Quitter le match</button></div>`);$('#box button').focus()}
   else{audioWake(true);$('#ov').classList.add('hidden');if(document.activeElement)document.activeElement.blur();for(const k in K)K[k]=false;for(const k in E)E[k]=false;G.padInit=0;if(G.rpS){G.rpS.pb=true;G.rpS.el=Math.min(G.rpS.el,.2)}}
 }
 function showEnd(){
@@ -131,6 +131,8 @@ function subMenu(){const H=G.teams.filter(t=>t.human);let h='<h2>Changement</h2>
 $('#box').addEventListener('click',e=>{const bt=e.target.closest('button'),a=bt?.dataset.a;if(a==='subm'){subMenu();return}
   if(a==='subp'&&G){const tm=G.teams[+bt.dataset.t],p=tm.pl[+bt.dataset.p];if(p){tm.subReq=p;G.skTxt={p,txt:`Changement demandé : ${p.name} sortira au prochain arrêt de jeu`,t:G.time}}subMenu();return}
   if(a==='subx'&&G){G.teams[+bt.dataset.t].subReq=null;subMenu();return}
+  if(a==='quitq'&&G){box(`<h2>Quitter le match ?</h2><p class="keys">${G.run?'Le match ne sera pas comptabilisé : tu reviendras à la compétition.':'Tu reviendras au menu.'}</p><div class="btns"><button class="pri" data-a="pback">Continuer le match</button><button data-a="menu">Quitter</button></div>`);$('#box button').focus();return}
+  if(a==='pback'&&G){G.paused=false;togglePause();return}
   if(a==='resume')togglePause();else if(a==='restart'){hooks.RUNM=G&&G.run;hooks.RUNO=G&&G.runObj;hooks.startGame()}else if(a==='teams')hooks.toMenu('menu');else if(a==='menu'){const r=G&&G.run;if(r){hush();setG(null);cancelAnimationFrame(raf);crowdOn(false);r==='car'?hooks.showCareer():r==='pc'?hooks.showPC():hooks.showCup()}else hooks.toMenu()}
   else if(a==='cont'&&G.run==='pc'){const sc=[G.A.score,G.B.score],ro=G.runObj,m=G.meP?Object.assign({},hooks.MS(G.meP)):{g:0,a:0,sh:0,pa:0,tk:0};hush();setG(null);cancelAnimationFrame(raf);crowdOn(false);hooks.pcResult(cfg.pc,ro,sc,m);hooks.showPC()}
   else if(a==='cont'){const sc=[G.A.score,G.B.score,G.runT],car=G.run==='car',ro=G.runObj,nm=Object.entries(G.sc||{}).flatMap(([n,k])=>Array(k).fill(n));hush();setG(null);cancelAnimationFrame(raf);crowdOn(false);if(car)hooks.careerResult(sc,ro,nm);else{hooks.recordRound(cfg.run,sc);hooks.showCup()}}});
