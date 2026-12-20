@@ -1,0 +1,85 @@
+/* IA du gardien : placement, plongeons, sorties, relances. */
+import { hooks, provideHooks } from '../core/state.js';
+import { clamp, dist, rnd } from '../core/utils.js';
+import { GY0, GY1, PW } from '../config/constants.js';
+import { G, KF, any, edge, other } from '../core/state.js';
+import { kick, passTo, possess, predict } from '../physics/ball.js';
+import { steer } from '../physics/movement.js';
+
+/* noms lus par des modules de couche inférieure via state.hooks (accès paresseux : pas de dépendance circulaire) */
+provideHooks({
+  get protGK() { return protGK; }
+});
+
+/* relance du gardien : toujours vers un coéquipier (main courte ou dégagement au pied long) */
+function gkLongT(p){const tm=p.team,opp=other(tm);let best=null,bs=-1e9;
+  for(const m of tm.pl){if(m===p||m.off||m.stun>0)continue;const D=dist(p,m),prog=(m.x-p.x)*tm.dir;if(D<20||D>64||prog<12)continue;
+    const op=Math.min(...opp.pl.map(o=>Math.hypot(o.x-m.x,o.y-m.y)),30),sc=Math.min(op,9)*1.3+prog*.06-Math.abs(D-42)*.04+(m.role==='FW'?.8:m.role==='MF'?.5:0)+(Math.abs(m.y-34)>18?.6:0)+rnd()*1.2;
+    if(sc>bs){bs=sc;best=m}}return best}
+function gkRelease(p,hand){if(p.wu)return;p.team.gkRelT=G.time;const tm=p.team,opp=other(tm);
+  if(hand){const s=gkShortT(p,tm.dir,0,32),L=gkLongT(p),u=rnd();
+    if(s&&(u<.65||!L)){passTo(p,s,dist(p,s)>20?'lob':undefined);G.skTxt={p,txt:'Relance à la main vers '+(s.name||'un coéquipier'),t:G.time};return}
+    if(s&&u<.85){p.hand=false;passTo(p,s,dist(p,s)>30?'lob':'ground');G.skTxt={p,txt:'Relance au pied vers '+(s.name||'un coéquipier'),t:G.time};return}
+    if(L){passTo(p,L,'lob');G.skTxt={p,txt:'Dégagement de volée vers '+(L.name||'un coéquipier'),t:G.time};return}}
+  const r=hooks.pickPass(p,tm.dir,0,false);
+  const shortOk=r&&dist(p,r.m)<(hand?34:28)&&r.m.role!=='FW'&&Math.min(...opp.pl.map(o=>dist(o,r.m)))>4;
+  const L=gkLongT(p),long=!shortOk||(rnd()<(hand?.3:.45)&&L);
+  if(long&&L){passTo(p,L,'lob');G.skTxt={p,txt:(hand?'Dégagement au pied vers ':'Long dégagement vers ')+(L.name||'un coéquipier'),t:G.time};return}
+  if(r){passTo(p,r.m,hand&&dist(p,r.m)>20?'lob':undefined);if(hand)G.skTxt={p,txt:'Relance à la main vers '+(r.m.name||'un coéquipier'),t:G.time};return}
+  const m=tm.pl.filter(q=>q!==p).sort((a,c)=>dist(p,a)-dist(p,c))[0];if(m)passTo(p,m,'lob')}
+/* le gardien ne sort sur un ballon libre que s'il y arrive avant tout adversaire et peut le prendre à la main */
+/* relance courte du gardien : coéquipier démarqué dans la direction visée, à portée de main (ou de passe au sol) */
+function gkShortT(gk,dx,dy,maxD){const tm=gk.team,opp=other(tm);let best=null,bs=-1e9;for(const m of tm.pl){if(m===gk||m.off)continue;const vx=m.x-gk.x,vy=m.y-gk.y,d=Math.hypot(vx,vy);if(d<6||d>maxD)continue;const al=(vx*dx+vy*dy)/d;if(al<.2)continue;let fr=99;for(const o of opp.pl)fr=Math.min(fr,dist(o,m),hooks.segD(o,gk,m)*1.6);if(fr<1.8)continue;const sc=al*12+Math.min(fr,9)*2-Math.abs(d-18)*.25;if(sc>bs){bs=sc;best=m}}return best}
+function gkHuman(tm,gk,map,first){if(gk.wu)return;let ix=(any(map.r)?1:0)-(any(map.l)?1:0),iy=(any(map.d)?1:0)-(any(map.u)?1:0);if(map.touch&&hooks.TJ.on&&(hooks.TJ.x||hooks.TJ.y)){ix=hooks.TJ.x;iy=hooks.TJ.y}if(map.pad!=null&&hooks.GP[map.pad]&&(hooks.GP[map.pad].x||hooks.GP[map.pad].y)){ix=hooks.GP[map.pad].x;iy=hooks.GP[map.pad].y}
+  const im=Math.hypot(ix,iy);if(im){ix/=im;iy/=im;tm.gkAim=[ix,iy]}const A=tm.gkAim||[tm.dir,0],dx=A[0],dy=A[1];
+  if(!tm.gkTip||G.time-tm.gkTip>40){tm.gkTip=G.time;G.skTxt={p:gk,txt:gk.hand?'Gardien : Passe = à la main · Geste = passe au pied · Tir ou Lob = dégagement':'Gardien : Passe = relance courte · Tir ou Lob = dégagement long',t:G.time}}
+  if(G.time-(tm.hintT||0)>.12){tm.hintT=G.time;const r=hooks.pickPass(gk,dx,dy,false);tm.hint=r?r.m:null}
+  if(!first||gk.stun>0||(gk.hold||0)<.45)return;
+  const short=edge(map.pass),long=edge(map.lob)||edge(map.shoot)||edge(map.thru),foot=edge(map.skill);if(!short&&!long&&!foot)return;tm.gkRelT=G.time;
+  if(foot){const r0=gkShortT(gk,dx,dy,36),r=r0?{m:r0}:hooks.pickPass(gk,dx,dy,false);gk.hand=false;if(r){passTo(gk,r.m,dist(gk,r.m)>30?'lob':'ground');G.skTxt={p:gk,txt:'Relance au pied vers '+(r.m.name||'un coéquipier'),t:G.time}}else kick(gk,dx*16,dy*16,0);return}
+  if(short){const r0=gkShortT(gk,dx,dy,gk.hand?32:30),r=r0?{m:r0}:hooks.pickPass(gk,dx,dy,false);if(r){passTo(gk,r.m,gk.hand&&dist(gk,r.m)>20?'lob':undefined);G.skTxt={p:gk,txt:(gk.hand?'Relance à la main vers ':'Relance courte vers ')+(r.m.name||'un coéquipier'),t:G.time}}else kick(gk,dx*15,dy*15,gk.hand?1.5:0);return}
+  let best=null,bs=-1e9;for(const m of tm.pl){if(m===gk)continue;const vx=m.x-gk.x,vy=m.y-gk.y,d=Math.hypot(vx,vy);if(d<18)continue;const al=(vx*dx+vy*dy)/d;if(al<.75)continue;let fr=99;for(const o of other(tm).pl)fr=Math.min(fr,dist(o,m));const sc=al*30+Math.min(fr,8)*2+Math.min(d,60)*.15;if(sc>bs){bs=sc;best=m}}
+  if(best){passTo(gk,best,'lob');G.skTxt={p:gk,txt:'Dégagement long vers '+(best.name||'un coéquipier'),t:G.time}}else kick(gk,dx*24,dy*24,9)}
+function protGK(){const b=G.ball;if(b.owner||b.z>2.4)return false;for(const tm of G.teams){const gk=tm.gk;if(!gk||gk.stun>0||G.time-(gk.claim||-9)>.9)continue;const bA=tm.dir>0?b.x:PW-b.x;if(bA>6.5||Math.abs(b.y-34)>10)continue;
+  for(const o of other(tm).pl){if(o.stun>0||dist(o,b)>.95||dist(o,gk)>1.7||!(dist(gk,b)<1.9))continue;G.skTxt={p:gk,txt:'Faute sur le gardien',t:G.time};hooks.foul(o,gk,1);return true}}return false}
+function gkClaim(p){const tm=p.team,b=G.ball,gx=tm.dir>0?0:PW,opp=other(tm),sg=hooks.maxSpd(p)*1.15;let tG=null,q=null;
+  for(let t=.05;t<2.4;t+=.08){const z=b.z+b.vz*t-4.9*t*t,pp=predict(t),zz=b.z>.05||b.vz>0?Math.max(0,z):0;if(zz>2.5)continue;if(!hooks.inBox(tm,pp.x,pp.y))continue;if(Math.hypot(pp.x-p.x,pp.y-p.y)<=sg*t+.7){tG=t;q=pp;break}}
+  if(tG==null)return null;let tO=9;
+  for(const o of opp.pl){if(o.stun>0||o.role==='GK')continue;const so=hooks.maxSpd(o)*1.1;for(let t=.05;t<tO&&t<2.4;t+=.08){const z=b.z+b.vz*t-4.9*t*t;if(z>2.2)continue;const pp=predict(t);if(Math.hypot(pp.x-o.x,pp.y-o.y)<=so*t+.9){tO=t;break}}}
+  const mate=tm.pl.some(m=>m!==p&&dist(m,b)<2.5&&dist(m,b)<dist(p,b));
+  if(mate&&tO>1)return null;return tG<tO-.12||(Math.abs(q.x-gx)<5.5&&tG<tO+.05)?q:null}
+function gkAI(p,dt){
+  const tm=p.team,b=G.ball,gx=tm.dir>0?0:PW,S4=tm.T.s[4];p.faceB=0;
+  if(b.owner===p){{const mo=p.m3&&p.m3.one;if(mo&&/^(dive[LR]|gkblock|gkDiveJ|gkLow|gkmiss)$/.test(mo.n)&&G.time<mo.end-.2){p.dvx=p.dvy=0;p.vx*=.7;p.vy*=.7;if(G.time-mo.t0>.9)mo.a.timeScale=Math.max(mo.a.timeScale,1.5);return}}p.hold+=dt;const h=p.hold;
+    if(!p.hand){p.dvx=p.dvy=0;if(h>(tm.human&&!G.meP?6:1.1+(p.i%3)*.2))gkRelease(p,false);return}
+    if(h<.15)p.gkRel=tm.human&&!G.meP?7:2.6+rnd()*1.4;const up=p.stun>0||h<.85;
+    const fx=gx+tm.dir*(10.5+(p.i%3)),fy=clamp(34+(p.y-34)*.45,24,44),d=Math.hypot(fx-p.x,fy-p.y);
+    if(up||d<.6){p.dvx*=.5;p.dvy*=.5;if(!up){p.fx+=(tm.dir-p.fx)*.1;p.fy*=.9}}else steer(p,fx,fy,d>3?.34:.22);
+    if(h>p.gkRel||(d<.6&&h>(tm.human&&!G.meP?7:2.2)))gkRelease(p,true);
+    return}
+  const bA=tm.dir>0?b.x:PW-b.x,spd=1+(S4-75)*.012;
+  if(G.pen&&G.pen.team!==tm){if(G.penDive&&G.time-G.lastShot>.12)steer(p,gx+(tm.dir>0?.4:-.4),G.penDive.y,2*spd);else{p.dvx=p.dvy=0;p.vx=p.vy=0;p.x=gx+(tm.dir>0?.3:-.3);p.y=34;p.ready=1;{const k=G.ball,dx=k.x-p.x,dy=k.y-p.y,d=Math.hypot(dx,dy)||1;p.fx=dx/d;p.fy=dy/d}}return}
+  // au sol après un plongeon : il se relève d'abord (geste accéléré), sans courir pendant qu'il est encore par terre
+  {const mo=p.m3&&p.m3.one;if(!(p.dive>0)&&mo&&/^(dive[LR]|gkblock|gkDiveJ|gkLow|gkmiss)$/.test(mo.n)&&G.time<mo.end-.2&&b.owner!==p){p.dvx=p.dvy=0;p.vx*=.7;p.vy*=.7;mo.a.timeScale=Math.max(mo.a.timeScale,1.6);return}}
+  if(p.dive>0){p.dive-=dt;const q=1-Math.max(0,p.dive)/p.dvT,v=p.dvV*(q<.14?.55+q/.14*.45:Math.pow(Math.max(0,1-(q-.14)/.7),1.3));p.dvx=0;p.dvy=p.dvs*v;p.vy=p.dvy;p.vx*=.9;p.ready=0;if(p.dive<=0){p.dive=0;p.stun=(p.m3&&p.m3.hm?.85:.55)+rnd()*.25}return}
+  p.ready=0;p.faceB=1;
+  if(!b.owner&&b.vx*-tm.dir>3){const kk=b.z>.6||b.vz>2.5?.2:KF,rr=(p.x-b.x)*kk/b.vx,t=rr>0&&rr<.97?-Math.log(1-rr)/kk:-1,ff=t>0?(1-Math.exp(-kk*t))/kk:0;if(t>0&&t<1.6){const py=clamp(b.y+b.vy*ff,GY0-1.5,GY1+1.5),dy=py-p.y,za=b.z+b.vz*t-4.9*t*t;
+    const rt=clamp(.22-(S4-75)*.006,.1,.28),react=G.time-G.lastShot>rt||!b.shot;
+    if(!react){p.dvx=p.dvy=0;p.ready=1;return}
+    const va=Math.abs(b.vx)*Math.exp(-kk*t);if(va>6.5&&(va>10||Math.abs(dy)>1.3)&&t<Math.min(.5,.3+Math.abs(dy)*.05)&&Math.abs(dy)>1&&Math.abs(dy)<5.2&&za<2.7){const dur=clamp(Math.max(t/.7,.45+Math.abs(dy)*.05),.5,.9);p.dive=p.dvT=dur;p.dvs=Math.sign(dy);p.dvV=clamp((Math.abs(dy)-.35)/(.413*dur),2.5,8.6)*Math.min(1.08,spd);p.dvh=za>1.55?1:za<.55?0:.5;p.diveT=G.time;
+      p.anim={n:'gkblock',t:G.time,left:-p.dvs*p.fx>0};p.vy=p.dvs*p.dvV*.55;p.dvy=p.vy;p.dvx=0;return}
+    steer(p,p.x,py,(t<.5?1.6:1.15)*spd);p.ready=1;return}}
+  if(!b.owner&&bA<26&&Math.abs(b.y-34)<24){const c=gkClaim(p);if(c){p.faceB=0;p.claim=G.time;steer(p,c.x,c.y,1.25*spd);return}}
+  if(b.owner&&b.owner.team!==tm&&bA<14&&Math.abs(b.y-34)<12&&dist(p,b)<9){const o=b.owner,d=dist(p,o);
+    const heavy=dist(o,b)>.9,oa=(gx-o.x)*tm.dir;// sortie dans les pieds seulement si l'attaquant est seul et proche ou si sa touche est trop longue
+    if(d<1.9&&G.time-(p.smT||-9)>1.4){p.smT=G.time;p.anim={n:'gksmother',t:G.time};if(rnd()<(heavy?.75:.5)+(S4-75)*.015){possess(p);p.hand=true;hooks.sfxKick(.3);return}else{p.stun=.45;return}}
+    if(d<4.5||heavy){steer(p,heavy?b.x:o.x,heavy?b.y:o.y,(d<4?1.05:1.2)*spd);p.ready=1;return}
+    {const gl=Math.hypot(o.x-gx,o.y-34)||1,k=Math.min(gl*.45,5.5),tx=gx+(o.x-gx)/gl*k,ty=34+(o.y-34)/gl*k;steer(p,tx,ty,1.05*spd);p.ready=1;return}}
+  let dx=b.x-gx,dy=b.y-34;const m=Math.hypot(dx,dy)||1,thr=b.owner&&b.owner.team!==tm||(!b.owner&&b.lastTeam!==tm);
+  let k=bA>60?clamp(6+(bA-60)*.25,6,14):bA>30?clamp(2+(bA-30)*.13,2,6):clamp(1.2+(bA-6)*.035,1,2);if(!thr&&bA>45)k=Math.min(k+4,18);
+  const tx=gx+dx/m*k,ty=clamp(34+dy/m*k,k>4?20:GY0-.6,k>4?48:GY1+.6),dd=Math.hypot(tx-p.x,ty-p.y);
+  // petits pas chassés quand le danger est proche, course quand il est loin
+  if(dd<.25){p.dvx*=.6;p.dvy*=.6}else steer(p,tx,ty,thr&&bA<40?(dd>3?1.2:.72)*spd:.9);p.ready=thr&&bA<32?1:0;
+}
+
+export { gkLongT, gkRelease, gkShortT, gkHuman, protGK, gkClaim, gkAI };
