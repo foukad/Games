@@ -234,7 +234,7 @@ function startSlide(p,dx,dy){
   if(rnd()<.3)com('slide',{tm:p.team,p});
 }
 function slideStep(p,dt){
-  p.slide-=dt;const f=Math.exp(-2.4*dt);p.vx*=f;p.vy*=f;p.x=clamp(p.x+p.vx*dt,-3,PW+3);p.y=clamp(p.y+p.vy*dt,-3,PH+3);
+  p.slide-=dt;const f=Math.exp(-2.4*dt);p.vx*=f;p.vy*=f;p.x=clamp(p.x+p.vx*dt,-3,PW+3);p.y=clamp(p.y+p.vy*dt,-3,PH+3);/* bloqué à 3 m hors du terrain : on annule la vitesse vers l'extérieur, sinon il court sur place */if((p.x<=-3&&p.vx<0)||(p.x>=PW+3&&p.vx>0))p.vx=0;if((p.y<=-3&&p.vy<0)||(p.y>=PH+3&&p.vy>0))p.vy=0;
   if(p.slide<=0){p.slide=0;p.stun=.45;return}
   if(p.slideHit||G.phase!=='play')return;
   const b=G.ball,c=b.owner;

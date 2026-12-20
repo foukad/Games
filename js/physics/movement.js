@@ -47,7 +47,7 @@ function movePl(p,dt){
   else if(!p.locked&&p.role!=='GK'&&G.phase==='play'&&G.ball.owner!==p&&!(p.team.human&&p.team.ctrl===p&&sp>1)&&(p.jock||sp<1.4||(sp<3.3&&!(G.ball.owner&&G.ball.owner.team===p.team)))){const b=G.ball,dx=b.x-p.x,dy=b.y-p.y,d=Math.hypot(dx,dy)||1;let wx=dx/d,wy=dy/d;
     if(sp>.4&&!p.jock){const c=(wx*p.vx+wy*p.vy)/sp;if(c<-.35){wx=wx*.5+p.vx/sp*.5;wy=wy*.5+p.vy/sp*.5}}const t=Math.min(1,dt*(p.jock?9:5));p.fx+=(wx-p.fx)*t;p.fy+=(wy-p.fy)*t;const m=Math.hypot(p.fx,p.fy)||1;p.fx/=m;p.fy/=m}
   else if(sp>.4&&!p.locked){const t=Math.min(1,dt*(G.ball.owner===p?7.5:9)*(sp>6?.75:1));p.fx+=(p.vx/sp-p.fx)*t;p.fy+=(p.vy/sp-p.fy)*t;const m=Math.hypot(p.fx,p.fy)||1;p.fx/=m;p.fy/=m}
-  p.x=clamp(p.x+p.vx*dt,-3,PW+3);p.y=clamp(p.y+p.vy*dt,-3,PH+3);
+  p.x=clamp(p.x+p.vx*dt,-3,PW+3);p.y=clamp(p.y+p.vy*dt,-3,PH+3);/* bloqué à 3 m hors du terrain : on annule la vitesse vers l'extérieur, sinon il court sur place */if((p.x<=-3&&p.vx<0)||(p.x>=PW+3&&p.vx>0))p.vx=0;if((p.y<=-3&&p.vy<0)||(p.y>=PH+3&&p.vy>0))p.vy=0;
 }
 
 export { tackle, autoSteal, sprM, steer, separate, movePl };
