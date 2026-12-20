@@ -1,5 +1,5 @@
 /* Caméras des ralentis et du mode arbitre (la caméra de match est dans scene.js, R3). */
-import { hooks } from '../core/state.js';
+import { hooks, provideHooks } from '../core/state.js';
 import { PH } from '../config/constants.js';
 import { G } from '../core/state.js';
 
@@ -20,4 +20,51 @@ function rpCam(cam,dt){const S=G.rpS,b=G.ball,g=S.segs[S.k],sg=S.gx>52.5?1:-1;le
   if(!S.cp){S.cp=Pv.clone();S.cl=Lv.clone()}else{const k=Math.min(1,dt*(g.cam==='goal'?2.5:4));S.cp.lerp(Pv,k);S.cl.lerp(Lv,k)}
   cam.position.copy(S.cp);cam.lookAt(S.cl)}
 
-export { tmpV, refCam, rpCam };
+
+/* ---------- TV1 : caméra broadcast (ressort amorti, anticipation, zoom dynamique, secousses) ----------
+   Le cadrage par phase de jeu (célébration, corner, touche...) reste dans scene.js (R3.render) ; ce module fournit
+   la visée en jeu courant, le zoom, le ressort et les secousses. Unités : mètres du terrain (x 0..105, y 0..68). */
+const BC={kt:null},SEEN=new WeakSet();
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+
+/* ressort critique exact (solution analytique) : même trajectoire quel que soit le framerate. Renvoie [position, vitesse]. */
+function spring(x0,v0,target,w,dt){const x=x0-target,e=Math.exp(-w*dt),q=(v0+w*x)*dt;return[target+(x+q)*e,(v0-w*q)*e]}
+/* tgt : point visé (Vector3, plan x/z) ; cs : vitesses du ressort {vx,vz} ; w : raideur (rad/s) */
+function bcastSpring(tgt,cs,tx,tz,w,dt){let r=spring(tgt.x,cs.vx,tx,w,dt);tgt.x=r[0];cs.vx=r[1];r=spring(tgt.z,cs.vz,tz,w,dt);tgt.z=r[0];cs.vz=r[1]}
+
+/* anticipation : le point visé part devant le ballon (vitesse du ballon, ou course + orientation du porteur) */
+function bcastAim(b){const o=b.owner;let lx,lz;
+  if(o){lx=o.vx*.55+(o.fx||0)*1.6;lz=o.vy*.35+(o.fy||0)*.9}
+  else{const lead=b.z>1.5?.5:.38;lx=b.vx*lead;lz=b.vy*lead*.7}
+  const l=Math.hypot(lx,lz),mx=9;if(l>mx){lx*=mx/l;lz*=mx/l}
+  return[clamp(b.x+lx-52.5,-50,50),clamp(b.y+lz-34,-33,35)]}
+
+/* zoom (1 = plan large habituel ; plus grand = recul) : recul sur passe longue / dégagement pour voir le receveur,
+   resserrement progressif dans le dernier tiers offensif de l'équipe qui a le ballon */
+function bcastZoom(b){const bs=Math.hypot(b.vx,b.vy),tm=b.owner?b.owner.team:b.lastTeam;let z=.88;
+  if(!b.owner&&b.kt!=null&&G.time-b.kt<1.8&&bs>15&&(b.z>1.2||bs>21))z+=.2*clamp((bs-15)/10,0,1);
+  if(tm){const gx=tm.dir>0?105:0,dg=Math.abs(b.x-gx);if(dg<35)z-=.09*clamp((35-dg)/20,0,1)}
+  return z}
+/* lissage du zoom : on recule vite (on ne doit pas rater le receveur), on resserre lentement */
+function bcastZoomStep(cur,zt,dt,fast){if(cur==null)return zt;const r=zt>cur?(fast?1.6:1.9):(fast?1.6:.75);return cur+(zt-cur)*(1-Math.exp(-r*dt))}
+
+/* ---------- secousses ---------- */
+const SH={a:0,d:1,t:1,ph:[0,0,0,0]},SV=typeof THREE!=='undefined'?{p:new THREE.Vector3(),q:new THREE.Quaternion(),on:false}:null;
+function triggerCameraShake(intensity,duration){const I=clamp(+intensity||0,0,1),d=Math.max(.05,+duration||.3);
+  const left=SH.t<SH.d?SH.a*(1-SH.t/SH.d)**2:0;if(I>=left){SH.a=I;SH.d=d;SH.t=0;SH.ph=[Math.random()*9,Math.random()*9,Math.random()*9,Math.random()*9]}
+  try{const P=navigator.getGamepads?navigator.getGamepads():[];for(const g of P){const va=g&&g.vibrationActuator;if(va&&va.playEffect)va.playEffect('dual-rumble',{startDelay:0,duration:Math.round(d*1000),strongMagnitude:I,weakMagnitude:Math.min(1,I*.6)}).catch(()=>{})}}catch(e){}}
+/* applique la secousse juste avant le rendu, puis restoreShake la retire (les états des caméras ne sont jamais pollués) */
+function applyShake(cam,dt){if(!SV||SH.t>=SH.d)return;SH.t+=dt;const k=Math.max(0,1-SH.t/SH.d),a=SH.a*k*k,t=SH.t*31,f=SH.ph;
+  SV.p.copy(cam.position);SV.q.copy(cam.quaternion);SV.on=true;
+  cam.position.x+=a*.32*Math.sin(t+f[0]);cam.position.y+=a*.22*Math.sin(t*1.3+f[1]);cam.position.z+=a*.18*Math.sin(t*.9+f[2]);cam.rotateZ(a*.014*Math.sin(t*1.7+f[3]))}
+function restoreShake(cam){if(SV&&SV.on){cam.position.copy(SV.p);cam.quaternion.copy(SV.q);SV.on=false}}
+/* détection des chocs à l'image (sans toucher physics/ ni ai/) : frappe lourde (nouveau tir rapide), tacle qui fait tomber
+   un joueur près du ballon. Le poteau passe par sfxPost (soundEngine). */
+function shakeWatch(){const b=G.ball;if(!b)return;
+  if(b.kt!==BC.kt){BC.kt=b.kt;if(b.shot&&b.kt!=null&&G.time-b.kt<.15){const I=clamp((Math.hypot(b.vx,b.vy,b.vz||0)-24)/10,0,1);if(I>0)triggerCameraShake(.2+.35*I,.3)}}
+  for(const tm of G.teams)for(const p of tm.pl){const a=p.anim;if(!a||SEEN.has(a))continue;SEEN.add(a);
+    if(a.n==='fallen'&&G.time-(a.t||0)<.15&&Math.hypot(p.x-b.x,p.y-b.y)<4)triggerCameraShake(.32,.32)}}
+
+provideHooks({ get triggerCameraShake() { return triggerCameraShake; } });
+
+export { tmpV, refCam, rpCam, spring, bcastSpring, bcastAim, bcastZoom, bcastZoomStep, triggerCameraShake, applyShake, restoreShake, shakeWatch };

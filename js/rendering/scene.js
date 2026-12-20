@@ -8,7 +8,7 @@ import { hmAnchor, hmIK } from '../animation/ik.js';
 import { ADBG, HM, MX, mxAim, mxPlay, mxUpdate } from '../animation/mixer.js';
 import { BDBG } from '../physics/ball.js';
 import { hmBuild } from './playerMesh.js';
-import { refCam, rpCam } from './camera.js';
+import { refCam, rpCam, bcastAim, bcastZoom, bcastZoomStep, bcastSpring, applyShake, restoreShake, shakeWatch } from './camera.js';
 
 /* noms lus par des modules de couche inférieure via state.hooks (accès paresseux : pas de dépendance circulaire) */
 provideHooks({
@@ -647,9 +647,9 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
     else if(G.spOn&&(G.spOn.type==='corner'||G.spC)&&b.owner&&b.owner.locked){let fx2,fy2;const S=G.spOn;if(S.type==='corner'){fx2=S.tm.dir>0?PW-10:10;fy2=34+(S.y<34?-4:4)}else{const L=G.spC.L;fx2=L.reduce((a,q)=>a+q.x,0)/L.length;fy2=L.reduce((a,q)=>a+q.y,0)/L.length}
        tx=clamp(b.x*.45+fx2*.55-52.5,-50,50);tz=clamp(b.y*.45+fy2*.55-34,-33,35)}
      else if(G.thrW&&G.phase==='dead'||G.spType==='throw'&&b.owner&&b.owner.locked){const th=G.thrW&&G.phase==='dead'?G.thrW:{x:b.x,y:b.y},inw=th.y<34?1:-1;tx=clamp(th.x-52.5,-48,48);tz=clamp(th.y+inw*2.2-34,-31,33.5)}
-     else{const o=b.owner;tx=clamp(b.x+(o?o.vx*.55:b.vx*.3)-52.5,-50,50);tz=clamp(b.y+(o?o.vy*.35:b.vy*.2)-34,-33,35)}
-    {const thr=!cf&&(G.thrW&&G.phase==='dead'||G.spType==='throw'&&b.owner&&b.owner.locked),bs=Math.hypot(b.vx,b.vy),gx=Math.min(b.x,PW-b.x);let zt=thr?.6:G.spOn&&G.spOn.type==='corner'?1:.84+clamp((bs-11)/18,0,.16)+(gx<22&&Math.abs(b.y-34)<24?.08:0);if(G.phase==='walk'||G.phase==='goal'||G.phase==='sub')zt=1;R3.zm=(R3.zm??zt)+(zt-(R3.zm??zt))*Math.min(1,dt*(thr?1.6:1.1));const zb=thr&&tz>10?7:0;R3.zb=(R3.zb||0)+(zb-(R3.zb||0))*Math.min(1,dt*1.6)}
-    {const cs=R3.cs||(R3.cs={vx:0,vz:0}),w=cf?2:G.phase==='walk'?1.3:2.5,h2=Math.min(dt,.05);cs.vx+=(w*w*(tx-tgt.x)-2*w*cs.vx)*h2;cs.vz+=(w*w*(tz-tgt.z)-2*w*cs.vz)*h2;tgt.x+=cs.vx*h2;tgt.z+=cs.vz*h2}
+     else{[tx,tz]=bcastAim(b)}
+    {const thr=!cf&&(G.thrW&&G.phase==='dead'||G.spType==='throw'&&b.owner&&b.owner.locked),bs=Math.hypot(b.vx,b.vy),gx=Math.min(b.x,PW-b.x);let zt=thr?.6:G.spOn&&G.spOn.type==='corner'?1:bcastZoom(b);if(G.phase==='walk'||G.phase==='goal'||G.phase==='sub')zt=1;R3.zm=bcastZoomStep(R3.zm,zt,dt,thr);const zb=thr&&tz>10?7:0;R3.zb=(R3.zb||0)+(zb-(R3.zb||0))*Math.min(1,dt*1.6)}
+    {const cs=R3.cs||(R3.cs={vx:0,vz:0}),w=cf?2:G.phase==='walk'?1.3:2.5;bcastSpring(tgt,cs,tx,tz,w,Math.min(dt,.1))}
     {const dm=R3.dm||1,dh=dm>1.05?dm*1.4:dm;const zm=R3.zm||1;if(cfg.cam==='near'){cam.position.set(tgt.x*.92,10.5*dh*(.35+.65*zm),tgt.z*(.5+.4*(1-zm))+29*dm*zm+(R3.zb||0));cam.lookAt(tgt.x,.8,tgt.z-(tgt.z<-20?3:1))}else{const zt2=.5+.5*zm;cam.position.set(tgt.x*.9,14.5*dh*zt2,tgt.z*.45+42*dm*zt2);cam.lookAt(tgt.x,.8,tgt.z-(tgt.z<-20?4:1.5))}}
     if(cf&&G.time-G.goalT>1.1){const e=G.time-G.goalT-1.1;if(!G.ccp){G.ccp=cam.position.clone();G.cca=Math.atan2(cam.position.x-tgt.x,cam.position.z-tgt.z);G.ccs=tgt.x>0?-1:1;G.ccl=new T.Vector3(tgt.x,.8,tgt.z)}
       const r=Math.max(5.4,11-e*1.5),hh=Math.max(1.85,3.8-e*.42),a=G.cca+Math.min(e*.2,.85)*G.ccs,px=clamp(tgt.x+Math.sin(a)*r,-56,56),pz=clamp(tgt.z+Math.cos(a)*r,-36.5,37);const k=Math.min(1,dt*2);
@@ -731,7 +731,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
       else{c.textAlign='center';c.textBaseline='middle';c.font='800 64px "Saira Condensed",Impact,sans-serif';c.fillStyle='#fff';c.fillText(G.A.T.c,100,95);c.fillText(G.B.T.c,412,95);c.fillStyle='#ffd23f';c.font='800 96px "Saira Condensed",Impact,sans-serif';c.fillText(`${G.A.score} - ${G.B.score}`,256,100);
         c.fillStyle=G.A.sh;c.fillRect(40,150,120,14);c.fillStyle=G.B.sh;c.fillRect(352,150,120,14);c.fillStyle='#9fb8a7';c.font='600 44px Barlow,sans-serif';c.fillText(Math.min(90,Math.floor(G.t/G.dur*90))+"'",256,200)}
       scr.needsUpdate=true}
-    if(!R3.noGL){if(fx)fx.render(dt);else rd.render(sc,cam)}
+    if(!R3.noGL){if(G&&G.teams)shakeWatch();applyShake(cam,dt);if(fx)fx.render(dt);else rd.render(sc,cam);restoreShake(cam)}
   };
   R3.dispose=()=>{try{rd.dispose();rd.forceContextLoss();sc.traverse(o=>{if(o.geometry)o.geometry.dispose()})}catch(e){}};
   R3.ok=true;return true;
