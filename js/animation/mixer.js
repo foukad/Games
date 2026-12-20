@@ -26,7 +26,7 @@ function prepMX(g){const T=THREE,sc=g.scene;sc.updateMatrixWorld(true);const B={
       else if(/Foot|Toe/.test(nm))r=4;R[i]=r}
     (MX.reg=MX.reg||[])[mi]=R;mi++});
   MX.backZ=backZ;MX.frontZ=frontZ;MX.chestY=wp('Spine2').y;MX.tpl=sc;MX.clips={};for(const c of g.animations)MX.clips[c.name]=c;
-  MX.mat=new T.MeshLambertMaterial({vertexColors:true,skinning:true});}
+  MX.mat=new T.MeshLambertMaterial({vertexColors:true});}
 const MXV1=window.THREE?new THREE.Vector3():null,MXV2=window.THREE?new THREE.Vector3():null,MXQ1=window.THREE?new THREE.Quaternion():null,MXQ2=window.THREE?new THREE.Quaternion():null,MXQ3=window.THREE?new THREE.Quaternion():null;
 // gardien : tient le ballon contre la poitrine, à deux mains, quand il marche avec
 function gkHold(p,m){if(p.role!=='GK'||!p.hand||G.ball.owner!==p||!m.B||!m.B.LeftArm)return;if(m.one)return;
@@ -56,7 +56,7 @@ function hmHeadFix(){const T=THREE,root=T.SkeletonUtils.clone(HM.tpl),B={};root.
     for(const k of tr){if(k.times.length!==times.length)continue;const vv=k.values;for(let i=0;i<times.length;i++){if(!fixA[i])continue;r.setFromAxisAngle(ax,fixA[i]);t.fromArray(vv,i*4).multiply(r).toArray(vv,i*4)}}}}
 function loadHM(){if(HM.st!=='none'||!window.THREE||!THREE.GLTFLoader||!THREE.SkeletonUtils)return;HM.st='loading';
   new Promise(r=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',r):r()).then(()=>{const buf=b64buf('ch38');if(!buf)throw new Error('no model');
-    const tex=id=>{const el=document.getElementById(id);const t=new THREE.TextureLoader().load('data:image/'+(id.endsWith('hair')?'jpeg':'jpeg')+';base64,'+el.textContent.trim());t.flipY=true;t.encoding=id.endsWith('hair')?THREE.LinearEncoding:THREE.sRGBEncoding;t.anisotropy=4;return t};
+    const tex=id=>{const el=document.getElementById(id);const t=new THREE.TextureLoader().load('data:image/'+(id.endsWith('hair')?'jpeg':'jpeg')+';base64,'+el.textContent.trim());t.flipY=true;t.colorSpace=id.endsWith('hair')?THREE.NoColorSpace:THREE.SRGBColorSpace;t.anisotropy=4;return t};
     HM.tBody=tex('ch38-body');HM.tHair=tex('ch38-hair');
     new THREE.GLTFLoader().parse(buf,'',g=>{try{prepHM(g)}catch(e){HM.err=e.message;HM.st='fail';return}
       const fin=()=>{try{hmHeadFix()}catch(e){console.warn('headfix',e)}try{for(const n of HMKM)if(HM.clips[n]&&!HM.clips[n+'M'])HM.clips[n+'M']=hmMirror(HM.clips[n],n+'M')}catch(e){console.warn('mirror',e)}try{hmCalib()}catch(e){console.warn('calib',e)}HM.ok=true;HM.st='ok'};
@@ -76,13 +76,13 @@ function prepHM(g){const T=THREE,sc=g.scene;sc.updateMatrixWorld(true);const B={
   {const id=g.animations.find(c=>c.name==='idle');if(id)for(const t of id.tracks){const nm=t.name.split('.')[0];if(FG.test(nm)&&t.name.endsWith('quaternion')){const o=sc.getObjectByName(nm);if(o)o.quaternion.fromArray(t.values,0)}}}
   for(const c of g.animations){c.tracks=c.tracks.filter(t=>!FG.test(t.name));HM.clips[c.name]=c}HM.parts=ms.map(o=>o.userData.part).join(',');for(const o of ms){const ge=o.geometry;ge.boundingSphere=new T.Sphere(new T.Vector3(0,HM.H*.5,0).applyMatrix4(o.matrixWorld.clone().invert()),HM.H*.9/Math.max(.0001,o.matrixWorld.getMaxScaleOnAxis()))}
   const T0=new T.Color('#b59079');HM.base=T0;HM.mats={};
-  HM.mBody=new T.MeshLambertMaterial({map:HM.tBody,vertexColors:true,skinning:true});
-  HM.kit=c=>{const k='k'+c;if(HM.mats[k])return HM.mats[k];const m=new T.MeshLambertMaterial({map:HM.tBody,color:new T.Color(c),skinning:true});
-    m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','vec4 tx=texture2D(map,vUv);float lu=dot(tx.rgb,vec3(.299,.587,.114));diffuseColor.rgb*=clamp(lu/.78,0.,1.3);')};return HM.mats[k]=m};
-  HM.shirtN=(c,nt)=>{const m=new T.MeshLambertMaterial({map:HM.tBody,color:new T.Color(c),skinning:true});m.userData.nt=nt;
-    m.onBeforeCompile=s=>{s.uniforms.numMap={value:m.userData.nt};s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D numMap;').replace('#include <map_fragment>','vec4 tx=texture2D(map,vUv);float lu=dot(tx.rgb,vec3(.299,.587,.114));diffuseColor.rgb*=clamp(lu/.78,0.,1.3);vec2 nq=(vUv-vec2(.497,.16))/vec2(.112,.162);if(nq.x>0.&&nq.x<1.&&nq.y>0.&&nq.y<1.){vec4 nn=texture2D(numMap,nq);diffuseColor.rgb=mix(diffuseColor.rgb,nn.rgb*clamp(lu/.78,.6,1.1),nn.a);}')};
+  HM.mBody=new T.MeshLambertMaterial({map:HM.tBody,vertexColors:true});
+  HM.kit=c=>{const k='k'+c;if(HM.mats[k])return HM.mats[k];const m=new T.MeshLambertMaterial({map:HM.tBody,color:new T.Color(c)});
+    m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','vec4 tx=texture2D(map,vMapUv);float lu=dot(tx.rgb,vec3(.299,.587,.114));diffuseColor.rgb*=clamp(lu/.78,0.,1.3);')};return HM.mats[k]=m};
+  HM.shirtN=(c,nt)=>{const m=new T.MeshLambertMaterial({map:HM.tBody,color:new T.Color(c)});m.userData.nt=nt;
+    m.onBeforeCompile=s=>{s.uniforms.numMap={value:m.userData.nt};s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D numMap;').replace('#include <map_fragment>','vec4 tx=texture2D(map,vMapUv);float lu=dot(tx.rgb,vec3(.299,.587,.114));diffuseColor.rgb*=clamp(lu/.78,0.,1.3);vec2 nq=(vMapUv-vec2(.497,.16))/vec2(.112,.162);if(nq.x>0.&&nq.x<1.&&nq.y>0.&&nq.y<1.){vec4 nn=texture2D(numMap,nq);diffuseColor.rgb=mix(diffuseColor.rgb,nn.rgb*clamp(lu/.78,.6,1.1),nn.a);}')};
     m.customProgramCacheKey=()=>'hmShirtN';return m};
-  HM.hairM=c=>{const k='h'+c;if(HM.mats[k])return HM.mats[k];return HM.mats[k]=new T.MeshLambertMaterial({color:new T.Color(c||'#2a1c12'),alphaMap:HM.tHair,alphaTest:.42,side:T.DoubleSide,skinning:true})}}
+  HM.hairM=c=>{const k='h'+c;if(HM.mats[k])return HM.mats[k];return HM.mats[k]=new T.MeshLambertMaterial({color:new T.Color(c||'#2a1c12'),alphaMap:HM.tHair,alphaTest:.42,side:T.DoubleSide})}}
 const LOCO=['idle','walk','run','jog','jogB','jogFL','jogFR','jogBL','jogBR','strafeL','strafeR','dribble','gkidle','stance','def','runStd','run0','run2','runB','sprint','strafeRL','strafeRR','injH','gkRdy','jockB'];
 // nouvelles courses Mixamo : chaque joueur a sa foulée, sprint à pleine vitesse, pas chassés rapides
 const HM2RUN=['runStd','run0','run2','runB','sprint','strafeRL','strafeRR','stop','cut','jockB','gkRdy'],RUNV=['runStd','run2','run0','runB'],RUNNOM={runStd:5.2,run2:5.2,run0:4.6,runB:4.8,run:5.5};

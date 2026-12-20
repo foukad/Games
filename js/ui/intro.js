@@ -55,17 +55,17 @@ function logoIcon(){try{const c=document.createElement('canvas');c.width=c.heigh
   for(const rel of ['icon','apple-touch-icon']){let l=document.querySelector(`link[rel="${rel}"]`);if(!l){l=document.createElement('link');l.rel=rel;document.head.appendChild(l)}l.href=u}}catch(e){}}
 function logoBuild(){if(LOGO.R!==undefined)return LOGO.R;LOGO.R=null;if(!window.THREE||TVUA||/[?&]logo2d=1/.test(location.search))return null;
   let rd;try{rd=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){return null}
-  rd.setPixelRatio(Math.min(devicePixelRatio||1,2));rd.outputEncoding=THREE.sRGBEncoding;rd.domElement.className='logo3d';
+  rd.setPixelRatio(Math.min(devicePixelRatio||1,2));rd.outputColorSpace=THREE.SRGBColorSpace;rd.domElement.className='logo3d';
   const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,20);cam.position.set(0,0,4.6);
-  sc.add(new THREE.AmbientLight(0xffffff,.35));const dl=new THREE.DirectionalLight(0xffffff,.9);dl.position.set(-2,3,4);sc.add(dl);
-  const fl=new THREE.PointLight(0xff6a10,1.6,4,1.5);fl.position.set(0,.1,.9);sc.add(fl);const gl=new THREE.PointLight(0xffffff,0,3,2);sc.add(gl);
+  sc.add(new THREE.AmbientLight(0xffffff,.35*THREE.LI));const dl=new THREE.DirectionalLight(0xffffff,.9*THREE.LI);dl.position.set(-2,3,4);sc.add(dl);
+  const fl=new THREE.PointLight(0xff6a10,1.6*THREE.LI,4,1.5);fl.position.set(0,.1,.9);sc.add(fl);const gl=new THREE.PointLight(0xffffff,0,3,2);sc.add(gl);
   const G3=new THREE.Group();sc.add(G3);const U={time:{value:0}};
   /* disque + bordure */
   const disk=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.16,96),new THREE.MeshStandardMaterial({color:0x0c090e,roughness:.6,metalness:.4}));disk.rotation.x=Math.PI/2;disk.position.z=-.1;G3.add(disk);
   const om=new THREE.MeshStandardMaterial({color:0xff6a00,emissive:0x5a1c00,roughness:.3,metalness:.75});
   const rim=new THREE.Mesh(new THREE.TorusGeometry(.97,.055,16,160),om);G3.add(rim);const rim2=new THREE.Mesh(new THREE.TorusGeometry(.71,.022,10,160),om);G3.add(rim2);
   /* texte en cercle, tourne */
-  const rc=document.createElement('canvas');rc.width=rc.height=1024;const rt=new THREE.CanvasTexture(rc);rt.encoding=THREE.sRGBEncoding;rt.anisotropy=4;
+  const rc=document.createElement('canvas');rc.width=rc.height=1024;const rt=new THREE.CanvasTexture(rc);rt.colorSpace=THREE.SRGBColorSpace;rt.anisotropy=4;
   const drawR=()=>{logoRingTex(rc,.72,.94,'#ff8a1e');rt.needsUpdate=true};drawR();try{document.fonts&&document.fonts.ready.then(drawR)}catch(e){}
   const ring=new THREE.Mesh(new THREE.RingGeometry(.72,.94,160),new THREE.MeshBasicMaterial({map:rt,transparent:true,depthWrite:false}));ring.position.z=.0;G3.add(ring);
   const ringS=new THREE.Mesh(ring.geometry,new THREE.MeshBasicMaterial({map:rt,transparent:true,color:0x000000,opacity:.6,depthWrite:false}));ringS.position.set(.012,-.018,-.015);G3.add(ringS);
@@ -81,7 +81,7 @@ function logoBuild(){if(LOGO.R!==undefined)return LOGO.R;LOGO.R=null;if(!window.
   const bc=document.createElement('canvas');bc.width=512;bc.height=256;{const x=bc.getContext('2d');x.fillStyle='#f4f4f4';x.fillRect(0,0,512,256);x.fillStyle='#141414';
     const pent=(px,py,s)=>{x.beginPath();for(let i=0;i<5;i++){const a=i*1.2566;x.lineTo(px+Math.cos(a)*s*1.15,py+Math.sin(a)*s)}x.fill()};
     for(let j=0;j<4;j++)for(let i=0;i<6;i++){const py=32+j*64,px=(i*85+(j%2)*42)%512+20;pent(px,py,j%3?22:16)}pent(256,4,30);pent(256,252,30)}
-  const bt=new THREE.CanvasTexture(bc);bt.encoding=THREE.sRGBEncoding;
+  const bt=new THREE.CanvasTexture(bc);bt.colorSpace=THREE.SRGBColorSpace;
   const ball=new THREE.Mesh(new THREE.SphereGeometry(.21,40,28),new THREE.MeshStandardMaterial({map:bt,roughness:.22,metalness:.05}));ball.position.set(0,-.4,.24);G3.add(ball);
   const gc=document.createElement('canvas');gc.width=gc.height=64;{const x=gc.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.25,'#fff8');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fillRect(0,0,64,64);x.fillStyle='#fff9';x.fillRect(31,0,2,64);x.fillRect(0,31,64,2)}
   const glint=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(gc),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0}));glint.scale.set(.34,.34,1);G3.add(glint);
@@ -90,14 +90,13 @@ function logoBuild(){if(LOGO.R!==undefined)return LOGO.R;LOGO.R=null;if(!window.
   const eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.BufferAttribute(ep,3));
   const ec=document.createElement('canvas');ec.width=ec.height=32;{const x=ec.getContext('2d'),g=x.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'#ffe9a0');g.addColorStop(.4,'#ff8a1e');g.addColorStop(1,'#ff4a0000');x.fillStyle=g;x.fillRect(0,0,32,32)}
   const em=new THREE.Points(eg,new THREE.PointsMaterial({size:.07,map:new THREE.CanvasTexture(ec),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));G3.add(em);
-  G3.traverse(o=>{const m=o.material;if(m&&m.isMeshStandardMaterial&&!m.userData.lin){m.userData.lin=1;m.color.convertSRGBToLinear();m.emissive.convertSRGBToLinear()}});
+  G3.traverse(o=>{const m=o.material;if(m&&m.isMeshStandardMaterial&&!m.userData.lin){m.userData.lin=1;}});/* r170 : couleurs déjà converties (ColorManagement) */
   /* nom du jeu en 3D (lettres extrudées) */
   const TG=new THREE.Group();sc.add(TG);const TL=[],R0={W1:3.6,W2:2.9};
   try{const font=new THREE.Font(LOGOFONT),mF=new THREE.MeshStandardMaterial({color:0xfff1dc,roughness:.3,metalness:.55,emissive:0x2a1200}),mS=new THREE.MeshStandardMaterial({color:0xff5a00,roughness:.4,metalness:.4,emissive:0x5a1c00}),
     mF2=new THREE.MeshStandardMaterial({color:0xffc21a,roughness:.25,metalness:.6,emissive:0x6a3000}),mS2=new THREE.MeshStandardMaterial({color:0xd03a00,roughness:.4,metalness:.4});
-    [mF,mS,mF2,mS2].forEach(m=>{m.color.convertSRGBToLinear();m.emissive.convertSRGBToLinear()});
     const lay=(txt,size,mats)=>{const g=LOGOFONT.glyphs,k=size/LOGOFONT.resolution,tr=size*.06;const L=[];let x=0;
-      for(const c of txt){const a=(g[c]?g[c].ha:300)*k;if(c!==' '){const geo=new THREE.TextGeometry(c,{font,size,height:size*.28,curveSegments:5,bevelEnabled:true,bevelThickness:size*.05,bevelSize:size*.03,bevelSegments:2});geo.translate(-a/2,-size*.35,0);
+      for(const c of txt){const a=(g[c]?g[c].ha:300)*k;if(c!==' '){const geo=new THREE.TextGeometry(c,{font,size,depth:size*.28,curveSegments:5,bevelEnabled:true,bevelThickness:size*.05,bevelSize:size*.03,bevelSegments:2});geo.translate(-a/2,-size*.35,0);
         const m=new THREE.Mesh(geo,mats);m.userData={x:x+a/2,i:TL.length};TG.add(m);TL.push(m);L.push(m)}x+=a+tr}return{L,w:x-tr}};
     const A=lay('FOOTBALL ARENA',.42,[mF,mS]),B=lay('27',.5,[mF2,mS2]),B2=.62/.5,gap=.22,W1=A.w+gap+B.w;
     A.L.forEach(m=>{const u=m.userData;u.xa=u.x-W1/2;u.ya=0;u.sa=1;u.xb=u.x-A.w/2;u.yb=0;u.sb=1});
@@ -129,8 +128,8 @@ R.TG.rotation.y=Math.sin(t*.6)*.12;
   R.G3.scale.setScalar(s*(IN&&R.cT?1:1));R.G3.rotation.y=Math.sin(t*.8)*.38+spin;R.G3.rotation.x=Math.sin(t*.55)*.12;
   if(IN&&R.tT){const lx=Math.sin(t*1.3)*2.2;R.fl.position.set(lx,-.7,1.4);}else R.fl.position.set(0,.1+ly,.9);
   R.ring.rotation.z=R.ringS.rotation.z=-t*.35;R.ball.rotation.y=t*1.6;R.ball.rotation.x=Math.sin(t)*.3;
-  const gp=(t*.6)%2.4,gi=gp<.9?Math.sin(gp/.9*Math.PI):0;R.glint.material.opacity=gi;R.glint.position.set(-.08,-.32,.48);R.glint.material.rotation=t;R.gl.intensity=gi*1.5;R.gl.position.set(-.3,-.1+ly,.9);
-  R.fl.intensity=1.5+Math.sin(t*9)*.3+Math.sin(t*23)*.2;R.f1.scale.y=1+Math.sin(t*3.1)*.025;R.f2.scale.y=1+Math.sin(t*4.3+1)*.05;
+  const gp=(t*.6)%2.4,gi=gp<.9?Math.sin(gp/.9*Math.PI):0;R.glint.material.opacity=gi;R.glint.position.set(-.08,-.32,.48);R.glint.material.rotation=t;R.gl.intensity=gi*1.5*THREE.LI;R.gl.position.set(-.3,-.1+ly,.9);
+  R.fl.intensity=(1.5+Math.sin(t*9)*.3+Math.sin(t*23)*.2)*THREE.LI;R.f1.scale.y=1+Math.sin(t*3.1)*.025;R.f2.scale.y=1+Math.sin(t*4.3+1)*.05;
   for(let i=0;i<R.es.length;i++){const e=R.es[i];e.y+=e.v*dt;if(e.y>.75){e.y=-.3;e.x=(Math.random()-.5)*.6}R.ep[i*3]=e.x+Math.sin(t*2+e.o)*.05;R.ep[i*3+1]=e.y;R.ep[i*3+2]=.25}R.eg.attributes.position.needsUpdate=true;
   R.rd.render(R.sc,R.cam)}
 function logoHome(){logoMount($('#hlogo'))}

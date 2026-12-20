@@ -2,7 +2,7 @@
 
 *Allume le stade.*
 
-Jeu de football 3D qui tourne directement dans le navigateur (HTML + JavaScript + [Three.js](https://threejs.org/) r128). Tout le jeu tient dans un seul fichier, `index.html`.
+Jeu de football 3D qui tourne directement dans le navigateur (HTML + JavaScript + [Three.js](https://threejs.org/) r170, copie locale en modules ES dans `js/vendor/three/`, exposée en `window.THREE` par `js/vendor/three-global.js`). Rendu : couleurs gérées (sRGB), lumières physiques, tone mapping ACES, et hors mode Éco un post-traitement (MSAA x4, halo léger, OutputPass). WebGL 2 est nécessaire. Tout le jeu tient dans un seul fichier, `index.html`.
 
 ## Contenu
 
@@ -22,7 +22,7 @@ npx serve .
 jwebserver -p 8080
 ```
 
-Puis ouvrir http://localhost:8080 dans le navigateur. Une connexion Internet est nécessaire au premier lancement (Three.js et les polices sont chargés depuis un CDN).
+Puis ouvrir http://localhost:8080 dans le navigateur. Une connexion Internet est nécessaire au premier lancement (les polices sont chargées depuis un CDN ; Three.js est inclus dans le dépôt).
 
 ## Modes de jeu
 
