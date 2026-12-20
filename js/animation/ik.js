@@ -1,5 +1,5 @@
 /* IK analytique des jambes (verrouillage du pied d'appui) et ancrage des orteils au sol. */
-import { BR } from '../core/bridge.js';
+import { hooks } from '../core/state.js';
 import { clamp } from '../core/utils.js';
 import { G } from '../core/state.js';
 
@@ -24,7 +24,7 @@ function hmIK(p,m,dt){if(!HMIK||!m.hm||!(dt>0)||!m.B||!m.B.LeftUpLeg)return;cons
   const S=m.ik||(m.ik=[{s:'Left',lk:false,x:0,z:0,ox:0,oz:0,mn:9},{s:'Right',lk:false,x:0,z:0,ox:0,oz:0,mn:9}]);
   const off=p.dive>0||g.y>.01||p.slide||G.phase==='replay'||m.one&&m.one.n==='celA';if(!IKV.h)ikInit();
   // joueurs loin de la caméra : pas d'IK (économie de calcul, le glissement ne s'y voit pas)
-  if(BR.R3.tgt&&Math.abs(p.x-52.5-BR.R3.tgt.x)>34&&G.phase!=='test'){for(const L of S){L.lk=false;L.ox=L.oz=0}return}
+  if(hooks.R3.tgt&&Math.abs(p.x-52.5-hooks.R3.tgt.x)>34&&G.phase!=='test'){for(const L of S){L.lk=false;L.ox=L.oz=0}return}
   for(const L of S){const B=m.B,toe=B[L.s+'ToeBase'];if(!toe)continue;const P=toe.getWorldPosition(IKV.w);L.mn=Math.min(L.mn+dt*.05,P.y);
     // posé = orteil au plus bas ET quasi immobile dans l'animation (le pied qui frappe rase le sol mais va vite : jamais verrouillé)
     const av=L.px==null?0:Math.hypot(P.x-L.px,P.z-L.pz)/dt;L.px=P.x;L.pz=P.z;const pl=!off&&P.y<L.mn+.025;

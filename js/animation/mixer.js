@@ -1,6 +1,6 @@
 /* Animation des joueurs : clips Mixamo (Ch38, Y Bot), calibration HM.kc / HM.kf, miroirs hmMirror,
    mélange de locomotion, transitions, debug F8 (ADBG) et API de test window.__anim (ANIM_API). */
-import { BR } from '../core/bridge.js';
+import { hooks } from '../core/state.js';
 import { clamp, dist, rnd } from '../core/utils.js';
 import { E, G, raf, setG } from '../core/state.js';
 import { HMANC, HMIK, hmIK, setHMANC, setHMIK } from './ik.js';
@@ -129,9 +129,9 @@ const ADBG={on:/[?&]anim=1/.test(location.search),el:null,mk:null,prev:new WeakM
   tgt(){if(!G)return null;const c=G.A&&G.A.human&&G.A.ctrl;return c||G.ball.owner||G.teams.flatMap(t=>t.pl).reduce((a,p)=>!a||dist(p,G.ball)<dist(a,G.ball)?p:a,null)},
   toggle(){this.on=!this.on;if(this.el)this.el.style.display=this.on?'block':'none';if(this.mk)for(const k of this.mk)k.visible=false;this.acc={n:0,s:0,bad:0};this.prev=new WeakMap();this.kev=[];this.tev=[];this.ks={n:0,d:0,lag:0};this.ts={n:0,d:0}},
   foot(m,f){const b=m.B&&m.B[f];if(!b)return null;b.getWorldPosition(this.V||(this.V=new THREE.Vector3()));return[this.V.x,this.V.y,this.V.z]},
-  tick(dt){if(!this.on||!G||!BR.R3.ok||!HM.ok||!(dt>0))return;const T=THREE;if(!this.V)this.V=new T.Vector3();
+  tick(dt){if(!this.on||!G||!hooks.R3.ok||!HM.ok||!(dt>0))return;const T=THREE;if(!this.V)this.V=new T.Vector3();
     if(!this.el){const e=document.createElement('pre');e.id='animdbg';e.style.cssText='position:fixed;right:8px;top:64px;z-index:60;margin:0;padding:8px 10px;background:#000c;color:#cfe;font:11px/1.35 ui-monospace,Menlo,monospace;border-radius:8px;pointer-events:none;max-width:46vw;white-space:pre';document.body.appendChild(e);this.el=e}
-    if(!this.mk&&BR.R3.sc){const g=new T.RingGeometry(.07,.11,20);g.rotateX(-Math.PI/2);this.mk=[0,1].map(()=>{const k=new T.Mesh(g,new T.MeshBasicMaterial({color:0x33ff77,depthTest:false,transparent:true}));k.renderOrder=999;BR.R3.sc.add(k);return k})}
+    if(!this.mk&&hooks.R3.sc){const g=new T.RingGeometry(.07,.11,20);g.rotateX(-Math.PI/2);this.mk=[0,1].map(()=>{const k=new T.Mesh(g,new T.MeshBasicMaterial({color:0x33ff77,depthTest:false,transparent:true}));k.renderOrder=999;hooks.R3.sc.add(k);return k})}
     // frappes : distance pied-ballon à l'instant où le ballon part ; touches de dribble : idem à chaque touche
     // image affichée la plus proche du départ : celle d'avant ou celle d'après
     for(const e of this.kev.splice(0)){const d1=this.fb(e.p,e.x,e.y,e.z),d=d1!=null&&e.d0!=null?Math.min(d1,e.d0):d1;if(d!=null&&d<3){this.ks.n++;this.ks.d+=d;this.ks.lag+=e.lag;this.lastK=d;if(e.f){const k1=this.fb(e.p,e.x,e.y,e.z,e.f),dk=e.k0!=null?Math.min(k1,e.k0):k1;this.ks.nk=(this.ks.nk||0)+1;this.ks.dk=(this.ks.dk||0)+dk}}}
@@ -151,9 +151,9 @@ const ADBG={on:/[?&]anim=1/.test(location.search),el:null,mk:null,prev:new WeakM
   // banc d'essai : un joueur seul, vitesse imposée en ligne droite, mesure glissement / clip dominant / sauts de poids
   selfTest(opt={}){if(!HM.ok)return{err:'modèle non chargé'};const T=THREE,G0=G,sc=new T.Scene();let rep;
     try{if(!G)setG({ball:{x:0,y:0,owner:null},time:0,phase:'test',A:null,teams:[]});const t00=G.time,ph0=G.phase;G.phase='test';
-      const m=BR.hmBuild(T,sc,['#c0392b','#ffffff','#c0392b','#c68642','#111111','#2a1c12'],null,null,null,null,null),team={dir:1,pl:[]};m.root.scale.setScalar(1.8/HM.H);m.sk=1;
+      const m=hooks.hmBuild(T,sc,['#c0392b','#ffffff','#c0392b','#c68642','#111111','#2a1c12'],null,null,null,null,null),team={dir:1,pl:[]};m.root.scale.setScalar(1.8/HM.H);m.sk=1;
       const p={x:0,y:0,vx:0,vy:0,fx:1,fy:0,role:'MF',team,num:opt.num??7,name:opt.name||'Test',uid:-1};m.rv=opt.rv||null;const dt=1/120,V=new T.Vector3();
-      let X=0,Z=0;const ca=Math.cos(opt.ang||0),sa=Math.sin(opt.ang||0);m.yw=Math.PI/2;p.x=BR.R3.tgt?BR.R3.tgt.x+52.5:52.5;const run=(v,sec)=>{let n=0,s=0,bad=0;const pv={},dom={},smp=[];for(let i=0;i<Math.round(sec/dt);i++){p.vx=v*ca;p.vy=v*sa;X+=v*ca*dt;Z+=v*sa*dt;G.time+=dt;mxUpdate(p,m,v,dt,0);m.g.position.set(X,0,Z);m.g.rotation.y=Math.PI/2;m.g.updateMatrixWorld(true);if(opt.ik)hmIK(p,m,dt);
+      let X=0,Z=0;const ca=Math.cos(opt.ang||0),sa=Math.sin(opt.ang||0);m.yw=Math.PI/2;p.x=hooks.R3.tgt?hooks.R3.tgt.x+52.5:52.5;const run=(v,sec)=>{let n=0,s=0,bad=0;const pv={},dom={},smp=[];for(let i=0;i<Math.round(sec/dt);i++){p.vx=v*ca;p.vy=v*sa;X+=v*ca*dt;Z+=v*sa*dt;G.time+=dt;mxUpdate(p,m,v,dt,0);m.g.position.set(X,0,Z);m.g.rotation.y=Math.PI/2;m.g.updateMatrixWorld(true);if(opt.ik)hmIK(p,m,dt);
           if(i>sec/dt*.5){for(const f of['LeftToeBase','RightToeBase']){m.B[f].getWorldPosition(V);const q=pv[f];if(q){const sp=Math.hypot(V.x-q[0],V.z-q[2])/dt;if(sp<15)smp.push([f,V.y,sp])}pv[f]=[V.x,V.y,V.z]}
             let bn=null,bw=0;for(const k in m.act){const a=m.act[k];if(!m.mixer._isActiveAction(a))continue;const w=a.getEffectiveWeight();if(w>bw){bw=w;bn=k}}dom[bn]=(dom[bn]||0)+1}}
         for(const f of['LeftToeBase','RightToeBase']){const F=smp.filter(e=>e[0]===f);if(!F.length)continue;const mn=Math.min(...F.map(e=>e[1]));for(const e of F)if(e[1]<mn+.025&&mn<.08){n++;s+=e[2];if(e[2]>.4)bad++}}
@@ -164,9 +164,9 @@ const ADBG={on:/[?&]anim=1/.test(location.search),el:null,mk:null,prev:new WeakM
       rep.sautMaxPoids=+pop.toFixed(3);rep.cycles=HM.cyc?Object.fromEntries(Object.entries(HM.cyc).map(([k,c])=>[k,c.c])):null;rep.calibration=HM.nat?Object.fromEntries(Object.entries(HM.nat).map(([k,v])=>[k,+v.toFixed(2)])):null;
       if(G0){G.time=t00;G.phase=ph0}m.mixer.stopAllAction();sc.remove(m.g)}catch(e){rep={err:''+(e&&e.stack||e)}}finally{setG(G0)}return rep}};
 addEventListener('keydown',e=>{if(e.code==='F8'&&!e.repeat){e.preventDefault();ADBG.toggle()}});
-export const ANIM_API={get HM(){return HM},setAnchor:v=>{setHMANC(v?1:0)},setIK:v=>{setHMIK(v?1:0)},setDrp:v=>{HMDRP=v},set noGL(v){BR.R3.noGL=!!v},ADBG,stats:()=>({kick:ADBG.ks.n?{n:ADBG.ks.n,pied:ADBG.ks.d/ADBG.ks.n,piedFrappe:ADBG.ks.nk?ADBG.ks.dk/ADBG.ks.nk:null,elanMs:ADBG.ks.lag/ADBG.ks.n*1000}:null,KFS:{...KFS},touche:ADBG.ts.n?{n:ADBG.ts.n,pied:ADBG.ts.d/ADBG.ts.n}:null,glisse:ADBG.acc.n?ADBG.acc.s/ADBG.acc.n:null}),
+export const ANIM_API={get HM(){return HM},setAnchor:v=>{setHMANC(v?1:0)},setIK:v=>{setHMIK(v?1:0)},setDrp:v=>{HMDRP=v},set noGL(v){hooks.R3.noGL=!!v},ADBG,stats:()=>({kick:ADBG.ks.n?{n:ADBG.ks.n,pied:ADBG.ks.d/ADBG.ks.n,piedFrappe:ADBG.ks.nk?ADBG.ks.dk/ADBG.ks.nk:null,elanMs:ADBG.ks.lag/ADBG.ks.n*1000}:null,KFS:{...KFS},touche:ADBG.ts.n?{n:ADBG.ts.n,pied:ADBG.ts.d/ADBG.ts.n}:null,glisse:ADBG.acc.n?ADBG.acc.s/ADBG.acc.n:null}),
   // fait tourner le match image par image (rAF arrêté) : sec secondes à fps images/s, pour mesurer sans dépendre de la machine
-  run(sec,fps=60){if(!G)return null;cancelAnimationFrame(raf);const dt=1/fps;for(let i=0;i<sec*fps&&G&&G.phase!=='end';i++){if(G.rpS)BR.endReplay();if(G.lu)BR.endLineups();if(!G.paused){G.acc+=dt;let first=true;while(G.acc>=1/120){BR.step(1/120,first);first=false;G.acc-=1/120;if(!G||G.phase==='end')break}}for(const k in E)delete E[k];BR.draw(dt)}return G&&G.phase},selfTest:o=>ADBG.selfTest(o),calibrate:()=>{hmCalib();return HM.nat}};
+  run(sec,fps=60){if(!G)return null;cancelAnimationFrame(raf);const dt=1/fps;for(let i=0;i<sec*fps&&G&&G.phase!=='end';i++){if(G.rpS)hooks.endReplay();if(G.lu)hooks.endLineups();if(!G.paused){G.acc+=dt;let first=true;while(G.acc>=1/120){hooks.step(1/120,first);first=false;G.acc-=1/120;if(!G||G.phase==='end')break}}for(const k in E)delete E[k];hooks.draw(dt)}return G&&G.phase},selfTest:o=>ADBG.selfTest(o),calibrate:()=>{hmCalib();return HM.nat}};
 
 // locomotion 8 directions synchronisée + postures (gardien, défenseur au marquage, porteur du ballon)
 function hmLoco(p,m,v,dt,ow){const A=m.act,k=1-ow,b=G.ball,own=b.owner===p,gk=p.role==='GK';
@@ -239,7 +239,7 @@ function mxUpdate(p,m,sp,dt,lat){
     // frappe terminée et joueur reparti en course : on rend la main à la course (sinon il glisse en pose de frappe, saccades au sprint)
     if((/^(pass|sideK|strike2?|strikeO|powerK)M?$/.test(o.n)&&G.time-o.t0>.3||/^gk(throw|drop)$/.test(o.n)&&!p.wu&&G.time-o.t0>.75)&&v>3)o.end=Math.min(o.end,G.time+.12);if(o.hold&&o.hold())o.end=Math.max(o.end,G.time+.15);{const tw=Math.max(0,Math.min(1,(G.time-o.t0)/.16,(o.end-G.time)/.22)),pw=m.owS??0;ow=tw<pw?Math.max(tw,pw-dt/.2):tw;if(G.time>o.end&&ow>.02&&!m.celQ){o.end=G.time+ow*.2}}if(m.celQ&&G.time>o.end-.2){const q=m.celQ;m.celQ=null;mxPlay(m,q,0,1,()=>G&&G.phase==='goal');ow=1}else if(G.time>o.end){o.a.stop();m.one=null;ow=0}else o.a.setEffectiveWeight(ow)}m.owS=ow;
   if(m.prv){const P=m.prv,w=P.w*(1-(G.time-P.t0)/.18);if(w<=0||P.a===(m.one&&m.one.a)){if(P.a!==(m.one&&m.one.a))P.a.stop();m.prv=null}else{P.a.setEffectiveWeight(w);ow=Math.min(1,ow+w*(1-ow))}}
-  if(m.hm){m.owv=ow;m.vr=sp;hmLoco(p,m,v,dt,ow);const far=BR.R3.tgt&&!m.one&&Math.abs(p.x-52.5-BR.R3.tgt.x)>30;if(far){m.acc=(m.acc||0)+dt;if((m.fc=(m.fc||0)+1)%2)return;m.mixer.update(m.acc);m.acc=0}else{if(m.acc){dt+=m.acc;m.acc=0}m.mixer.update(dt)}hmPosture(p,m);gkHold(p,m);thrHold(p,m);return}
+  if(m.hm){m.owv=ow;m.vr=sp;hmLoco(p,m,v,dt,ow);const far=hooks.R3.tgt&&!m.one&&Math.abs(p.x-52.5-hooks.R3.tgt.x)>30;if(far){m.acc=(m.acc||0)+dt;if((m.fc=(m.fc||0)+1)%2)return;m.mixer.update(m.acc);m.acc=0}else{if(m.acc){dt+=m.acc;m.acc=0}m.mixer.update(dt)}hmPosture(p,m);gkHold(p,m);thrHold(p,m);return}
   const wI=clamp(1-v/1.1,0,1),wR=clamp((v-1.7)/1.7,0,1),wW=Math.max(0,1-wI-wR),ws=v>1&&v<5.5&&Math.abs(lat)>.55?Math.min(1,(Math.abs(lat)-.55)*3):0,k=(1-ow);
   A.idle.setEffectiveWeight(wI*k*(1-ws));A.walk.setEffectiveWeight(wW*k*(1-ws));A.run.setEffectiveWeight(wR*k*(1-ws));A.strafeL.setEffectiveWeight(lat>0?ws*k:0);A.strafeR.setEffectiveWeight(lat<0?ws*k:0);
   A.walk.timeScale=clamp(v/1.4,.5,1.6);A.run.timeScale=clamp(v/3.7,.7,1.9);A.strafeL.timeScale=A.strafeR.timeScale=clamp(v/3,.7,1.5);

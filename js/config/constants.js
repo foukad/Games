@@ -12,7 +12,7 @@ const SOLO={};for(const k in P2)if(Array.isArray(P2[k]))SOLO[k]=P1[k].concat(P2[
 const GAMEKEYS=new Set(Object.values(P2).concat(Object.values(P1).filter(Array.isArray)).flat());
 /* ---------- touches personnalisables (clavier J1/J2, manette) ---------- */
 const KACT=[['u','Haut'],['d','Bas'],['l','Gauche'],['r','Droite'],['pass','Passe / tacle'],['lob','Passe lobée / presser'],['shoot','Tir / tacle glissé'],['skill','Geste technique'],['sprint','Sprint'],['sw','Changer de joueur']];
-const KDEF={L:{},R:{}};for(const sd of['L','R'])for(const[k]of KACT)KDEF[sd][k]=(KB[sd][k]||[]).slice();
+const KDEF={L:{},R:{}};
 const PDEF={att:{pass:0,shoot:1,lob:2,thru:3,skill:5},def:{lob:0,pass:1,shoot:2,sw:3,skill:5},g:{sprint:7,sw:4}};
 const PBN=['✕','○','□','△','L1','R1','L2','R2','Share','Options','L3','R3','↑','↓','←','→','PS'];
 

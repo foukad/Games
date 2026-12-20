@@ -15,6 +15,7 @@ const save=()=>{try{if(cfg.run&&cfg.run.comp&&cfg.runs)cfg.runs[cfg.run.comp]=cf
 let G=null,raf=0;
 const K={},E={},U={};
 const any=a=>a.some(k=>K[k]),edge=a=>a.some(k=>E[k]),rel=a=>a.some(k=>U[k]);
+const other=tm=>G.teams[0]===tm?G.teams[1]:G.teams[0];
 
 /* écritures depuis les autres modules (une liaison importée est en lecture seule) */
 export function setKF(v){ KF = v; return v; }
@@ -24,4 +25,13 @@ export function setSETFROM(v){ SETFROM = v; return v; }
 export function setG(v){ G = v; return v; }
 export function setRaf(v){ raf = v; return v; }
 
-export { KF, padSeen, MM, SETFROM, cfg, save, G, raf, K, E, U, any, edge, rel };
+export { KF, padSeen, MM, SETFROM, cfg, save, G, raf, K, E, U, any, edge, rel, other };
+
+/* state.hooks : appels vers les couches supérieures (son, HUD, règles, rendu...).
+   Chaque module propriétaire y déclare ses fonctions avec provideHooks({ get nom() {...} }) à son chargement ;
+   un module bas niveau appelle hooks.nom(...) au moment de l'exécution, sans importer le module du dessus (aucun cycle). */
+export const hooks = {};
+
+export function provideHooks(obj) {
+  Object.defineProperties(hooks, Object.getOwnPropertyDescriptors(obj));
+}
