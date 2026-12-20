@@ -21,6 +21,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,html.pad button:focus{outline:3px solid var(--acc);outline-offset:2px}
 .scr{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,36px) max(4vw,14px)}
 .hidden{display:none!important}
+#i3d>canvas.logo3d:not([style]){position:absolute;inset:0;margin:auto;width:min(56vh,56vw);height:min(56vh,56vw)}
 html.tv .scr{zoom:var(--tvm)}
 html.tv #match .sb,html.tv #tick,html.tv #ban,html.tv #mlogo,html.tv #amb,html.tv #com{zoom:var(--tvz)}
 html.tv #intro .ilj,html.tv #intro .icred,html.tv #intro .itap,html.tv #intro .iskip{zoom:var(--tvm)}
@@ -311,7 +312,7 @@ body.modal #tick,body.modal #lu{display:none!important}body.luon #tc,body.luon #
   <div class="icred"><div class="icr"><p class="ic1">Un jeu <b>F2A</b></p><p><i>Drapeaux</i>flag-icons, Panayiotis Lipiridis (licence MIT)</p><p><i>Ballon</i>« Football Design Blue », NAEEMSADIQ (CC BY 4.0)</p><p><i>Trophée</i>« Football Trophy », Lasercat (CC BY 4.0)</p><p><i>Joueurs et animations</i>Mixamo (Adobe)</p><p><i>Sons du stade</i>Mixkit</p><p><i>Moteur 3D</i>three.js (licence MIT)</p><p><i>Musique et voix du générique</i>créées dans le jeu</p><p class="ic1">F2A Football Arena 27</p><p class="ic1"><b>Allume le stade.</b></p></div></div>
   <div class="itap" id="itap">Appuie sur une touche, touche l'écran<br>ou ✕ sur la manette</div><div class="iskip" id="iskip">Passer ›</div></div></div>
 <main id="home" class="scr">
-  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.77</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
+  <div class="hero"><div class="hbrand"><div class="hlogo" id="hlogo"></div><div><h1>F2A <span>Football Arena 27</span></h1><p class="hslog">Allume le stade.</p><p class="hver" style="margin:.2em 0 0;font-size:.72em;opacity:.55;letter-spacing:.05em">Version 28.78</p><p class="sub">Choisis ton mode de jeu.</p></div></div><button class="hset" data-h="set">⚙ Paramètres</button></div>
   <p class="note hidden" id="padBlk" style="border:1px solid #ffd23f;border-radius:12px;padding:10px 14px;color:#ffe9a6"></p>
   <h2 class="hh">Jouer</h2>
   <div class="tiles">
@@ -7464,13 +7465,17 @@ const padSet=(c,on)=>{if(on){if(!K[c])E[c]=true;K[c]=true}else if(K[c]){K[c]=fal
 // manettes : vraies manettes d'abord (mapping standard, assez de boutons), télécommandes/capteurs ignorés ;
 // mapping non standard (Firefox, navigateurs de télé) ramené au mapping standard
 const PADNB=Array.from({length:17},()=>({pressed:false,value:0}));
-function padNorm(g){if(g.mapping==='standard')return g;const raw=g.buttons,ax=g.axes||[],sony=/054c|sony|wireless controller|dualshock|dualsense/i.test(g.id||'');
-  const b=Array.from({length:17},(_,j)=>raw[j]||PADNB[j]);if(sony&&raw.length>=13&&raw.length<17){b[0]=raw[1];b[1]=raw[2];b[2]=raw[0];b[3]=raw[3];b[12]=b[13]=b[14]=b[15]=PADNB[0]}
+function padNorm(g){if(g.mapping==='standard')return{id:g.id,index:g.index,mapping:'standard',connected:true,buttons:Array.from(g.buttons,b=>({pressed:!!(b&&(b.pressed||b.value>.5)),value:b?b.value:0})),axes:Array.from(g.axes||[])};const raw=g.buttons,ax=g.axes||[],sony=/054c|sony|wireless controller|dualshock|dualsense/i.test(g.id||'');
+  const b=Array.from({length:17},(_,j)=>raw[j]?{pressed:!!(raw[j].pressed||raw[j].value>.5),value:raw[j].value}:PADNB[j]);if(sony&&raw.length>=13&&raw.length<17){b[0]=raw[1];b[1]=raw[2];b[2]=raw[0];b[3]=raw[3];b[12]=b[13]=b[14]=b[15]=PADNB[0]}
   let h=ax.length>=10?ax[9]:null;const P=v=>({pressed:v,value:v?1:0});if(h!=null&&Math.abs(h)<=1.05){const k=Math.round((h+1)*3.5);b[12]=P(k===0||k===1||k===7);b[14]=P(k>=5&&k<=7);b[13]=P(k>=3&&k<=5);b[15]=P(k>=1&&k<=3)}
   return{id:g.id,index:g.index,mapping:'standard',connected:true,buttons:b,axes:[ax[0]||0,ax[1]||0,ax[2]||0,(sony&&ax.length>5?ax[5]:ax[3])||0]}}
 (function(){const KC={37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',13:'Enter',32:'Space',27:'Escape',8:'Escape',461:'Escape',10009:'Escape',415:'Enter',19:'Escape'};
   for(const t of['keydown','keyup'])addEventListener(t,e=>{if(e.code||e.__fx)return;const c=KC[e.keyCode]||(e.key&&/^Arrow|^Enter$|^Escape$/.test(e.key)?e.key:null);if(!c)return;e.stopImmediatePropagation();const n=new KeyboardEvent(t,{code:c,key:c==='Space'?' ':c,bubbles:true,cancelable:true});n.__fx=1;(e.target||window).dispatchEvent(n)},true)})();
-function padList(){try{return Array.from(navigator.getGamepads?navigator.getGamepads():[]).filter(g=>g&&g.connected!==false&&g.buttons&&g.buttons.length>=8).sort((a,b)=>(b.mapping==='standard')-(a.mapping==='standard')||a.index-b.index).map(padNorm)}catch(e){return[]}}
+const PADORD=[];
+function padList(){try{const A=Array.from(navigator.getGamepads?navigator.getGamepads():[]).filter(g=>g&&g.connected!==false&&g.buttons&&g.buttons.length>=8);
+  for(const g of A)if(!PADORD.includes(g.index)&&Array.from(g.buttons).some(b=>b&&(b.pressed||b.value>.5)))PADORD.push(g.index);
+  const o=g=>{const k=PADORD.indexOf(g.index);return k<0?99:k};
+  return A.sort((a,b)=>o(a)-o(b)||(b.mapping==='standard')-(a.mapping==='standard')||a.index-b.index).map(padNorm)}catch(e){return[]}}
 function pollPads(){
   const L=padList();
   for(let i=0;i<2;i++){const g=L[i],pre='Pad'+i+'_';const S=['pass','lob','shoot','skill','sprint','sw','thru'];
@@ -7501,7 +7506,7 @@ const SELPAD=[{t:0,p:[]},{t:0,p:[]}];
 function selPads(L){const P=ctlPlan();let used=false;L.slice(0,2).forEach((g,i)=>{const sd=['a','b'].find(x=>P[x]&&P[x].dev==='pad'&&P[x].pad===i);if(!sd)return;used=true;const S=SELPAD[i],B=j=>!!(g.buttons[j]&&g.buttons[j].pressed);
   let x=g.axes[0]||0,y=g.axes[1]||0;if(Math.abs(x)<.5)x=0;if(Math.abs(y)<.5)y=0;if(B(14))x=-1;if(B(15))x=1;if(B(12))y=-1;if(B(13))y=1;
   const now=performance.now();if((x||y)&&now>S.t){S.t=now+(S.t&&now-S.t<80?150:260);selMove(sd,Math.sign(x),x?0:Math.sign(y))}if(!x&&!y)S.t=0;
-  if(B(0)&&!S.p[0])selReady(sd);if(B(9)&&!S.p[9]){const gb=[$('#go'),$('#goC')].find(padVisible);gb&&gb.click()}
+  if(B(0)&&!S.p[0])selReady(sd);if(B(1)&&!S.p[1])padBack();if(B(9)&&!S.p[9]){const gb=[$('#go'),$('#goC')].find(padVisible);gb&&gb.click()}
   if((B(4)&&!S.p[4])||(B(5)&&!S.p[5])){const bs=[...document.querySelectorAll('#comp button')].filter(padVisible);if(bs.length){let k=bs.findIndex(b=>b.dataset.v===cfg.comp);k=(k+(B(5)?1:-1)+bs.length)%bs.length;bs[k].click()}}
   S.p=g.buttons.map(b=>b.pressed)});return used}
 function padUI(){try{padUI1()}catch(e){console.warn('padUI',e)}requestAnimationFrame(padUI)}
@@ -7518,9 +7523,12 @@ function padUI1(){
     if(B(0)&&!P[0]){const a=document.activeElement;if(a&&a.tagName==='BUTTON'&&padVisible(a)){a.click();
       // choix d'équipe à la manette : ✕ sur ton équipe -> l'adversaire, ✕ sur l'adversaire -> bouton « Jouer »
       const gr=a.closest('#tpa .grid,#tpb .grid');if(gr&&!G){setTimeout(()=>{const nx=gr.closest('#tpa')?document.querySelector('#tpb .ch[data-i="'+cfg.b+'"]'):[$('#go'),$('#goC')].find(padVisible);if(nx&&padVisible(nx)){nx.focus();nx.scrollIntoView({block:'nearest'})}},60)}}else padMove(0,1)}
+    if(B(1)&&!P[1]&&!G)padBack();
     if(B(9)&&!P[9]&&!G&&!$('#menu').classList.contains('hidden')){const gb=[$('#go'),$('#goC')].find(padVisible);gb&&gb.click()}
     padUIprev=g.buttons.map(b=>b.pressed)}
 }
+function padBack(){const ov=$('#ov');if(ov&&!ov.classList.contains('hidden')){const c=[...ov.querySelectorAll('button')].filter(padVisible).pop();c&&c.click();return}
+  const bs=[...document.querySelectorAll('button')].filter(b=>padVisible(b)&&!b.closest('#tc')&&(b.dataset.h==='back'||b.dataset.h==='home'||b.dataset.x==='home'||b.dataset.k==='back'||/^\s*(←|‹\s*(Retour|Accueil))/.test(b.textContent)));bs.length&&bs[0].click()}
 function padVisible(el){const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&!el.closest('.hidden')}
 function padMove(dx,dy){
   if(typeof homeOn==='function'&&homeOn()&&homeNav(dx,dy))return;
@@ -7536,7 +7544,7 @@ const PADBLK=(()=>{try{const fp=document.permissionsPolicy||document.featurePoli
 function padDiag(){const el=$('#padBlk');if(!el)return;const n=padList().length;let t='';
   if(PADBLK){t='🎮 Les manettes sont bloquées dans cette fenêtre intégrée. Ouvre le jeu dans son propre onglet (version GitHub Pages : https://foukad.github.io/Games/) pour jouer à la manette.'}
   else if(!n&&!TOUCH)t='🎮 Aucune manette détectée par le navigateur. Branche-la, puis appuie sur un de ses boutons (✕) avec la fenêtre du jeu active.'+(INFRAME?' Si elle marche ailleurs, c\'est la page claude.ai qui la bloque : lance le jeu dans son propre onglet (GitHub Pages ou version hors ligne).':'');
-  else if(n)t='🎮 '+n+' manette'+(n>1?'s':'')+' détectée'+(n>1?'s':'')+'.';
+  else if(n)t='🎮 '+n+' manette'+(n>1?'s':'')+' détectée'+(n>1?'s':'')+'. Croix ou stick : choisir · ✕ : valider · ○ : retour'+(n>1?' · J1 = la première manette qui a appuyé sur un bouton':'')+'.';
   if(TVUA||DIAG){let raw=[];try{raw=Array.from(navigator.getGamepads?navigator.getGamepads():[]).filter(Boolean)}catch(e){}
     t+=' | Appareils : '+(raw.length?raw.map(g=>(g.id||'?').slice(0,28)+' ['+(g.mapping||'non standard')+', '+g.buttons.length+' boutons, '+g.axes.length+' axes]').join(' ; '):'aucun')+' | Dernier bouton : '+(DIAGB||'—')+' | Dernière touche : '+(DIAGK||'—')}
   el.textContent=t;el.classList.toggle('hidden',!t)}
@@ -7745,7 +7753,7 @@ function drawLogo2D(c,t){const x=c.getContext('2d'),W=c.width,C=W/2;t=t||0;x.cle
   x.lineWidth=C*.012;x.strokeStyle='#111';x.beginPath();x.arc(C,by,br,0,7);x.stroke()}
 function logoIcon(){try{const c=document.createElement('canvas');c.width=c.height=256;drawLogo2D(c,0);const u=c.toDataURL('image/png');
   for(const rel of ['icon','apple-touch-icon']){let l=document.querySelector(`link[rel="${rel}"]`);if(!l){l=document.createElement('link');l.rel=rel;document.head.appendChild(l)}l.href=u}}catch(e){}}
-function logoBuild(){if(LOGO.R!==undefined)return LOGO.R;LOGO.R=null;if(!window.THREE)return null;
+function logoBuild(){if(LOGO.R!==undefined)return LOGO.R;LOGO.R=null;if(!window.THREE||TVUA||/[?&]logo2d=1/.test(location.search))return null;
   let rd;try{rd=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){return null}
   rd.setPixelRatio(Math.min(devicePixelRatio||1,2));rd.outputEncoding=THREE.sRGBEncoding;rd.domElement.className='logo3d';
   const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,20);cam.position.set(0,0,4.6);
