@@ -220,12 +220,17 @@ function dribFree(o,b,dt,sp,tch,m3){
   if(d>DRLOSS){Object.assign(b,{owner:null,kicker:o,kt:G.time,touch:o,lastTeam:o.team,target:null,shot:false,lost:G.time});b.lk=null;b.dtO=null;G.skTxt={p:o,txt:'Touche trop longue',t:G.time};BDBG.contact(b,'ballon perdu')}}
 /* contact gardien-ballon (après la présélection par rayon) : volumes du corps orientés dans le repère du gardien
    (av = vers son camp adverse, lat = sur le côté, z = hauteur). Debout : corps ± 0,35 m, bras jusqu'à 1,05 m de côté
-   entre 0 et 2 m, mains levées jusqu'à 2,45 m près de l'axe. Plongeon : le corps s'allonge du côté du plongeon (p.dvs)
+   entre 0,55 et 2 m, mains levées jusqu'à 2,45 m près de l'axe. Plongeon : le corps s'allonge du côté du plongeon (p.dvs)
    jusqu'à 1,9 m selon la progression, dans une bande de hauteur fixée par p.dvh ; de l'autre côté, seul le corps (0,4 m). */
 function gkReach(gk,b,tm){const av=(b.x-gk.x)*tm.dir,ly=b.y-gk.y,z=b.z;if(Math.abs(av)>.9)return false;
   if(gk.dive>0&&gk.dvT){const q=1-gk.dive/gk.dvT,ext=.5+1.4*Math.min(1,q/.4),s=ly*gk.dvs,h=gk.dvh||0;
     return s>-.4&&s<ext&&z<.9+h*1.5&&z>=(h>=1?.4:0)}
-  const a=Math.abs(ly);return z<2?a<1.05:z<2.45&&a<.6}
+  const a=Math.abs(ly);
+  if(av<-.25||z<0)return false;
+  if(a<.35&&av<=.35&&z<1.95)return true; // corps
+  if(z<.55)return av>=-.15&&av<=.6&&a<.55; // jambes et pieds
+  if(av<-.1)return false; // bras et mains devant le corps
+  return z<2?a<1.05:z<2.45&&a<.6}
 function ballPhys(dt,live){
   const b=G.ball;{const o=b.owner;if(o&&o.wu){if(G.phase!=='play'||!o.hand)o.wu=null;else{o.vx*=.85;o.vy*=.85;if(G.time>=o.wu.t){const w=o.wu;o.wu=null;o.wuF=1;try{passTo(o,w.m,w.type)}finally{o.wuF=0}}}}}if(G.kq&&live&&kickHold(dt))return;
   if(b.owner){b.spin=0;const o=b.owner,sp=Math.hypot(o.vx,o.vy),m3=o.m3,syn=m3&&m3.hm&&m3.lph!=null&&HM.cyc&&sp>.6&&!o.locked&&!o.hand&&!G.drOff;const dr0=o.dr||0;if(syn){let f=m3.lph+HMDRP;o.dr=Math.floor(dr0)+(f-Math.floor(f));if(o.dr<dr0-.5)o.dr+=1}else o.dr=dr0+dt*(sp>.6?1.3+sp*.13:0);const tch=Math.floor(o.dr)>Math.floor(dr0)&&sp>.6;
