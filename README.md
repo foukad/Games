@@ -2,19 +2,30 @@
 
 *Allume le stade.*
 
-Jeu de football 3D qui tourne directement dans le navigateur (HTML + JavaScript + [Three.js](https://threejs.org/) r170, copie locale en modules ES dans `js/vendor/three/`, exposée en `window.THREE` par `js/vendor/three-global.js`). Rendu : couleurs gérées (sRGB), lumières physiques, tone mapping ACES, et hors mode Éco un post-traitement (MSAA x4, halo léger, OutputPass). WebGL 2 est nécessaire. Tout le jeu tient dans un seul fichier, `index.html`.
+Jeu de football 3D qui tourne directement dans le navigateur (HTML + JavaScript en modules ES6 + [Three.js](https://threejs.org/) r170). WebGL 2 est nécessaire.
 
-## Contenu
+## Architecture du code
 
-- `index.html` : le jeu complet (menus, moteur de match, IA, rendu 3D, sons).
-- `ybot.glb` : modèle 3D des joueurs (personnage Y Bot de Mixamo, converti en glTF pour le jeu).
+Le jeu, qui tenait dans un seul fichier, est découpé en modules ES6 (PR #8). `index.html` ne contient plus que la page, les ressources intégrées en base64 (modèles, sons) et `<script type="module" src="js/main.js">`.
+
+- `js/main.js` : point d'entrée (charge d'abord `js/vendor/three-global.js`, puis lance le jeu).
+- `js/core/` : `state.js` (état partagé du jeu, exporté en liaisons vivantes avec des setters `setX()`, et `hooks` pour les appels vers les modules de plus haut niveau), `loop.js` (boucle de match), `referee.js` (règles et arbitre), `events.js` (bus d'événements), `utils.js`.
+- `js/physics/` : `ball.js` (physique du ballon), `movement.js` (déplacements des joueurs).
+- `js/ai/` : `tactical.js` (IA collective et individuelle), `goalkeeper.js`.
+- `js/animation/` : `mixer.js` (clips Mixamo, mélange des allures), `ik.js` (verrouillage des pieds).
+- `js/rendering/` : `scene.js` (stade, lumières, rendu), `camera.js` (caméras), `playerMesh.js` (joueurs et maillots).
+- `js/ui/` : `menus.js`, `hud.js`, `input.js` (clavier, manettes, tactile), `intro.js`.
+- `js/audio/soundEngine.js`, `js/data/teams.js`, `js/config/constants.js`.
+- `js/vendor/` : Three.js r170 copié localement (pas de CDN ni d'importmap, que les navigateurs des télés Samsung ne gèrent pas), exposé en `window.THREE`.
+- `css/main.css`, `assets/` (modèle Ch38 et textures), `sons/`.
+
+`node outils/tests/check_cycles.js` vérifie qu'aucun module n'a de dépendance circulaire.
 
 ## Lancer le jeu en local
 
-Le modèle `ybot.glb` est chargé avec `fetch`, ce qui ne marche pas en ouvrant le fichier directement (`file://`). Il faut un petit serveur web :
+Les modules ES ne se chargent pas en ouvrant le fichier directement (`file://`). Il faut un petit serveur web, lancé à la racine du dépôt :
 
 ```bash
-# avec Python
 python3 -m http.server 8080
 # ou avec Node
 npx serve .
@@ -22,18 +33,40 @@ npx serve .
 jwebserver -p 8080
 ```
 
-Puis ouvrir http://localhost:8080 dans le navigateur. Une connexion Internet est nécessaire au premier lancement (les polices sont chargées depuis un CDN ; Three.js est inclus dans le dépôt).
+Puis ouvrir http://localhost:8080 dans le navigateur. Le jeu est aussi servi par GitHub Pages depuis la branche `main`. Une connexion Internet est nécessaire au premier lancement pour les polices ; Three.js est inclus dans le dépôt.
+
+Note : `outils/build_hors_ligne.py` (version hors ligne en un seul fichier) n'a pas encore été adapté aux modules ES et à Three.js r170.
+
+## Rendu Next-Gen (PR #9 à #12)
+
+- **Three.js r170** : couleurs gérées (sRGB), lumières physiques, tone mapping ACES et, hors mode Éco, post-traitement (MSAA x4 HDR, halo léger, OutputPass).
+- **Éclairage de stade** : moment Jour, Crépuscule ou Nuit (Paramètres), projecteurs, ombres calées sur la caméra, reflets d'environnement (PMREM).
+- **Pelouse réaliste** : shader procédural (bandes de tonte, grain, usure devant les buts, aspect mouillé sous la pluie).
+- **Maillots** : textures dessinées à la volée (motifs, numéros dos, poitrine et short, nom), carnation et chaussures par joueur.
+- Le mode **Éco** (Paramètres > Graphismes, par défaut sur les télés) garde un rendu allégé.
+
+## Mise en scène TV
+
+- **Caméra broadcast (TV1, PR #14)** : la caméra suit le jeu avec un ressort amorti, anticipe la direction du ballon, zoome selon l'action et tremble légèrement sur les frappes puissantes, les chocs et les poteaux.
+- Ralentis multi-angles, foule réactive et transitions aux couleurs des clubs : étapes suivantes prévues.
+
+## Corrections récentes (PR #13)
+
+- Plus de saccades au coup d'envoi : les shaders et textures sont préparés (pré-chauffage GPU) avant le début du jeu.
+- Écran de fin de match : rendu 3D figé derrière le panneau, textures de maillots mises en cache par équipe.
 
 ## Modes de jeu
 
 La page d'accueil regroupe les modes par rubrique :
 
-- **Jouer** : Match rapide et 2 joueurs sur le même clavier.
-- **Carrières** : carrière entraîneur (manager) et carrière joueur (crée ton joueur, joue tes matchs en ne contrôlant que lui, progresse, change de club, sois appelé en sélection).
-- **Championnats** : Ligue 1, Liga, Serie A.
-- **Coupes** : Ligue des champions, Coupe des nations.
-- **Trophées, équipes et joueurs** : palmarès, base de joueurs filtrable par équipe, pays et région, et création de ta propre équipe (nom, code, pays, couleurs, onze joueurs).
- Les paramètres (durée, difficulté de l'IA, assistance, météo, moment de la journée, caméra, son, voix) sont dans la page Paramètres. Les noms des joueurs se modifient dans le menu « Modifier les joueurs ».
+- **Jouer** : Match rapide, 2 joueurs, mode arbitre.
+- **Coupes internationales** : Coupe du monde (48 nations : 12 groupes, meilleurs troisièmes, seizièmes), Euro, CAN, Copa.
+- **Coupes d'Europe** : Ligue des champions, Ligue Europa, avec phase de groupes.
+- **Championnats** et **Coupes nationales**.
+- **Carrières** : carrière entraîneur et carrière joueur.
+- **Mon club et palmarès** : trophées, base de joueurs, création de ta propre équipe.
+
+Chaque compétition a sa sauvegarde : on peut la reprendre ou en recommencer une nouvelle. Les paramètres (durée, IA, assistance, météo, moment, caméra, graphismes, affichage, son, voix, touches) sont dans la page Paramètres. En match, la pause propose « Quitter le match » avec confirmation.
 
 ## Commandes
 
@@ -71,7 +104,7 @@ Sur téléphone (iPhone, Android), des commandes tactiles apparaissent : joystic
 ## Licences et crédits
 
 - Three.js est sous licence MIT.
-- Le personnage Y Bot vient de [Mixamo](https://www.mixamo.com/) (Adobe). Les personnages et animations Mixamo sont libres d'utilisation dans un jeu, mais ne doivent pas être redistribués seuls comme ressources brutes. Ici, le modèle est fourni uniquement converti et intégré pour faire tourner le jeu : ne le réutilisez pas séparément.
+- Les joueurs (personnage Ch38) et le Y Bot de secours viennent de [Mixamo](https://www.mixamo.com/) (Adobe). Les personnages et animations Mixamo sont libres d'utilisation dans un jeu, mais ne doivent pas être redistribués seuls comme ressources brutes. Ici, le modèle est fourni uniquement converti et intégré pour faire tourner le jeu : ne le réutilisez pas séparément.
 - Les noms d'équipes et de clubs sont des noms de pays ou de villes ; le jeu n'utilise aucun logo ni marque officielle.
 
 ## Crédits
