@@ -49,13 +49,18 @@ function gkClaim(p){const tm=p.team,b=G.ball,gx=tm.dir>0?0:PW,opp=other(tm),sg=h
   const mate=tm.pl.some(m=>m!==p&&dist(m,b)<2.5&&dist(m,b)<dist(p,b));
   if(mate&&tO>1)return null;return tG<tO-.12||(Math.abs(q.x-gx)<5.5&&tG<tO+.05)?q:null}
 /* franchissement de la ligne du gardien : simulation de ballStep (pas fixe 1/120 s) sur une copie du ballon, effet Magnus et
-   rebonds compris, interpolée entre les deux pas qui encadrent la ligne. Résultat mis en cache (même frappe, même ligne). */
-const GKX={};
-function gkCross(b,lx){const now=G.time,key=b.kt+'|'+(b.touch&&b.touch.i)+'|'+Math.round(lx*4);
-  if(GKX.key===key&&now-GKX.t0<.25&&Math.abs(b.vx-GKX.vx0)<1.5)return GKX.r?{...GKX.r,t:GKX.r.T-now}:null;
-  const c={x:b.x,y:b.y,z:b.z,vx:b.vx,vy:b.vy,vz:b.vz,spin:b.spin||0},h=1/120;let r=null;
-  for(let i=1;i<=192;i++){const x0=c.x,y0=c.y,z0=c.z;ballStep(c,h);if((x0-lx)*(c.x-lx)<=0&&c.x!==x0){const u=(lx-x0)/(c.x-x0);r={T:now+(i-1+u)*h,y:y0+(c.y-y0)*u,z:z0+(c.z-z0)*u,va:Math.abs(c.vx)};break}if(!c.vx&&!c.vy)break}
-  GKX.key=key;GKX.t0=now;GKX.vx0=b.vx;GKX.r=r;GKX.n=(GKX.n||0)+1;return r?{...r,t:r.T-now}:null}
+   rebonds compris, interpolée entre les deux pas qui encadrent la ligne. Cache : on garde l'état simulé à chaque pas et on le
+   compare au ballon réel au même instant (pas k-1, k, k+1 selon l'ordre IA/physique dans le pas) ; tout écart sur x, y, z, vx,
+   vy, vz, spin ou un porteur invalide le cache. Un ballon libre suit exactement ballStep (mêmes opérations), l'écart normal
+   est donc nul : la tolérance de 1e-6 ne couvre que l'arrondi flottant, toute vraie déviation (poteau, contact) la dépasse. */
+const GKX={},GKTOL=1e-6;gkCross.X=GKX;
+function gkHit(b,k){const S=GKX.S;if(k<0||k*7>=S.length)return false;const o=k*7;
+  return Math.abs(b.x-S[o])<GKTOL&&Math.abs(b.y-S[o+1])<GKTOL&&Math.abs(b.z-S[o+2])<GKTOL&&Math.abs(b.vx-S[o+3])<GKTOL&&Math.abs(b.vy-S[o+4])<GKTOL&&Math.abs((b.vz||0)-S[o+5])<GKTOL&&Math.abs((b.spin||0)-S[o+6])<GKTOL}
+function gkCross(b,lx){const now=G.time,h=1/120,key=Math.round(lx*4);
+  if(!b.owner&&GKX.key===key&&GKX.S){const k=Math.round((now-GKX.t0)/h);if(gkHit(b,k)||gkHit(b,k-1)||gkHit(b,k+1)){GKX.hit=(GKX.hit||0)+1;return GKX.r?{...GKX.r,t:GKX.r.T-now}:null}}
+  const c={x:b.x,y:b.y,z:b.z,vx:b.vx,vy:b.vy,vz:b.vz||0,spin:b.spin||0},S=[c.x,c.y,c.z,c.vx,c.vy,c.vz,c.spin];let r=null;
+  for(let i=1;i<=192;i++){const x0=c.x,y0=c.y,z0=c.z;ballStep(c,h);S.push(c.x,c.y,c.z,c.vx,c.vy,c.vz,c.spin);if((x0-lx)*(c.x-lx)<=0&&c.x!==x0){const u=(lx-x0)/(c.x-x0);r={T:now+(i-1+u)*h,y:y0+(c.y-y0)*u,z:z0+(c.z-z0)*u,va:Math.abs(c.vx)};break}if(!c.vx&&!c.vy)break}
+  GKX.key=b.owner?null:key;GKX.t0=now;GKX.S=S;GKX.r=r;GKX.n=(GKX.n||0)+1;return r?{...r,t:r.T-now}:null}
 function gkAI(p,dt){
   const tm=p.team,b=G.ball,gx=tm.dir>0?0:PW,S4=tm.T.s[4];p.faceB=0;
   if(b.owner===p){{const mo=p.m3&&p.m3.one;if(mo&&/^(dive[LR]|gkblock|gkDiveJ|gkLow|gkmiss)$/.test(mo.n)&&G.time<mo.end-.2){p.dvx=p.dvy=0;p.vx*=.7;p.vy*=.7;if(G.time-mo.t0>.9)mo.a.timeScale=Math.max(mo.a.timeScale,1.5);return}}p.hold+=dt;const h=p.hold;
