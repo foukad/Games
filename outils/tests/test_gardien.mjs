@@ -23,6 +23,14 @@ for(const o of[-1,0,1]){const b=shot();G.time=0;X.key=null;gkCross(b,LX);for(let
   ok((X.hit||0)>h0&&e<1e-9,`temps restant, état reconnu au pas k${o<0?'-1':o>0?'+1':''}`,`erreur ${(e*1000).toFixed(3)} ms`)}
 for(const fps of[30,60,120]){const b=shot(),ev=120/fps;G.time=0;X.key=null;let e=0,n=0;for(let i=0;i<90;i++){if(i%ev===0){const r=gkCross(b,LX),T=tT(b);if(r&&T!=null){e=Math.max(e,Math.abs(r.t-T));n++}}B.ballStep(b,h);G.time+=h}
   ok(e<1e-9,`temps restant à ${fps} FPS`,`${n} appels, erreur max ${(e*1000).toFixed(3)} ms`)}
+// P0.4.2 contact gardien-ballon : présélection par rayon (ancienne règle seule) puis volumes orientés (gkReach)
+{const tm={dir:1},R=g=>1.5+(g.dive>0?.9:0),cas=[
+  ['arrêt debout à portée',{x:5,y:34,dive:0},{x:5.3,y:34.8,z:1},true],
+  ['ballon hors de portée (2,3 m de côté, plongeon)',{x:5,y:34,dive:.3,dvT:.6,dvs:1,dvh:.5},{x:5,y:36.3,z:.5},false],
+  ['plongeon du bon côté',{x:5,y:34,dive:.3,dvT:.6,dvs:1,dvh:.5},{x:5.2,y:35.6,z:.6},true],
+  ['plongeon du mauvais côté',{x:5,y:34,dive:.3,dvT:.6,dvs:1,dvh:.5},{x:5.2,y:32.4,z:.6},false],
+  ['ballon haut hors de portée (2,05 m, 1,45 m de côté)',{x:5,y:34,dive:0},{x:5,y:35.45,z:2.05},false]];
+ for(const[l,g,b,exp]of cas){const av=Math.hypot(b.x-g.x,b.y-g.y)<R(g),ap=av&&B.gkReach(g,b,tm);ok(ap===exp,'contact gardien : '+l,`avant ${av?'arrêt':'rien'}, après ${ap?'arrêt':'rien'}`)}}
 {const b=shot();G.time=0;X.key=null;const t0=performance.now();for(let i=0;i<2000;i++){X.key=null;gkCross(b,LX)}const miss=(performance.now()-t0)/2;gkCross(b,LX);const t1=performance.now();for(let i=0;i<2000;i++)gkCross(b,LX);
   console.log(`performance : simulation ${miss.toFixed(1)} µs, lecture du cache ${((performance.now()-t1)/2).toFixed(2)} µs`)}
 console.log(fails?`${fails} échec(s)`:'tous les tests réussis');process.exit(fails?1:0)
