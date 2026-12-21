@@ -57,10 +57,10 @@ const GKX={},GKTOL=1e-6;gkCross.X=GKX;
 function gkHit(b,k){const S=GKX.S;if(k<0||k*7>=S.length)return false;const o=k*7;
   return Math.abs(b.x-S[o])<GKTOL&&Math.abs(b.y-S[o+1])<GKTOL&&Math.abs(b.z-S[o+2])<GKTOL&&Math.abs(b.vx-S[o+3])<GKTOL&&Math.abs(b.vy-S[o+4])<GKTOL&&Math.abs((b.vz||0)-S[o+5])<GKTOL&&Math.abs((b.spin||0)-S[o+6])<GKTOL}
 function gkCross(b,lx){const now=G.time,h=1/120,key=Math.round(lx*4);
-  if(!b.owner&&GKX.key===key&&GKX.S){const k=Math.round((now-GKX.t0)/h);if(gkHit(b,k)||gkHit(b,k-1)||gkHit(b,k+1)){GKX.hit=(GKX.hit||0)+1;return GKX.r?{...GKX.r,t:GKX.r.T-now}:null}}
+  if(!b.owner&&GKX.key===key&&GKX.S){const k=Math.round((now-GKX.t0)/h);const m=gkHit(b,k)?k:gkHit(b,k-1)?k-1:gkHit(b,k+1)?k+1:-1;if(m>=0){GKX.hit=(GKX.hit||0)+1;return GKX.r?{...GKX.r,t:(GKX.r.I-m)*h}:null}}
   const c={x:b.x,y:b.y,z:b.z,vx:b.vx,vy:b.vy,vz:b.vz||0,spin:b.spin||0},S=[c.x,c.y,c.z,c.vx,c.vy,c.vz,c.spin];let r=null;
-  for(let i=1;i<=192;i++){const x0=c.x,y0=c.y,z0=c.z;ballStep(c,h);S.push(c.x,c.y,c.z,c.vx,c.vy,c.vz,c.spin);if((x0-lx)*(c.x-lx)<=0&&c.x!==x0){const u=(lx-x0)/(c.x-x0);r={T:now+(i-1+u)*h,y:y0+(c.y-y0)*u,z:z0+(c.z-z0)*u,va:Math.abs(c.vx)};break}if(!c.vx&&!c.vy)break}
-  GKX.key=b.owner?null:key;GKX.t0=now;GKX.S=S;GKX.r=r;GKX.n=(GKX.n||0)+1;return r?{...r,t:r.T-now}:null}
+  for(let i=1;i<=192;i++){const x0=c.x,y0=c.y,z0=c.z;ballStep(c,h);S.push(c.x,c.y,c.z,c.vx,c.vy,c.vz,c.spin);if((x0-lx)*(c.x-lx)<=0&&c.x!==x0){const u=(lx-x0)/(c.x-x0);r={I:i-1+u,y:y0+(c.y-y0)*u,z:z0+(c.z-z0)*u,va:Math.abs(c.vx)};break}if(!c.vx&&!c.vy)break}
+  GKX.key=b.owner?null:key;GKX.t0=now;GKX.S=S;GKX.r=r;GKX.n=(GKX.n||0)+1;return r?{...r,t:r.I*h}:null}
 function gkAI(p,dt){
   const tm=p.team,b=G.ball,gx=tm.dir>0?0:PW,S4=tm.T.s[4];p.faceB=0;
   if(b.owner===p){{const mo=p.m3&&p.m3.one;if(mo&&/^(dive[LR]|gkblock|gkDiveJ|gkLow|gkmiss)$/.test(mo.n)&&G.time<mo.end-.2){p.dvx=p.dvy=0;p.vx*=.7;p.vy*=.7;if(G.time-mo.t0>.9)mo.a.timeScale=Math.max(mo.a.timeScale,1.5);return}}p.hold+=dt;const h=p.hold;

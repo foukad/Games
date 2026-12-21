@@ -17,6 +17,12 @@ function run(dev){const b=shot();G.time=0;X.key=null;const n0=X.n||0,h0=X.hit||0
 for(const[l,dev]of[['déviation latérale (vy = -3)',b=>{b.vy=-3}],['changement d\'effet (spin = 0)',b=>{b.spin=0}],['changement de vitesse (vx = -23)',b=>{b.vx=-23}]]){
   const r=run(dev);ok(r.sims===2&&r.err<1e-9,l+' : cache invalidé au pas de la déviation',`${r.sims} simulations, erreur ${r.err.toExponential(1)} m`)}
 {const r=run(b=>{b.owner={}});ok(r.sims===31&&r.hits===29,'changement de possession : cache jamais relu tant que le ballon a un porteur',`${r.sims} simulations, ${r.hits} lectures`)}
+// temps restant : état reconnu au pas k-1, k ou k+1 de l'estimation (ordre IA/physique), et appel une image sur 4/2/1 (30/60/120 FPS)
+const tT=b0=>{const c={...b0};for(let i=0;i<400;i++){const x0=c.x;B.ballStep(c,h);if(c.x>=LX)return (i+(LX-x0)/(c.x-x0))*h}return null};
+for(const o of[-1,0,1]){const b=shot();G.time=0;X.key=null;gkCross(b,LX);for(let i=0;i<20;i++)B.ballStep(b,h);G.time=(20+o)*h;const h0=X.hit||0,r=gkCross(b,LX),e=Math.abs(r.t-tT(b));
+  ok((X.hit||0)>h0&&e<1e-9,`temps restant, état reconnu au pas k${o<0?'-1':o>0?'+1':''}`,`erreur ${(e*1000).toFixed(3)} ms`)}
+for(const fps of[30,60,120]){const b=shot(),ev=120/fps;G.time=0;X.key=null;let e=0,n=0;for(let i=0;i<90;i++){if(i%ev===0){const r=gkCross(b,LX),T=tT(b);if(r&&T!=null){e=Math.max(e,Math.abs(r.t-T));n++}}B.ballStep(b,h);G.time+=h}
+  ok(e<1e-9,`temps restant à ${fps} FPS`,`${n} appels, erreur max ${(e*1000).toFixed(3)} ms`)}
 {const b=shot();G.time=0;X.key=null;const t0=performance.now();for(let i=0;i<2000;i++){X.key=null;gkCross(b,LX)}const miss=(performance.now()-t0)/2;gkCross(b,LX);const t1=performance.now();for(let i=0;i<2000;i++)gkCross(b,LX);
   console.log(`performance : simulation ${miss.toFixed(1)} µs, lecture du cache ${((performance.now()-t1)/2).toFixed(2)} µs`)}
 console.log(fails?`${fails} échec(s)`:'tous les tests réussis');process.exit(fails?1:0)
