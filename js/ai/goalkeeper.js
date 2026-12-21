@@ -3,7 +3,7 @@ import { hooks, provideHooks } from '../core/state.js';
 import { clamp, dist, rnd } from '../core/utils.js';
 import { GY0, GY1, PW } from '../config/constants.js';
 import { G, KF, any, edge, other } from '../core/state.js';
-import { ballStep, kick, passTo, possess, predict } from '../physics/ball.js';
+import { ballStep, gkReach, kick, passTo, possess, predict } from '../physics/ball.js';
 import { steer } from '../physics/movement.js';
 
 /* noms lus par des modules de couche inférieure via state.hooks (accès paresseux : pas de dépendance circulaire) */
@@ -85,7 +85,7 @@ function gkAI(p,dt){
   if(!b.owner&&bA<26&&Math.abs(b.y-34)<24){const c=gkClaim(p);if(c){p.faceB=0;p.claim=G.time;steer(p,c.x,c.y,1.25*spd);return}}
   if(b.owner&&b.owner.team!==tm&&bA<14&&Math.abs(b.y-34)<12&&dist(p,b)<9){const o=b.owner,d=dist(p,o);
     const heavy=dist(o,b)>.9,oa=(gx-o.x)*tm.dir;// sortie dans les pieds seulement si l'attaquant est seul et proche ou si sa touche est trop longue
-    if(d<1.9&&G.time-(p.smT||-9)>1.4){p.smT=G.time;p.anim={n:'gksmother',t:G.time};if(rnd()<(heavy?.75:.5)+(S4-75)*.015){possess(p);p.hand=true;hooks.sfxKick(.3);return}else{p.stun=.45;return}}
+    if(d<1.9&&G.time-(p.smT||-9)>1.4&&gkReach(p,b,tm)){p.smT=G.time;p.anim={n:'gksmother',t:G.time};if(rnd()<(heavy?.75:.5)+(S4-75)*.015){possess(p);p.hand=true;hooks.sfxKick(.3);return}else{p.stun=.45;return}}
     if(d<4.5||heavy){steer(p,heavy?b.x:o.x,heavy?b.y:o.y,(d<4?1.05:1.2)*spd);p.ready=1;return}
     {const gl=Math.hypot(o.x-gx,o.y-34)||1,k=Math.min(gl*.45,5.5),tx=gx+(o.x-gx)/gl*k,ty=34+(o.y-34)/gl*k;steer(p,tx,ty,1.05*spd);p.ready=1;return}}
   let dx=b.x-gx,dy=b.y-34;const m=Math.hypot(dx,dy)||1,thr=b.owner&&b.owner.team!==tm||(!b.owner&&b.lastTeam!==tm);
