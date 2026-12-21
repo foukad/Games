@@ -191,7 +191,7 @@ function dribFree(o,b,dt,sp,tch,m3){
   // contact réel : la touche part quand un pied (orteil de la pose affichée) arrive au ballon ; sinon touche forcée si le ballon
   // n'a pas été touché depuis 1,4 période prévue (le pied ne l'a pas rejoint)
   tch=false;const since=G.time-(b.dtT||0);let fd=9;
-  if(!first&&since>.16&&m3.B&&m3.B.LeftToeBase){const V=DRV||(DRV=new THREE.Vector3());for(const fn of['LeftToeBase','RightToeBase']){m3.B[fn].getWorldPosition(V);fd=Math.min(fd,Math.hypot(V.x+52.5-b.x,V.z+34-b.y))}if(fd<.26&&fwd>-.1)tch=true}
+  if(!first&&since>.16&&m3.B&&m3.B.LeftToeBase){const V=DRV||(DRV=new THREE.Vector3());for(const fn of['LeftToeBase','RightToeBase']){m3.B[fn].getWorldPosition(V);fd=Math.min(fd,Math.hypot(V.x+52.5-b.x,V.z+34-b.y))}if(fd<(d>.85?.4:.26)&&fwd>-.1)tch=true}
   const forced=!first&&!tch&&since>1.4*N/cad;if(forced)tch=true;
   const turn=!tch&&!first&&G.time-(b.dtT||0)>.12&&d<1.8&&(lat>.45||fwd<.05||(bsp>.6&&(b.vx*ux+b.vy*uy)/bsp<.8));
   // réception / récupération : le ballon garde sa course jusqu'à ce qu'un pied le touche vraiment
@@ -214,9 +214,8 @@ function dribFree(o,b,dt,sp,tch,m3){
     let pr=0;for(const q of other(o.team).pl)if(q.role!=='GK'){const e=dist(q,b);if(e<1.6)pr=Math.max(pr,1-e/1.6)}
     if(pr>0){const sk=clamp(((o.team.T.s[1]||75)-60)/35,0,1),er=pr*(.35-.25*sk)*(rnd()*2-1),c=Math.cos(er),s2=Math.sin(er),w=1+pr*(.3-.2*sk)*rnd();[vx,vy]=[(vx*c-vy*s2)*w,(vx*s2+vy*c)*w]}
     b.vx=vx;b.vy=vy;b.dtT=G.time;b.dtO=o;if(ADBG.on&&tch)ADBG.tev.push({p:o,t:G.time,forced});DRS[forced?'f':tch?'c':turn?'v':'p']++;BDBG.contact(b,first?'contrôle':turn?'virage':pr>.3?'touche sous pression':'touche')}
-  // conduite serrée : si le ballon s'écarte à plus de 0,85 m (changement de direction, accélération), le joueur le ramène
-  // progressivement vers son pied au lieu de le laisser filer
-  if(!first&&d>.85&&d<DRLOSS){const T=.3,tx=o.x+o.vx*T+ux*DRLEAD,ty=o.y+o.vy*T+uy*DRLEAD,k=Math.min(1,dt*5);b.vx+=((tx-b.x)/T-b.vx)*k;b.vy+=((ty-b.y)/T-b.vy)*k}
+  // conduite serrée : ballon écarté à plus de 0,85 m : pas d'attraction à distance, le pied va le chercher
+  // (portée de touche élargie à 0,4 m ci-dessus) ; à défaut, la touche forcée le ramène
   {const f=Math.exp(-KF*dt);b.vx*=f;b.vy*=f;b.x+=b.vx*dt;b.y+=b.vy*dt}
   if(d>DRLOSS){Object.assign(b,{owner:null,kicker:o,kt:G.time,touch:o,lastTeam:o.team,target:null,shot:false,lost:G.time});b.lk=null;b.dtO=null;G.skTxt={p:o,txt:'Touche trop longue',t:G.time};BDBG.contact(b,'ballon perdu')}}
 function ballPhys(dt,live){
