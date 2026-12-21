@@ -218,6 +218,14 @@ function dribFree(o,b,dt,sp,tch,m3){
   // (portée de touche élargie à 0,4 m ci-dessus) ; à défaut, la touche forcée le ramène
   {const f=Math.exp(-KF*dt);b.vx*=f;b.vy*=f;b.x+=b.vx*dt;b.y+=b.vy*dt}
   if(d>DRLOSS){Object.assign(b,{owner:null,kicker:o,kt:G.time,touch:o,lastTeam:o.team,target:null,shot:false,lost:G.time});b.lk=null;b.dtO=null;G.skTxt={p:o,txt:'Touche trop longue',t:G.time};BDBG.contact(b,'ballon perdu')}}
+/* contact gardien-ballon (après la présélection par rayon) : volumes du corps orientés dans le repère du gardien
+   (av = vers son camp adverse, lat = sur le côté, z = hauteur). Debout : corps ± 0,35 m, bras jusqu'à 1,05 m de côté
+   entre 0 et 2 m, mains levées jusqu'à 2,45 m près de l'axe. Plongeon : le corps s'allonge du côté du plongeon (p.dvs)
+   jusqu'à 1,9 m selon la progression, dans une bande de hauteur fixée par p.dvh ; de l'autre côté, seul le corps (0,4 m). */
+function gkReach(gk,b,tm){const av=(b.x-gk.x)*tm.dir,ly=b.y-gk.y,z=b.z;if(Math.abs(av)>.9)return false;
+  if(gk.dive>0&&gk.dvT){const q=1-gk.dive/gk.dvT,ext=.5+1.4*Math.min(1,q/.4),s=ly*gk.dvs,h=gk.dvh||0;
+    return s>-.4&&s<ext&&z<.9+h*1.5&&z>=(h>=1?.4:0)}
+  const a=Math.abs(ly);return z<2?a<1.05:z<2.45&&a<.6}
 function ballPhys(dt,live){
   const b=G.ball;{const o=b.owner;if(o&&o.wu){if(G.phase!=='play'||!o.hand)o.wu=null;else{o.vx*=.85;o.vy*=.85;if(G.time>=o.wu.t){const w=o.wu;o.wu=null;o.wuF=1;try{passTo(o,w.m,w.type)}finally{o.wuF=0}}}}}if(G.kq&&live&&kickHold(dt))return;
   if(b.owner){b.spin=0;const o=b.owner,sp=Math.hypot(o.vx,o.vy),m3=o.m3,syn=m3&&m3.hm&&m3.lph!=null&&HM.cyc&&sp>.6&&!o.locked&&!o.hand&&!G.drOff;const dr0=o.dr||0;if(syn){let f=m3.lph+HMDRP;o.dr=Math.floor(dr0)+(f-Math.floor(f));if(o.dr<dr0-.5)o.dr+=1}else o.dr=dr0+dt*(sp>.6?1.3+sp*.13:0);const tch=Math.floor(o.dr)>Math.floor(dr0)&&sp>.6;
@@ -231,7 +239,7 @@ function ballPhys(dt,live){
     const sp=Math.hypot(b.vx,b.vy);
     for(const tm of G.teams){const gk=tm.gk,bA=tm.dir>0?b.x:PW-b.x;
       if((G.koPass&&tm!==G.koPass)||gk.stun>0||(b.kicker===gk&&G.time-b.kt<.3)||bA>16.5||Math.abs(b.y-34)>20.2||b.z>2.6)continue;
-      if(dist(gk,b)<1.5+(tm.T.s[4]-75)*.02+(gk.dive>0?.9:0)){
+      if(dist(gk,b)<1.5+(tm.T.s[4]-75)*.02+(gk.dive>0?.9:0)&&gkReach(gk,b,tm)){
         if(b.kicker&&b.kicker.team===tm&&b.kicker!==gk&&!b.shot&&b.touch&&b.touch.team===tm){b.bp=true;continue}
         if(sp<13){if(G.time-G.lastShot<2)hooks.com('catch',{tm});possess(gk);gk.hand=true;gk.locked=false;return}
         if(b.roll!==b.kt){b.roll=b.kt;const lat=Math.abs(b.y-gk.y),K=G.shotK&&G.time-G.shotK.t<2.5?G.shotK.k:'',rb=G.time-(tm.svT||-9)<4;
@@ -265,4 +273,4 @@ function ballPhys(dt,live){
   }else if(b.y<0||b.y>PH){b.owner=null;const tm=other(b.lastTeam),x=clamp(b.x,1,PW-1),y=b.y<0?0:PH;b.vx=b.vy=0;hooks.dead('throw',tm,x,y)}
 }
 
-export { BDBG, kick, powPass, passTo, fkPw, fkSim, shoot, predict, intercept, possess, KWN, kickHold, kickRel, ballStep, DRN, DRLOSS, DRLEAD, DRV, DRS, KST, dribFree, ballPhys };
+export { gkReach, BDBG, kick, powPass, passTo, fkPw, fkSim, shoot, predict, intercept, possess, KWN, kickHold, kickRel, ballStep, DRN, DRLOSS, DRLEAD, DRV, DRS, KST, dribFree, ballPhys };
