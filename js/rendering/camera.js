@@ -13,7 +13,19 @@ import { G } from '../core/state.js';
   const P=new THREE.Vector3(pos[0]-52.5,pos[2],pos[1]-34),L=new THREE.Vector3(look[0]-52.5,look[2],look[1]-34);
   if(!R.cp||q&&q.snapC!==q.cam){R.cp=P.clone();R.cl=L.clone();if(q)q.snapC=q.cam}else{const k=Math.min(1,dt*(q?6:3.5));R.cp.lerp(P,k);R.cl.lerp(L,k)}
   cam.position.copy(R.cp);cam.lookAt(R.cl)}
+/* TV2 : angles de ralenti. 'low' = caméra basse (1 m) dans le dos / côté du buteur, qui reste où elle était au moment
+   de la frappe et suit le ballon qui part ; 'post' = caméra poteau, juste derrière la ligne de but, à l'extérieur du montant
+   du côté où entre le ballon (2,4 m à l'extérieur du montant, 0,95 m de haut), cadrée sur la bouche du but et le filet. Coupure franche à chaque segment (S.cp remis à null). */
+function rpCamTV(cam,dt,S,b,g,sg){let P,L;const V=(x,y,h)=>new THREE.Vector3(x-52.5,h,y-34);
+  if(g.cam==='low'){const p=S.sh&&S.sh.x!=null?S.sh:b,gdx=S.gx-p.x,gdy=34-p.y,d=Math.hypot(gdx,gdy)||1,ux=gdx/d,uy=gdy/d,side=p.y<34?-1:1;
+    if(S.cur<S.kt||!S.kp){if(S.cur<S.kt+.02)S.kp=[p.x-ux*4.2-uy*side*1.8,p.y-uy*4.2+ux*side*1.8]}
+    P=V(S.kp?S.kp[0]:p.x-ux*4.2,S.kp?S.kp[1]:p.y-uy*4.2,1.05);
+    L=S.cur<S.kt?V(p.x*.55+b.x*.45+ux*1.5,p.y*.55+b.y*.45+uy*1.5,.75):V(b.x,b.y,Math.max(.4,b.z*.8))}
+  else{const sd=S.gy<34?-1:1,py=34+sd*(3.66+2.4);P=V(S.gx+sg*.35,py,.95);L=V(S.gx+sg*.5+(b.x-S.gx)*.3,b.y*.5+34*.5,Math.max(.8,b.z*.85))}
+  if(!S.cp){S.cp=P.clone();S.cl=L.clone()}else{S.cp.lerp(P,Math.min(1,dt*(g.cam==='post'?1.5:3)));S.cl.lerp(L,Math.min(1,dt*(g.cam==='post'?5:6)))}
+  cam.position.copy(S.cp);cam.lookAt(S.cl)}
 function rpCam(cam,dt){const S=G.rpS,b=G.ball,g=S.segs[S.k],sg=S.gx>52.5?1:-1;let P,L;
+  if(g.cam==='low'||g.cam==='post'){rpCamTV(cam,dt,S,b,g,sg);return}
   if(g.cam==='goal'){P=[S.gx+sg*7,34+(b.y-34)*.35,3.4];L=[b.x,b.y,.9]}
   else{const vx=b.x-(S.lx??b.x),vy=b.y-(S.ly??b.y);S.lx=b.x;S.ly=b.y;P=[b.x-sg*6.5,b.y+(b.y<34?-7:7),3.2];L=[b.x+sg*2,b.y,.8]}
   const Pv=new THREE.Vector3(P[0]-52.5,P[2],P[1]-34),Lv=new THREE.Vector3(L[0]-52.5,L[2],L[1]-34);
