@@ -132,7 +132,10 @@ function coachTick(dt){if(!G.coach)return;for(const[i,c]of G.coach.entries()){c.
    Angle 1 (0,45x) : caméra basse au ras de la pelouse dans le dos / côté du buteur, de la prise d'élan au départ du ballon.
    Angle 2 (0,25x) : coupure 0,8 s avant l'entrée du ballon vers une caméra poteau juste à côté du but (filets qui gonflent).
    Temps en secondes de jeu (G.time) : gt = but, kt = dernière frappe (b.kt), bornée si inconnue ou trop ancienne. */
-function startReplay(nx){const gt=G.goalT,B=G.rb&&G.rb.buf;if(!B||B.length<30||!R3.ok){nx();return}
+/* TV4 : entrée du ralenti derrière un volet aux couleurs de l'équipe qui a marqué (la coupure se fait écran couvert) */
+function startReplay(nx){const B=G.rb&&G.rb.buf;if(!B||B.length<30||!R3.ok){nx();return}
+  if(hooks.tvWipe){G.phaseT=99;const g0=G;hooks.tvWipe(G.cel,()=>{if(G===g0&&G.phase==='goal')startReplayNow(nx)},'RALENTI');return}startReplayNow(nx)}
+function startReplayNow(nx){const gt=G.goalT,B=G.rb&&G.rb.buf;
   const gx=G.rpGx,b=G.ball;let kt=b.kt;if(kt==null||kt>gt-.05||gt-kt>3.5)kt=gt-1;
   const cut=Math.max(kt+.12,gt-.8),t0=Math.max(kt-1.7,B[0]&&B[0].t!=null?B[0].t:kt-1.7),sh=b.touch||b.kicker||null;
   G.rpS={segs:[{t0,t1:cut,sp:.45,cam:'low'},{t0:cut,t1:gt+.7,sp:.25,cam:'post'}],k:0,cur:t0,save:refSave(),nx,gx,el:0,cp:null,cl:null,kt,sh,gy:clamp(b.y,30.4,37.6)};
@@ -141,10 +144,12 @@ function startReplay(nx){const gt=G.goalT,B=G.rb&&G.rb.buf;if(!B||B.length<30||!
   /* habillage : le badge LIVE du logo F2A en coin devient RALENTI le temps du replay */const lv=$('#mlogo .live');if(lv){G.rpS.lv=lv.innerHTML;lv.innerHTML='<i></i>RALENTI'}}
 function rpClr(){for(const tm of G.teams)for(const p of tm.pl){const m=p.m3;if(m&&m.one){try{m.one.a.stop()}catch(e){}m.one=null}if(m)m.celQ=null}}
 function padPressed(){const gp=(navigator.getGamepads?[...navigator.getGamepads()]:[]).filter(Boolean);return gp.some(g=>g.buttons.some(b=>b&&b.pressed))}
-function endReplay(){const S=G&&G.rpS;if(!S)return;G.rpS=null;{const lv=$('#mlogo .live');if(lv&&S.lv!=null)lv.innerHTML=S.lv}refRestore(S.save);rpClr();const el=$('#rpb');if(el)el.classList.add('hidden');G.phase='goal';S.nx()}
-function replayTick(dt){const S=G.rpS;if(!S||G.paused)return;S.el+=dt;const g=S.segs[S.k],c0=S.cur;S.cur+=dt*g.sp;rpEv(c0,Math.min(S.cur,g.t1));
+/* TV4 : retour au jeu (vers le coup d'envoi) derrière un volet ; S.out évite un double déclenchement pendant le volet */
+function endReplay(){const S=G&&G.rpS;if(!S||S.out)return;if(hooks.tvWipe){S.out=1;const g0=G;hooks.tvWipe(G.cel,()=>{if(G===g0&&G.rpS===S)endReplayNow()},'LIVE');return}endReplayNow()}
+function endReplayNow(){const S=G&&G.rpS;if(!S)return;G.rpS=null;{const lv=$('#mlogo .live');if(lv&&S.lv!=null)lv.innerHTML=S.lv}refRestore(S.save);rpClr();const el=$('#rpb');if(el)el.classList.add('hidden');G.phase='goal';S.nx()}
+function replayTick(dt){const S=G.rpS;if(!S||G.paused||S.out)return;S.el+=dt;const g=S.segs[S.k],c0=S.cur;S.cur+=dt*g.sp;rpEv(c0,Math.min(S.cur,g.t1));
   {const pp=padPressed();if(pp&&!S.pb&&S.el>.4){endReplay();return}S.pb=pp}
-  if(S.cur>g.t1){S.k++;if(S.k>=S.segs.length){endReplay();return}S.cur=S.segs[S.k].t0;S.cp=null}
+  if(S.cur>g.t1){S.k++;if(S.k>=S.segs.length){S.k=S.segs.length-1;S.cur=S.segs[S.k].t1;endReplay();return}S.cur=S.segs[S.k].t0;S.cp=null}
   refShow(Math.min(S.cur,S.segs[S.k].t1),dt*g.sp)}
 document.addEventListener('keydown',e=>{if(G&&G.rpS&&!G.paused&&!document.body.classList.contains('modal')&&e.code!=='Escape'){e.preventDefault();endReplay()}},true);
 {const subK=e=>{if(G&&G.phase==='sub'&&G.subS&&!G.paused&&!document.body.classList.contains('modal')&&G.time-G.subS.t0>1){if(e.type==='keydown'&&(e.code==='Escape'||e.code==='KeyP'))return;if(e.type==='pointerdown'&&!(e.target.closest&&e.target.closest('#wrap')))return;G.subSkip=1}};document.addEventListener('keydown',subK,true);document.addEventListener('pointerdown',subK)}

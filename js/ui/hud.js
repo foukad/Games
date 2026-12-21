@@ -170,4 +170,21 @@ export function setTbMode(v){ tbMode = v; return v; }
 export function setPadUIprev(v){ padUIprev = v; return v; }
 export function setPadNavT(v){ padNavT = v; return v; }
 
-export { tvOn, tvApply, tkE, ticker, tkScore, tkSub, ambTick, tkTick, REFF, REFL, refNames, showLineups, endLineups, luTick, motm, banner, pwBar, SHK, HBL, chBar, fkHud, hud3d, offHud, penHud, spHud, thruHud, skHud, tbMode, updTouch, hudText, box, togglePause, showEnd, subMenu, toggleFS, GP, PADPREV, padUIprev, padNavT };
+/* ---------- TV4 : volet TV (« wipe ») aux couleurs de l'équipe ----------
+   Trois bandes obliques (couleur du maillot, jaune F2A, bandeau sombre avec le logo) balaient l'image de gauche à droite.
+   L'écran est entièrement couvert à mi-course : mid() y fait la coupure (entrée du ralenti, retour au coup d'envoi).
+   Mouvement réduit demandé par le système, ou pas de #wrap : coupure immédiate sans animation. */
+let TVW_CSS=false;
+function tvWipe(tm,mid,label){const w=document.getElementById('wrap'),go=()=>{try{mid&&mid()}catch(e){console.warn('tvWipe',e)}};
+  if(!w||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){go();return}
+  if(!TVW_CSS){TVW_CSS=true;const st=document.createElement('style');st.textContent=`.tvw{position:absolute;inset:0;z-index:27;pointer-events:none;overflow:hidden}
+.tvw i{position:absolute;top:-20%;bottom:-20%;left:0;width:150%;transform:translateX(-160%) skewX(-18deg);animation:tvw .5s cubic-bezier(.7,0,.3,1) forwards}
+.tvw i:nth-child(1){left:16%}.tvw i:nth-child(2){left:8%;animation-delay:.04s}.tvw i:nth-child(3){animation-delay:.08s;display:flex;align-items:center;justify-content:center}
+.tvw b{transform:skewX(18deg);font:900 clamp(22px,5vw,54px)/1 "Saira Condensed",Impact,sans-serif;letter-spacing:.06em;color:#fff}.tvw b em{color:#ffd400;font-style:normal}
+@keyframes tvw{0%{transform:translateX(-160%) skewX(-18deg)}46%,54%{transform:translateX(-25%) skewX(-18deg)}100%{transform:translateX(130%) skewX(-18deg)}}`;document.head.appendChild(st)}
+  const c=(tm&&tm.sh)||'#e0161b',el=document.createElement('div');el.className='tvw';el.setAttribute('aria-hidden','true');
+  el.innerHTML=`<i style="background:${c}"></i><i style="background:#ffd400"></i><i style="background:#0b1020"><b><em>F2A</em> ${label?tkE(label):'ARENA'}</b></i>`;
+  w.appendChild(el);setTimeout(go,300);setTimeout(()=>el.remove(),720)}
+provideHooks({ get tvWipe() { return tvWipe; } });
+
+export { tvWipe, tvOn, tvApply, tkE, ticker, tkScore, tkSub, ambTick, tkTick, REFF, REFL, refNames, showLineups, endLineups, luTick, motm, banner, pwBar, SHK, HBL, chBar, fkHud, hud3d, offHud, penHud, spHud, thruHud, skHud, tbMode, updTouch, hudText, box, togglePause, showEnd, subMenu, toggleFS, GP, PADPREV, padUIprev, padNavT };
