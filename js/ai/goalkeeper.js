@@ -3,7 +3,7 @@ import { hooks, provideHooks } from '../core/state.js';
 import { clamp, dist, rnd } from '../core/utils.js';
 import { GY0, GY1, PW } from '../config/constants.js';
 import { G, KF, any, edge, other } from '../core/state.js';
-import { kick, passTo, possess, predict } from '../physics/ball.js';
+import { ballStep, kick, passTo, possess, predict } from '../physics/ball.js';
 import { steer } from '../physics/movement.js';
 
 /* noms lus par des modules de couche inférieure via state.hooks (accès paresseux : pas de dépendance circulaire) */
@@ -48,6 +48,19 @@ function gkClaim(p){const tm=p.team,b=G.ball,gx=tm.dir>0?0:PW,opp=other(tm),sg=h
   for(const o of opp.pl){if(o.stun>0||o.role==='GK')continue;const so=hooks.maxSpd(o)*1.1;for(let t=.05;t<tO&&t<2.4;t+=.08){const z=b.z+b.vz*t-4.9*t*t;if(z>2.2)continue;const pp=predict(t);if(Math.hypot(pp.x-o.x,pp.y-o.y)<=so*t+.9){tO=t;break}}}
   const mate=tm.pl.some(m=>m!==p&&dist(m,b)<2.5&&dist(m,b)<dist(p,b));
   if(mate&&tO>1)return null;return tG<tO-.12||(Math.abs(q.x-gx)<5.5&&tG<tO+.05)?q:null}
+/* franchissement de la ligne du gardien : simulation de ballStep (pas fixe 1/120 s) sur une copie du ballon, effet Magnus et
+   rebonds compris, interpolée entre les deux pas qui encadrent la ligne. Cache : on garde l'état simulé à chaque pas et on le
+   compare au ballon réel au même instant (pas k-1, k, k+1 selon l'ordre IA/physique dans le pas) ; tout écart sur x, y, z, vx,
+   vy, vz, spin ou un porteur invalide le cache. Un ballon libre suit exactement ballStep (mêmes opérations), l'écart normal
+   est donc nul : la tolérance de 1e-6 ne couvre que l'arrondi flottant, toute vraie déviation (poteau, contact) la dépasse. */
+const GKX={},GKTOL=1e-6;gkCross.X=GKX;
+function gkHit(b,k){const S=GKX.S;if(k<0||k*7>=S.length)return false;const o=k*7;
+  return Math.abs(b.x-S[o])<GKTOL&&Math.abs(b.y-S[o+1])<GKTOL&&Math.abs(b.z-S[o+2])<GKTOL&&Math.abs(b.vx-S[o+3])<GKTOL&&Math.abs(b.vy-S[o+4])<GKTOL&&Math.abs((b.vz||0)-S[o+5])<GKTOL&&Math.abs((b.spin||0)-S[o+6])<GKTOL}
+function gkCross(b,lx){const now=G.time,h=1/120,key=Math.round(lx*4);
+  if(!b.owner&&GKX.key===key&&GKX.S){const k=Math.round((now-GKX.t0)/h);const m=gkHit(b,k)?k:gkHit(b,k-1)?k-1:gkHit(b,k+1)?k+1:-1;if(m>=0){GKX.hit=(GKX.hit||0)+1;return GKX.r?{...GKX.r,t:(GKX.r.I-m)*h}:null}}
+  const c={x:b.x,y:b.y,z:b.z,vx:b.vx,vy:b.vy,vz:b.vz||0,spin:b.spin||0},S=[c.x,c.y,c.z,c.vx,c.vy,c.vz,c.spin];let r=null;
+  for(let i=1;i<=192;i++){const x0=c.x,y0=c.y,z0=c.z;ballStep(c,h);S.push(c.x,c.y,c.z,c.vx,c.vy,c.vz,c.spin);if((x0-lx)*(c.x-lx)<=0&&c.x!==x0){const u=(lx-x0)/(c.x-x0);r={I:i-1+u,y:y0+(c.y-y0)*u,z:z0+(c.z-z0)*u,va:Math.abs(c.vx)};break}if(!c.vx&&!c.vy)break}
+  GKX.key=b.owner?null:key;GKX.t0=now;GKX.S=S;GKX.r=r;GKX.n=(GKX.n||0)+1;return r?{...r,t:r.I*h}:null}
 function gkAI(p,dt){
   const tm=p.team,b=G.ball,gx=tm.dir>0?0:PW,S4=tm.T.s[4];p.faceB=0;
   if(b.owner===p){{const mo=p.m3&&p.m3.one;if(mo&&/^(dive[LR]|gkblock|gkDiveJ|gkLow|gkmiss)$/.test(mo.n)&&G.time<mo.end-.2){p.dvx=p.dvy=0;p.vx*=.7;p.vy*=.7;if(G.time-mo.t0>.9)mo.a.timeScale=Math.max(mo.a.timeScale,1.5);return}}p.hold+=dt;const h=p.hold;
@@ -63,10 +76,10 @@ function gkAI(p,dt){
   {const mo=p.m3&&p.m3.one;if(!(p.dive>0)&&mo&&/^(dive[LR]|gkblock|gkDiveJ|gkLow|gkmiss)$/.test(mo.n)&&G.time<mo.end-.2&&b.owner!==p){p.dvx=p.dvy=0;p.vx*=.7;p.vy*=.7;mo.a.timeScale=Math.max(mo.a.timeScale,1.6);return}}
   if(p.dive>0){p.dive-=dt;const q=1-Math.max(0,p.dive)/p.dvT,v=p.dvV*(q<.14?.55+q/.14*.45:Math.pow(Math.max(0,1-(q-.14)/.7),1.3));p.dvx=0;p.dvy=p.dvs*v;p.vy=p.dvy;p.vx*=.9;p.ready=0;if(p.dive<=0){p.dive=0;p.stun=(p.m3&&p.m3.hm?.85:.55)+rnd()*.25}return}
   p.ready=0;p.faceB=1;
-  if(!b.owner&&b.vx*-tm.dir>3){const kk=b.z>.6||b.vz>2.5?.2:KF,rr=(p.x-b.x)*kk/b.vx,t=rr>0&&rr<.97?-Math.log(1-rr)/kk:-1,ff=t>0?(1-Math.exp(-kk*t))/kk:0;if(t>0&&t<1.6){const py=clamp(b.y+b.vy*ff,GY0-1.5,GY1+1.5),dy=py-p.y,za=b.z+b.vz*t-4.9*t*t;
+  if(!b.owner&&b.vx*-tm.dir>3){const X=gkCross(b,p.x),t=X?X.t:-1;if(t>0&&t<1.6){const py=clamp(X.y,GY0-1.5,GY1+1.5),dy=py-p.y,za=X.z;
     const rt=clamp(.22-(S4-75)*.006,.1,.28),react=G.time-G.lastShot>rt||!b.shot;
     if(!react){p.dvx=p.dvy=0;p.ready=1;return}
-    const va=Math.abs(b.vx)*Math.exp(-kk*t);if(va>6.5&&(va>10||Math.abs(dy)>1.3)&&t<Math.min(.5,.3+Math.abs(dy)*.05)&&Math.abs(dy)>1&&Math.abs(dy)<5.2&&za<2.7){const dur=clamp(Math.max(t/.7,.45+Math.abs(dy)*.05),.5,.9);p.dive=p.dvT=dur;p.dvs=Math.sign(dy);p.dvV=clamp((Math.abs(dy)-.35)/(.413*dur),2.5,8.6)*Math.min(1.08,spd);p.dvh=za>1.55?1:za<.55?0:.5;p.diveT=G.time;
+    const va=X.va;if(va>6.5&&(va>10||Math.abs(dy)>1.3)&&t<Math.min(.5,.3+Math.abs(dy)*.05)&&Math.abs(dy)>1&&Math.abs(dy)<5.2&&za<2.7){const dur=clamp(Math.max(t/.7,.45+Math.abs(dy)*.05),.5,.9);p.dive=p.dvT=dur;p.dvs=Math.sign(dy);p.dvV=clamp((Math.abs(dy)-.35)/(.413*dur),2.5,8.6)*Math.min(1.08,spd);p.dvh=za>1.55?1:za<.55?0:.5;p.diveT=G.time;
       p.anim={n:'gkblock',t:G.time,left:-p.dvs*p.fx>0};p.vy=p.dvs*p.dvV*.55;p.dvy=p.vy;p.dvx=0;return}
     steer(p,p.x,py,(t<.5?1.6:1.15)*spd);p.ready=1;return}}
   if(!b.owner&&bA<26&&Math.abs(b.y-34)<24){const c=gkClaim(p);if(c){p.faceB=0;p.claim=G.time;steer(p,c.x,c.y,1.25*spd);return}}
@@ -82,4 +95,4 @@ function gkAI(p,dt){
   if(dd<.25){p.dvx*=.6;p.dvy*=.6}else steer(p,tx,ty,thr&&bA<40?(dd>3?1.2:.72)*spd:.9);p.ready=thr&&bA<32?1:0;
 }
 
-export { gkLongT, gkRelease, gkShortT, gkHuman, protGK, gkClaim, gkAI };
+export { gkCross, gkLongT, gkRelease, gkShortT, gkHuman, protGK, gkClaim, gkAI };
