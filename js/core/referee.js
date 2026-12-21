@@ -128,14 +128,20 @@ function refReact(tm,lvl){if(!G||!tm)return;const c=coachSt(tm);if(!c.out){c.a=M
 function protStep(p){const P=G.prot,dx=P.rx-p.x,dy=P.ry-p.y,d=Math.hypot(dx,dy)||1;if(d>1.7){const v=Math.min(3.2,(d-1.7)*2);p.dvx=dx/d*v;p.dvy=dy/d*v}p.fx=dx/d;p.fy=dy/d;if(d<2.4&&!p.protA){p.protA=1;p.anim={n:'clap',t:G.time}}}
 function coachTick(dt){if(!G.coach)return;for(const[i,c]of G.coach.entries()){c.a=Math.max(0,c.a-dt*.025);if(!(G.ref&&G.ref.role==='main')&&!c.out&&c.a>.9){const tm=G.teams[i];if(!c.w){c.w=1;c.a=.4;hooks.banner('Avertissement',`Sélectionneur de ${tm.T.n}`,1.6)}else{c.out=1;hooks.banner('Sélectionneur expulsé',tm.T.n,2)}}}}
 
-/* ---------- replay automatique après un but : deux angles au ralenti, passable ---------- */
+/* ---------- TV2 : ralenti de but cinématique, deux angles, passable ----------
+   Angle 1 (0,45x) : caméra basse au ras de la pelouse dans le dos / côté du buteur, de la prise d'élan au départ du ballon.
+   Angle 2 (0,25x) : coupure 0,8 s avant l'entrée du ballon vers une caméra poteau juste à côté du but (filets qui gonflent).
+   Temps en secondes de jeu (G.time) : gt = but, kt = dernière frappe (b.kt), bornée si inconnue ou trop ancienne. */
 function startReplay(nx){const gt=G.goalT,B=G.rb&&G.rb.buf;if(!B||B.length<30||!R3.ok){nx();return}
-  const gx=G.rpGx;G.rpS={segs:[{t0:gt-2.4,t1:gt+.4,sp:.58,cam:'goal'},{t0:gt-3.6,t1:gt+.3,sp:.9,cam:'track'}],k:0,cur:gt-2.4,save:refSave(),nx,gx,el:0,cp:null,cl:null};
+  const gx=G.rpGx,b=G.ball;let kt=b.kt;if(kt==null||kt>gt-.05||gt-kt>3.5)kt=gt-1;
+  const cut=Math.max(kt+.12,gt-.8),t0=Math.max(kt-1.7,B[0]&&B[0].t!=null?B[0].t:kt-1.7),sh=b.touch||b.kicker||null;
+  G.rpS={segs:[{t0,t1:cut,sp:.45,cam:'low'},{t0:cut,t1:gt+.7,sp:.25,cam:'post'}],k:0,cur:t0,save:refSave(),nx,gx,el:0,cp:null,cl:null,kt,sh,gy:clamp(b.y,30.4,37.6)};
   G.phase='replay';G.phaseT=99;rpClr();$('#ban').classList.add('hidden');let el=$('#rpb');if(!el){el=document.createElement('div');el.id='rpb';$('#wrap').appendChild(el);el.addEventListener('click',e=>{e.stopPropagation();if(G&&!G.paused&&!document.body.classList.contains('modal'))endReplay()})}
-  el.innerHTML='<b>⟲ REPLAY</b><span>'+(hooks.TOUCH?'Touche pour passer':'Une touche pour passer')+'</span>';el.classList.remove('hidden');G.rpS.pb=padPressed()}
+  el.innerHTML='<b>RALENTI</b><span>'+(hooks.TOUCH?'Touche pour passer':'Passe, Tir ou Start pour passer')+'</span>';el.classList.remove('hidden');G.rpS.pb=padPressed();
+  /* habillage : le badge LIVE du logo F2A en coin devient RALENTI le temps du replay */const lv=$('#mlogo .live');if(lv){G.rpS.lv=lv.innerHTML;lv.innerHTML='<i></i>RALENTI'}}
 function rpClr(){for(const tm of G.teams)for(const p of tm.pl){const m=p.m3;if(m&&m.one){try{m.one.a.stop()}catch(e){}m.one=null}if(m)m.celQ=null}}
 function padPressed(){const gp=(navigator.getGamepads?[...navigator.getGamepads()]:[]).filter(Boolean);return gp.some(g=>g.buttons.some(b=>b&&b.pressed))}
-function endReplay(){const S=G&&G.rpS;if(!S)return;G.rpS=null;refRestore(S.save);rpClr();const el=$('#rpb');if(el)el.classList.add('hidden');G.phase='goal';S.nx()}
+function endReplay(){const S=G&&G.rpS;if(!S)return;G.rpS=null;{const lv=$('#mlogo .live');if(lv&&S.lv!=null)lv.innerHTML=S.lv}refRestore(S.save);rpClr();const el=$('#rpb');if(el)el.classList.add('hidden');G.phase='goal';S.nx()}
 function replayTick(dt){const S=G.rpS;if(!S||G.paused)return;S.el+=dt;const g=S.segs[S.k],c0=S.cur;S.cur+=dt*g.sp;rpEv(c0,Math.min(S.cur,g.t1));
   {const pp=padPressed();if(pp&&!S.pb&&S.el>.4){endReplay();return}S.pb=pp}
   if(S.cur>g.t1){S.k++;if(S.k>=S.segs.length){endReplay();return}S.cur=S.segs[S.k].t0;S.cp=null}
