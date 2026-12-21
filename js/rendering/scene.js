@@ -532,7 +532,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
     if(m.head)m.head.rotation.x=-m.body.rotation.x*.6;
   }
 
-  function mxHuman(pal,num,name){if(HM.ok)return hmBuild(T,sc,pal,num,name,ctex,GEO,cd,{eco:ECO(),hi:!hooks.TOUCH});const root=T.SkeletonUtils.clone(MX.tpl),s=1.8/MX.H*(.95+rnd()*.1);root.scale.setScalar(s);const cols=pal.map(c=>new T.Color(c));
+  function mxHuman(pal,num,name){if(HM.ok)return hmBuild(T,sc,pal,num,name,ctex,GEO,cd,{eco:ECO(),hi:!hooks.TOUCH,rd});const root=T.SkeletonUtils.clone(MX.tpl),s=1.8/MX.H*(.95+rnd()*.1);root.scale.setScalar(s);const cols=pal.map(c=>new T.Color(c));
     root.traverse(o=>{if(!o.isSkinnedMesh)return;const R=MX.reg[o.userData.mi],src=o.geometry,ge=new T.BufferGeometry();for(const k in src.attributes)ge.setAttribute(k,src.attributes[k]);ge.setIndex(src.index);
       const ca=new Float32Array(R.length*3);for(let i=0;i<R.length;i++){const c=cols[R[i]];ca[i*3]=c.r;ca[i*3+1]=c.g;ca[i*3+2]=c.b}ge.setAttribute('color',new T.BufferAttribute(ca,3));o.geometry=ge;o.material=MX.mat;o.castShadow=true;o.frustumCulled=false});
     const g=new T.Group();g.rotation.order='YXZ';g.add(root);sc.add(g);const mixer=new T.AnimationMixer(root),act={};for(const n in MX.clips)act[n]=mixer.clipAction(MX.clips[n]);
@@ -734,6 +734,12 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
     if(!R3.noGL){if(fx)fx.render(dt);else rd.render(sc,cam)}
   };
   R3.dispose=()=>{try{rd.dispose();rd.forceContextLoss();sc.traverse(o=>{if(o.geometry)o.geometry.dispose()})}catch(e){}};
+  /* pré-chauffage (appelé à la fin de startGame, avant la 1re image jouable) : envoi au GPU de toutes les textures de la scène
+     (maillots CanvasTexture compris) puis compilation de tous les shaders (pelouse onBeforeCompile, joueurs, maillots),
+     et un rendu à blanc complet (R3.render : caméra et ombre déjà placées sur la scène du coup d'envoi, composer + bloom) pour compiler aussi les passes et les matériaux d'ombre des joueurs. */
+  R3.warm=()=>{try{const seen=new Set(),up=t=>{if(t&&t.isTexture&&!seen.has(t)){seen.add(t);rd.initTexture(t)}};
+      sc.traverse(o=>{if(!o.material)return;for(const m of [].concat(o.material)){for(const k in m)up(m[k]);if(m.userData)up(m.userData.kit)}});
+      rd.compile(sc,cam);R3.render(0)}catch(e){console.warn('warm',e)}};
   R3.ok=true;return true;
   }catch(e){console.error(e);R3.err=e.message+" "+(e.stack||"").split("\n")[1];R3.ok=false;return false}
 }
