@@ -25,6 +25,11 @@ for(const fps of[30,60,120]){const b=shot(),ev=120/fps;G.time=0;X.key=null;let e
   ok(e<1e-9,`temps restant à ${fps} FPS`,`${n} appels, erreur max ${(e*1000).toFixed(3)} ms`)}
 // P0.4.2 contact gardien-ballon : présélection par rayon (ancienne règle seule) puis volumes orientés (gkReach)
 {const tm={dir:1},R=g=>1.5+(g.dive>0?.9:0),cas=[
+  ['derrière le gardien',{x:5,y:34,dive:0},{x:4.11,y:35.04,z:0},false],
+  ['ballon bas latéral hors de portée',{x:5,y:34,dive:0},{x:5.2,y:34.9,z:.1},false],
+  ['contact proche du corps',{x:5,y:34,dive:0},{x:4.8,y:34.2,z:1},true],
+  ['contact de la jambe au sol',{x:5,y:34,dive:0},{x:5.4,y:34.5,z:0},true],
+  ['bras à hauteur de poitrine',{x:5,y:34,dive:0},{x:5.4,y:33.05,z:1.3},true],
   ['arrêt debout à portée',{x:5,y:34,dive:0},{x:5.3,y:34.8,z:1},true],
   ['ballon hors de portée (2,3 m de côté, plongeon)',{x:5,y:34,dive:.3,dvT:.6,dvs:1,dvh:.5},{x:5,y:36.3,z:.5},false],
   ['plongeon du bon côté',{x:5,y:34,dive:.3,dvT:.6,dvs:1,dvh:.5},{x:5.2,y:35.6,z:.6},true],
