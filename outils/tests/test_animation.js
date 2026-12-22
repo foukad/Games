@@ -34,7 +34,7 @@ const checks=[];const ok=(cond,label,detail)=>{checks.push({ok:!!cond,label,deta
   const ev=async expr=>{const r=await send('Runtime.evaluate',{expression:expr,awaitPromise:true,returnByValue:true,timeout:300000});if(r.result.exceptionDetails)throw new Error(r.result.exceptionDetails.exception.description);return r.result.result.value};
   // volet TV désactivé : sinon, après un but, le ralenti attend un setTimeout qui ne part jamais dans la boucle synchrone __anim.run() : le match restait figé en phase « goal »
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
-  await send('Page.enable');await send('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('fcstar27',JSON.stringify({intro:false}))}catch(e){};window.__errs=[];(()=>{let a="+SEED+";Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}})();addEventListener('error',e=>window.__errs.push(String(e.message)))"});
+  await send('Page.enable');await send('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('fcstar27',JSON.stringify({intro:false}))}catch(e){};window.__errs=[];(()=>{let a="+SEED+";window.__graine=()=>{a="+SEED+"};Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}})();addEventListener('error',e=>window.__errs.push(String(e.message)))"});
   await send('Page.navigate',{url:`http://127.0.0.1:${PORT}/?v=${Date.now()}`});
   const rep=await ev(`(async()=>{for(let i=0;i<150&&!(window.__anim&&__anim.HM.ok);i++)await new Promise(r=>setTimeout(r,200));if(!window.__anim)return{err:'window.__anim absent'};
     const H=__anim.HM,out={calMs:H.calMs,nat:H.nat,cyc:H.cyc&&Object.fromEntries(Object.entries(H.cyc).map(([k,c])=>[k,c.c])),runv:H.runv,runs:{}};
@@ -42,7 +42,8 @@ const checks=[];const ok=(cond,label,detail)=>{checks.push({ok:!!cond,label,deta
     out.ik=__anim.selfTest({rv:'runStd',ik:true});
     out.dirs={};for(const d of [45,-45,90,-90,135,-135,180]){const r=__anim.selfTest({rv:'runStd',ang:d*Math.PI/180,speeds:[1.5,2.5,3.5]});out.dirs[d]=r.err?r:r.vitesses}
     // match IA contre IA image par image (30 i/s, sans dessin GPU) : sans puis avec synchronisation ballon-pied
-    __fc.cfg.dur=3;const match=async off=>{const sv={nat:H.nat,cyc:H.cyc,runv:H.runv};if(off)H.nat=H.cyc=H.runv=null;__anim.setAnchor(!off);__anim.setIK(!off);__fc.startGame();await new Promise(r=>setTimeout(r,1500));const G=__fc.G;G.kwOff=G.drOff=off;__anim.noGL=true;__anim.ADBG.on=false;__anim.ADBG.toggle();__anim.run(170,30);const st=__anim.stats();Object.assign(H,sv);return{phase:G.phase,score:[G.A.score,G.B.score],...st}};
+    // match reproductible : boucle temps réel arrêtée par run(0) (nombre d'images variable selon la machine), hasard remis à la graine avant le départ
+    __fc.cfg.dur=3;const match=async off=>{__graine();const sv={nat:H.nat,cyc:H.cyc,runv:H.runv};if(off)H.nat=H.cyc=H.runv=null;__anim.setAnchor(!off);__anim.setIK(!off);__fc.startGame();__anim.run(0);const G=__fc.G;await new Promise(r=>setTimeout(r,1500));__graine();G.kwOff=G.drOff=off;__anim.noGL=true;__anim.ADBG.on=false;__anim.ADBG.toggle();__anim.run(170,30);const st=__anim.stats();Object.assign(H,sv);return{phase:G.phase,score:[G.A.score,G.B.score],...st}};
     out.match={sans:await match(true),avec:await match(false)};out.errs=window.__errs||[];
     return out})()`);
   ws.close();ch.kill();srv.close();
