@@ -33,14 +33,17 @@ jobs:
         run: node outils/tests/check_cycles.js
 
       - name: test_gardien
+        if: ${{ !cancelled() }}
         run: node outils/tests/test_gardien.mjs
 
       - name: test_ballon
+        if: ${{ !cancelled() }}
         env:
           CHROME: ${{ steps.chrome.outputs.chrome-path }}
         run: node outils/tests/test_ballon.js
 
       - name: test_animation
+        if: ${{ !cancelled() }}
         env:
           CHROME: ${{ steps.chrome.outputs.chrome-path }}
         run: node outils/tests/test_animation.js
