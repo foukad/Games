@@ -36,6 +36,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node outils/tests/test_gardien.mjs
 
+      - name: test_pressing
+        if: ${{ !cancelled() }}
+        run: node outils/tests/test_pressing.mjs
+
       - name: test_ballon
         if: ${{ !cancelled() }}
         env:
