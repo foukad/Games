@@ -16,10 +16,13 @@ provideHooks({
 });
 
 function segD(o,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy||1,t=clamp(((o.x-a.x)*dx+(o.y-a.y)*dy)/l,0,1);return Math.hypot(a.x+dx*t-o.x,a.y+dy*t-o.y)}
+/* porteur dirigé par le CPU : les coéquipiers hors-jeu ne sont jamais choisis (issue 31), sauf sur les remises en jeu exemptées, comme dans kick().
+   Équipe humaine : assistance inchangée ; en carrière (G.meP), les coéquipiers sont joués par le CPU. */
 function pickPass(p,dx,dy,human,free){if(free){dx=p.team.dir;dy=0}
-  let best=null,bs=-1e9;const opp=other(p.team),AS=human?(cfg.assist??1):0,offL=AS?hooks.offsideSet(p):[];
+  let best=null,bs=-1e9;const opp=other(p.team),AS=human?(cfg.assist??1):0,
+    cpu=!human&&(!p.team.human||!!G.meP&&p!==G.meP)&&!(p.locked&&/^(throw|corner|gk)$/.test(G.spType||'')),offL=AS||cpu?hooks.offsideSet(p):[];
   const fromGK=G.time-(p.team.gkRelT||-99)<6&&p.role!=='GK';
-  for(const m of p.team.pl){if(m===p||(fromGK&&!human&&(m.role==='GK'||(m.x-p.x)*p.team.dir<-2)))continue;
+  for(const m of p.team.pl){if(m===p||(cpu&&offL.includes(m))||(fromGK&&!human&&(m.role==='GK'||(m.x-p.x)*p.team.dir<-2)))continue;
     const ox=m.x-p.x,oy=m.y-p.y,d=Math.hypot(ox,oy);if(d<3||d>55)continue;
     const ang=Math.acos(clamp((ox*dx+oy*dy)/d,-1,1));if(human&&!free&&ang>1.1+.25*(cfg.assist??1))continue;
     let open=8,blk=0;for(const o of opp.pl){open=Math.min(open,dist(o,m));if(segD(o,p,m)<1.5)blk++}
