@@ -6,7 +6,7 @@ Object.assign(globalThis,{location:{search:'',href:'',hostname:''},localStorage:
   document:{querySelector:()=>null,addEventListener(){},createElement:()=>({getContext:()=>null,style:{}})}});globalThis.window=globalThis;let tir=.1;Math.random=()=>tir; // rnd() fixé (tirages déterministes), modifiable par cas
 
 const J=new URL('../../js/',import.meta.url);
-const S=await import(new URL('core/state.js',J)),{pickPass,carrierAI,think}=await import(new URL('ai/tactical.js',J)),{passTo}=await import(new URL('physics/ball.js',J));
+const S=await import(new URL('core/state.js',J)),{pickPass,carrierAI,spCands,think}=await import(new URL('ai/tactical.js',J)),{passTo}=await import(new URL('physics/ball.js',J));
 let fails=0,appels=0;const PW=105;
 const ok=(c,l,d)=>{console.log((c?'OK    ':'ÉCHEC ')+l+(d!=null?'  ('+d+')':''));if(!c)fails++};
 // règle du jeu elle-même : offsideSet() est lue dans core/loop.js (ce module demande un navigateur, il n'est pas importable ici)
@@ -42,9 +42,19 @@ for(const tac of['def','eq','off'])for(const dir of[1,-1]){const m=`${tac}${dir<
   for(const t of['throw','corner','gk']){const s=scene(tac,dir);s.o.locked=true;S.G.spType=t;const r=choix(s);if(r)passTo(s.o,r.m);
     ok(r&&r.m===s.H&&S.G.ball.offs===null,`${m} : remise en jeu exemptée (${t}), cible conservée`,`choix ${n(s,r)}`)}
   {const s=scene(tac,dir);s.o.locked=true;S.G.spType='free';const r=choix(s);ok(r&&r.m===s.R,`${m} : coup franc, cible hors-jeu écartée`,`choix ${n(s,r)}`)}
-  // 5 : centre direct, décidé avant pickPass() : cible dans la surface conservée
-  {const s=scene(tac,dir,{ox:85,oy:8,hx:94,hy:33});appels=0;carrierAI(s.o,1/120);const b=S.G.ball;
-    ok(b.target===s.H&&b.vz>0&&appels===1,`${m} : centre direct inchangé`,`centre vers ${n(s,b.target)}, offsideSet appelé seulement par la frappe`)}
+  // coups francs joués en entier par carrierAI() (chemin réel : spCands), puis touche exemptée et sélection humaine
+  for(const t of['free','ifree']){const s=scene(tac,dir);s.o.locked=true;s.o.lockT=3;S.G.spType=t;const hum=spCands(s.A,s.o).includes(s.H);carrierAI(s.o,1/120);const b=S.G.ball;
+    ok(b.target===s.R&&b.offs.includes(s.H)&&hum,`${m} : coup franc CPU (${t}), passe vers un joueur en jeu, liste du joueur humain inchangée`,`passe vers ${n(s,b.target)}`)}
+  {const s=scene(tac,dir,{soutien:false});s.o.locked=true;s.o.lockT=3;S.G.spType='ifree';carrierAI(s.o,1/120);const b=S.G.ball;
+    ok(b.owner===null&&b.target===null&&b.vx*s.dir>0,`${m} : coup franc CPU sans cible en jeu, ballon joué devant`,`passe vers ${n(s,b.target)}`)}
+  {const s=scene(tac,dir,{hx:80,ox:75,oy:15});s.o.locked=true;s.o.lockT=3;S.G.spType='throw';s.R.x=s.X(40);carrierAI(s.o,1/120);const b=S.G.ball;
+    ok(b.target===s.H&&b.offs===null,`${m} : touche CPU, cible au-delà de la ligne toujours possible`,`touche vers ${n(s,b.target)}`)}
+  // 5 : centre direct, décidé avant pickPass() : conservé vers un joueur en jeu, jamais vers un joueur hors-jeu
+  for(const enJeu of[true,false]){const s=scene(tac,dir,{ox:85,oy:8,hx:94,hy:33});if(enJeu)s.d1.x=s.X(96);const hj=regle(s.o).includes(s.H);carrierAI(s.o,1/120);const b=S.G.ball;
+    ok(hj!==enJeu&&(enJeu?b.target===s.H&&b.vz>0&&!b.offs.includes(s.H):b.target!==s.H),`${m} : centre direct, cible ${enJeu?'en jeu, conservé':'hors-jeu, écartée'}`,`passe vers ${n(s,b.target)}`)}
+  // deux cibles dans la surface : la mieux placée est hors-jeu, le centre va à l'autre
+  {const s=scene(tac,dir,{ox:92,oy:8,hx:97,hy:34});s.R.x=s.X(91);s.R.y=30;carrierAI(s.o,1/120);const b=S.G.ball;
+    ok(regle(s.o).includes(s.H)&&b.target===s.R&&b.vz>0,`${m} : centre direct reporté sur le partenaire en jeu`,`centre vers ${n(s,b.target)}`)}
   // 6 : la ligne défensive bouge entre la décision et la frappe
   {const s=scene(tac,dir),a=choix(s);s.d1.x=s.X(83);const b=choix(s);
     ok(a.m===s.R&&b&&b.m===s.H,`${m} : ligne qui recule, cible de nouveau possible à la décision suivante`,`${n(s,a)} puis ${n(s,b)}`);

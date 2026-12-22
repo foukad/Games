@@ -82,7 +82,7 @@ function carrierAI(p,dt){
   if(p.locked){p.dvx=p.dvy=0;p.lockT+=dt;if(p.lockT>(G.spType==='pen'?(other(tm).human?3.4:2.2):G.spType==='free'?2.2:1.5)){const dG0=Math.hypot(gx-p.x,34-p.y),sd=rnd()<.5?-1:1;
     if(G.spType==='pen'){shoot(p,.68,34+sd*(1.8+rnd()*1.4));return}
     if(G.spType==='free'&&dG0<30&&rnd()<.75){shoot(p,.8,34+sd*(1.8+rnd()*1.3));return}
-    if(p.role==='GK'){gkRelease(p,false);return}if(G.spType==='free'||G.spType==='ifree'||G.spType==='throw'){const L=spCands(tm,p);if(L[0]){passTo(p,L[0],dist(p,L[0])>24?'lob':'ground');return}}const r=pickPass(p,d,0,false);if(r)passTo(p,r.m);else kick(p,d*14,0,0)}return}
+    if(p.role==='GK'){gkRelease(p,false);return}if(G.spType==='free'||G.spType==='ifree'||G.spType==='throw'){const L=spCands(tm,p,true);if(L[0]){passTo(p,L[0],dist(p,L[0])>24?'lob':'ground');return}}const r=pickPass(p,d,0,false);if(r)passTo(p,r.m);else kick(p,d*14,0,0)}return}
   if(p.skill){skillStep(p,dt);return}
   p.dec-=dt;const dG=Math.hypot(gx-p.x,34-p.y);
   if(p.dec<=0){
@@ -91,7 +91,7 @@ function carrierAI(p,dt){
     if(press<2.8&&rnd()<[.15,.23,.3][G.diff]*(tm.human?0:1)*((d>0?p.x:PW-p.x)>45?1.3:.6)){const r=rnd(),a=r<.35?[0,0]:r<.7?[-p.fy,p.fx]:r<.85?[p.fx,p.fy]:[-p.fx,-p.fy];skill(p,a[0],a[1]);if(p.skill)return}
     if(dG<30&&Math.abs(p.y-34)<22&&(dG<13?rnd()<.8:dG<19?rnd()<.55:dG<25?rnd()<.2:rnd()<.07)){const gk=opp.gk,sd=gk.y>34?-1:1;shoot(p,clamp(.45+dG/45+(rnd()-.5)*.15,.4,.92),34+sd*(1.6+rnd()*1.9));return}
     const ax=d>0?p.x:PW-p.x;
-    if(ax>78&&Math.abs(p.y-34)>15&&rnd()<.55){const tg=tm.pl.filter(m=>m!==p&&m.role!=='GK'&&Math.abs((d>0?PW:0)-m.x)<16&&Math.abs(m.y-34)<12).sort((a,c)=>Math.abs(a.y-34)-Math.abs(c.y-34))[0];if(tg){passTo(p,tg,rnd()<.6?'lob':'ground');return}}
+    if(ax>78&&Math.abs(p.y-34)>15&&rnd()<.55){const offL=hooks.offsideSet(p),tg=tm.pl.filter(m=>m!==p&&m.role!=='GK'&&!offL.includes(m)&&Math.abs((d>0?PW:0)-m.x)<16&&Math.abs(m.y-34)<12).sort((a,c)=>Math.abs(a.y-34)-Math.abs(c.y-34))[0];if(tg){passTo(p,tg,rnd()<.6?'lob':'ground');return}}
     if(p.retP&&G.time<p.retP.t){const q=p.retP.p,W=q.wgo&&G.time<q.wgo.t?q.wgo:null,ah=(q.x-p.x)*d,aw=W?(W.x-p.x)*d:ah;let cl=true;const T={x:W?q.x+(W.x-q.x)*.5:q.x,y:W?q.y+(W.y-q.y)*.5:q.y};for(const o of opp.pl)if(segD(o,p,T)<1.4){cl=false;break}if(ah>-4&&aw>3&&cl&&!q.off&&!hooks.offsideSet(p).includes(q)&&rnd()<.7){p.retP=null;passTo(p,q,'through');G.skTxt={p,txt:'Une-deux !',t:G.time};return}}
     const r=pickPass(p,d,0,false),hT=G.time-(G.ball.pT||G.time);
     if(r&&hT>1.8&&r.s>-.5&&rnd()<.5){passTo(p,r.m,passType(p,r.m));return}
@@ -173,7 +173,8 @@ function skillStep(p,dt){const k=p.skill;k.t+=dt;const ms=hooks.maxSpd(p);
   else{p.dvx=p.fx*ms*.5;p.dvy=p.fy*ms*.5}
   if(k.t>=k.dur){p.skill=null;if(k.type==='passement'||k.type==='crochet')p.boost=.6}}
 // coups de pied arrêtés : receveurs proposés (corner, coup franc, touche)
-function spCands(tm,tk){const gx=tm.dir>0?PW:0,ty=G.spType;let L=tm.pl.filter(q=>q!==tk&&q.role!=='GK'&&!q.off);if(ty==='throw'){const N=L.filter(q=>dist(q,tk)<(tm.human?22:18));if(N.length>=2)L=N}
+// cpu : tireur joué par le CPU, cibles hors-jeu écartées sur coup franc avant le classement (touche et corner exemptés)
+function spCands(tm,tk,cpu){const gx=tm.dir>0?PW:0,ty=G.spType,offL=cpu&&(ty==='free'||ty==='ifree')?hooks.offsideSet(tk):[];let L=tm.pl.filter(q=>q!==tk&&q.role!=='GK'&&!q.off&&!offL.includes(q));if(ty==='throw'){const N=L.filter(q=>dist(q,tk)<(tm.human?22:18));if(N.length>=2)L=N}
   const sc=q=>{const opp=other(tm).pl,open=Math.min(...opp.map(o=>dist(o,q)),20),dG=Math.hypot(gx-q.x,34-q.y),d=dist(q,tk);
     if(ty==='corner')return (dG<20?30:0)-dG*.8+open*2;if(ty==='throw')return -Math.abs(d-9)*2+open*2.5-(d>22?50:0);const fw=(q.x-tk.x)*tm.dir;return open*2.2-Math.abs(d-16)*.6-dG*.25-(d>38?50:0)+fw*.7-(fw<-2?30:0)};
   return L.map(q=>[q,sc(q)]).sort((a,b)=>b[1]-a[1]).slice(0,4).map(a=>a[0])}
