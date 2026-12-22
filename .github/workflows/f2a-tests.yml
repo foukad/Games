@@ -1,0 +1,49 @@
+name: F2A tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: f2a-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      # Node 22 : WebSocket et fetch natifs, utilisés par les scripts (aucune dépendance npm)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Chrome sans fenêtre, rendu WebGL logiciel (SwiftShader) déjà demandé par les scripts
+      - id: chrome
+        uses: browser-actions/setup-chrome@v1
+
+      - name: Cycles d'imports
+        run: node outils/tests/check_cycles.js
+
+      - name: test_gardien
+        if: ${{ !cancelled() }}
+        run: node outils/tests/test_gardien.mjs
+
+      - name: test_ballon
+        if: ${{ !cancelled() }}
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: node outils/tests/test_ballon.js
+
+      - name: test_animation
+        if: ${{ !cancelled() }}
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: node outils/tests/test_animation.js
