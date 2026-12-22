@@ -82,7 +82,7 @@ function carrierAI(p,dt){
   if(p.locked){p.dvx=p.dvy=0;p.lockT+=dt;if(p.lockT>(G.spType==='pen'?(other(tm).human?3.4:2.2):G.spType==='free'?2.2:1.5)){const dG0=Math.hypot(gx-p.x,34-p.y),sd=rnd()<.5?-1:1;
     if(G.spType==='pen'){shoot(p,.68,34+sd*(1.8+rnd()*1.4));return}
     if(G.spType==='free'&&dG0<30&&rnd()<.75){shoot(p,.8,34+sd*(1.8+rnd()*1.3));return}
-    if(p.role==='GK'){gkRelease(p,false);return}if(G.spType==='free'||G.spType==='ifree'||G.spType==='throw'){const L=spCands(tm,p);if(L[0]){passTo(p,L[0],dist(p,L[0])>24?'lob':'ground');return}}const r=pickPass(p,d,0,false);if(r)passTo(p,r.m);else kick(p,d*14,0,0)}return}
+    if(p.role==='GK'){gkRelease(p,false);return}if(G.spType==='free'||G.spType==='ifree'||G.spType==='throw'){const L=spCands(tm,p,true);if(L[0]){passTo(p,L[0],dist(p,L[0])>24?'lob':'ground');return}}const r=pickPass(p,d,0,false);if(r)passTo(p,r.m);else kick(p,d*14,0,0)}return}
   if(p.skill){skillStep(p,dt);return}
   p.dec-=dt;const dG=Math.hypot(gx-p.x,34-p.y);
   if(p.dec<=0){
@@ -173,7 +173,8 @@ function skillStep(p,dt){const k=p.skill;k.t+=dt;const ms=hooks.maxSpd(p);
   else{p.dvx=p.fx*ms*.5;p.dvy=p.fy*ms*.5}
   if(k.t>=k.dur){p.skill=null;if(k.type==='passement'||k.type==='crochet')p.boost=.6}}
 // coups de pied arrêtés : receveurs proposés (corner, coup franc, touche)
-function spCands(tm,tk){const gx=tm.dir>0?PW:0,ty=G.spType;let L=tm.pl.filter(q=>q!==tk&&q.role!=='GK'&&!q.off);if(ty==='throw'){const N=L.filter(q=>dist(q,tk)<(tm.human?22:18));if(N.length>=2)L=N}
+// cpu : tireur joué par le CPU, cibles hors-jeu écartées sur coup franc avant le classement (touche et corner exemptés)
+function spCands(tm,tk,cpu){const gx=tm.dir>0?PW:0,ty=G.spType,offL=cpu&&(ty==='free'||ty==='ifree')?hooks.offsideSet(tk):[];let L=tm.pl.filter(q=>q!==tk&&q.role!=='GK'&&!q.off&&!offL.includes(q));if(ty==='throw'){const N=L.filter(q=>dist(q,tk)<(tm.human?22:18));if(N.length>=2)L=N}
   const sc=q=>{const opp=other(tm).pl,open=Math.min(...opp.map(o=>dist(o,q)),20),dG=Math.hypot(gx-q.x,34-q.y),d=dist(q,tk);
     if(ty==='corner')return (dG<20?30:0)-dG*.8+open*2;if(ty==='throw')return -Math.abs(d-9)*2+open*2.5-(d>22?50:0);const fw=(q.x-tk.x)*tm.dir;return open*2.2-Math.abs(d-16)*.6-dG*.25-(d>38?50:0)+fw*.7-(fw<-2?30:0)};
   return L.map(q=>[q,sc(q)]).sort((a,b)=>b[1]-a[1]).slice(0,4).map(a=>a[0])}
