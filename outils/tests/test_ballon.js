@@ -6,6 +6,8 @@
    2. Deux matchs IA contre IA joués image par image : ancienne conduite (ballon collé au joueur) puis conduite physique.
       On mesure l'écart de vitesse ballon/joueur, la distance, les touches au contact du pied, les pertes, et qu'une frappe
       ne donne qu'une impulsion au ballon. */
+/* hasard reproductible : Math.random de la page remplacé par mulberry32(SEED) ; SEED=1 par défaut, SEED=aleatoire pour l'ancien comportement */
+const SEED=process.env.SEED==='aleatoire'?Math.floor(Math.random()*1e9):(+process.env.SEED||1);
 const http=require('http'),fs=require('fs'),path=require('path'),{spawn}=require('child_process');
 const ROOT=path.resolve(__dirname,'../..'),HTML=path.resolve(process.argv[2]||path.join(ROOT,'index.html'));
 const CHROMES=[process.env.CHROME,'google-chrome','chromium','chromium-browser','C:/Program Files/Google/Chrome/Application/chrome.exe','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].filter(Boolean);
@@ -28,7 +30,7 @@ const checks=[];const ok=(cond,label,detail)=>{checks.push({ok:!!cond,label,deta
   ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id&&P[d.id]){P[d.id](d);delete P[d.id]}};await new Promise(r=>ws.onopen=r);
   const send=(method,params={})=>new Promise(r=>{const i=++id;P[i]=r;ws.send(JSON.stringify({id:i,method,params}))});
   const ev=async expr=>{const r=await send('Runtime.evaluate',{expression:expr,awaitPromise:true,returnByValue:true,timeout:300000});if(r.result.exceptionDetails)throw new Error(r.result.exceptionDetails.exception.description);return r.result.result.value};
-  await send('Page.enable');await send('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('fcstar27',JSON.stringify({intro:false}))}catch(e){};window.__errs=[];addEventListener('error',e=>window.__errs.push(String(e.message)))"});
+  await send('Page.enable');await send('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('fcstar27',JSON.stringify({intro:false}))}catch(e){};window.__errs=[];(()=>{let a="+SEED+";Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}})();addEventListener('error',e=>window.__errs.push(String(e.message)))"});
   await send('Page.navigate',{url:`http://127.0.0.1:${PORT}/?v=${Date.now()}`});
   const rep=await ev(`(async()=>{for(let i=0;i<150&&!(window.__anim&&__anim.HM.ok);i++)await new Promise(r=>setTimeout(r,200));if(!window.__ball)return{err:'window.__ball absent'};
     const B=__ball,out={};
