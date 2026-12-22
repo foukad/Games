@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Tests déterministes des rôles défensifs de think() : un joueur indisponible (immobilisé, en glissade, exclu) ne presse pas (issue 27).
+/* Tests déterministes des rôles défensifs de think() : un joueur indisponible (immobilisé, en glissade, exclu) ne presse pas et ne chasse pas le ballon libre (issue 27).
    Usage : node outils/tests/test_pressing.mjs   (Node 22, sans navigateur : modules du jeu chargés avec un DOM minimal) */
 Object.assign(globalThis,{location:{search:'',href:'',hostname:''},localStorage:{getItem:()=>null,setItem(){}},addEventListener(){},
   document:{querySelector:()=>null,addEventListener(){},createElement:()=>({getContext:()=>null,style:{}})}});globalThis.window=globalThis;Math.random=()=>.1; // rnd() fixé (tirages déterministes)
@@ -38,6 +38,15 @@ for(const tac of TACS)for(const dir of[1,-1]){const m=`${tac}${dir<0?' (miroir)'
     ok(i>=120&&!bad&&!role,`${m} : joueur en glissade puis au sol, sans rôle`,`${bad}/${i} décisions avec un presseur en glissade ou au sol`)}
   // joueur exclu
   {const{A}=scene(tac,dir);think();const v=A.presser;v.off=true;think();ok(A.presser&&![A.presser,A.d2,A.cover].includes(v)&&!A.pl.some(p=>p===v&&p.mark),`${m} : joueur exclu écarté`,`presseur ${n(A.presser)}`)}
+  // ballon libre : le chasseur est toujours un joueur disponible
+  {const libre=()=>{const{A}=scene(tac,dir),b=S.G.ball;b.owner=null;think();return{A,v:A.chaser}};
+    for(const[l,k,t]of[['immobilisé 1 s','stun',1],['en glissade puis au sol','slide',.6]]){const{A,v}=libre();v[k]=t;let bad=0,none=0,i=0;
+      for(;indispo(v);i++){think();if(indispo(A.chaser))bad++;if(!A.chaser)none++;movePl(v,h);S.G.time+=h}
+      ok(i>=120&&!bad&&!none,`${m} : chasseur ${l}, relayé aussitôt`,`${bad}/${i} décisions avec un chasseur indisponible`);
+      think();ok(A.chaser===v,`${m} : chasseur ${l}, réattribué dès son retour`,`chasseur ${n(A.chaser)}`)}
+    {const{A,v}=libre();v.off=true;think();ok(A.chaser&&A.chaser!==v,`${m} : chasseur exclu écarté`,`chasseur ${n(A.chaser)}`)}
+    {const{A}=libre(),L=A.pl.filter(p=>p.role!=='GK');for(const p of L)p.stun=1;let bad=0,i=0;for(;L[0].stun>0;i++){pas(A);if(A.chaser)bad++}
+      think();const u=A.chaser;ok(i>=120&&!bad&&u&&!indispo(u),`${m} : aucun candidat, aucun chasseur, puis réattribution`,`${bad}/${i} décisions avec un chasseur, puis ${n(u)}`)}}
   // 4 : aucun candidat, puis un seul
   {const{A}=scene(tac,dir);for(const p of A.pl)if(p.role!=='GK')p.stun=.5;let err=null,r;try{r=pas(A)}catch(e){err=e}
     ok(!err&&r.p===null&&r.d===null&&r.c===null&&A.pl.every(p=>!p.mark),`${m} : aucun défenseur disponible, aucun rôle et aucune erreur`,err?err.message:`presseur ${n(r.p)}`);
@@ -46,4 +55,5 @@ for(const tac of TACS)for(const dir of[1,-1]){const m=`${tac}${dir<0?' (miroir)'
 // équipe humaine : le joueur dirigé fait le pressing s'il est proche et disponible, sinon un partenaire prend le relais
 {const{A}=scene('eq');A.human=true;A.ctrl=A.pl[6];A.sec=false;think();ok(A.presser!==A.ctrl&&A.cover&&A.cover!==A.ctrl,'humain : joueur dirigé disponible, rôle jamais pris par l\'IA',`presseur ${n(A.presser)}, couverture ${n(A.cover)}`);
   A.ctrl.stun=1;think();ok(A.presser&&A.presser!==A.ctrl&&!indispo(A.presser),'humain : joueur dirigé immobilisé, un partenaire presse',`presseur ${n(A.presser)}`)}
+{const{A}=scene('eq');S.G.ball.owner=null;A.human=true;A.ctrl=A.pl[6];think();const a=A.chaser;A.ctrl.stun=1;think();ok(a===null&&A.chaser&&A.chaser!==A.ctrl&&!indispo(A.chaser),'humain : ballon libre, joueur dirigé immobilisé, un partenaire chasse',`avant ${n(a)}, après ${n(A.chaser)}`)}
 console.log(fails?`${fails} échec(s)`:'tous les tests réussis');process.exit(fails?1:0)

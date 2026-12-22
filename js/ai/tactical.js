@@ -127,14 +127,14 @@ function aiPlayer(p,dt){
 }
 function think(){
   const b=G.ball;
+  // joueurs disponibles seulement (ni immobilisé, ni en glissade, ni exclu) ; sans candidat, les rôles restent à null
+  const dispo=p=>!(p.stun>0||p.slide>0||p.off);
   for(const tm of G.teams){
     const opp=other(tm),xs=opp.pl.map(o=>tm.dir>0?o.x:PW-o.x).sort((a,c)=>c-a);tm.line=xs[1];
     tm.chaser=tm.presser=tm.cover=tm.d2=null;
     const out=tm.pl.filter(p=>p.role!=='GK');for(const p of out)p.mark=null;
-    if(!b.owner){let bt=1e9;for(const p of out){const d=Math.hypot(p.x-b.x,p.y-b.y)/hooks.maxSpd(p);if(d<bt){bt=d;tm.chaser=p}}if(tm.human&&tm.chaser===tm.ctrl)tm.chaser=null}
+    if(!b.owner){let bt=1e9;for(const p of out){if(!dispo(p))continue;const d=Math.hypot(p.x-b.x,p.y-b.y)/hooks.maxSpd(p);if(d<bt){bt=d;tm.chaser=p}}if(tm.human&&tm.chaser===tm.ctrl)tm.chaser=null}
     else if(b.owner.team!==tm){
-      // joueurs disponibles seulement (ni immobilisé, ni en glissade, ni exclu) ; sans candidat, les rôles restent à null
-      const dispo=p=>!(p.stun>0||p.slide>0||p.off);
       const o=b.owner,tc=tm.tac||'eq',bA=tm.dir>0?o.x:PW-o.x,s=out.filter(p=>dispo(p)&&!(tm.human&&p===tm.ctrl)).sort((a,c)=>dist(a,o)-dist(c,o));
       const near=tm.human&&tm.ctrl&&dispo(tm.ctrl)&&dist(tm.ctrl,o)<7;
       const want2=G.time>(G.calmT||0)&&!o.locked&&(tm.human?(tm.sec||(cfg.d2!=='man'&&bA<42&&near)):(bA<{off:40,eq:28,def:24}[tc]&&s[0]&&dist(s[0],o)<3.5));
