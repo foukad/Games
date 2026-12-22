@@ -133,14 +133,16 @@ function think(){
     const out=tm.pl.filter(p=>p.role!=='GK');for(const p of out)p.mark=null;
     if(!b.owner){let bt=1e9;for(const p of out){const d=Math.hypot(p.x-b.x,p.y-b.y)/hooks.maxSpd(p);if(d<bt){bt=d;tm.chaser=p}}if(tm.human&&tm.chaser===tm.ctrl)tm.chaser=null}
     else if(b.owner.team!==tm){
-      const o=b.owner,tc=tm.tac||'eq',bA=tm.dir>0?o.x:PW-o.x,s=out.filter(p=>!(tm.human&&p===tm.ctrl)).sort((a,c)=>dist(a,o)-dist(c,o));
-      const near=tm.human&&tm.ctrl&&dist(tm.ctrl,o)<7;
+      // joueurs disponibles seulement (ni immobilisé, ni en glissade, ni exclu) ; sans candidat, les rôles restent à null
+      const dispo=p=>!(p.stun>0||p.slide>0||p.off);
+      const o=b.owner,tc=tm.tac||'eq',bA=tm.dir>0?o.x:PW-o.x,s=out.filter(p=>dispo(p)&&!(tm.human&&p===tm.ctrl)).sort((a,c)=>dist(a,o)-dist(c,o));
+      const near=tm.human&&tm.ctrl&&dispo(tm.ctrl)&&dist(tm.ctrl,o)<7;
       const want2=G.time>(G.calmT||0)&&!o.locked&&(tm.human?(tm.sec||(cfg.d2!=='man'&&bA<42&&near)):(bA<{off:40,eq:28,def:24}[tc]&&s[0]&&dist(s[0],o)<3.5));
-      if(near){if(want2){tm.presser=tm.d2=s[0];tm.cover=s[1]}else tm.cover=s[0]}
-      else{tm.presser=s[0];if(want2&&s[1]&&dist(s[1],o)<15){tm.d2=s[1];tm.cover=s[2]}else tm.cover=s[1]}
+      if(near){if(want2){tm.presser=tm.d2=s[0]||null;tm.cover=s[1]||null}else tm.cover=s[0]||null}
+      else{tm.presser=s[0]||null;if(want2&&s[1]&&dist(s[1],o)<15){tm.d2=s[1];tm.cover=s[2]||null}else tm.cover=s[1]||null}
       // marquage individuel des attaquants dans notre moitié
       if(bA<30){const busy=new Set([tm.presser,tm.cover,tm.d2,tm.human?tm.ctrl:null]),th=other(tm).pl.filter(q=>q!==o&&q.role!=='GK'&&(tm.dir>0?q.x:PW-q.x)<Math.min(24,bA+6)).sort((a,c)=>Math.abs((tm.dir>0?0:PW)-a.x)-Math.abs((tm.dir>0?0:PW)-c.x));
-        let n={off:1,eq:1,def:2}[tc];for(const q of th){if(n<=0)break;let bp=null,bd=14;for(const p of out){if(busy.has(p)||p.mark||p.role==='FW')continue;const dd=dist(p,q);if(dd<bd){bd=dd;bp=p}}if(bp){bp.mark=q;n--}}}
+        let n={off:1,eq:1,def:2}[tc];for(const q of th){if(n<=0)break;let bp=null,bd=14;for(const p of out){if(busy.has(p)||!dispo(p)||p.mark||p.role==='FW')continue;const dd=dist(p,q);if(dd<bd){bd=dd;bp=p}}if(bp){bp.mark=q;n--}}}
     }
   }
 }
