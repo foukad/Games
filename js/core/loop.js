@@ -267,10 +267,10 @@ function step(dt,first){
     if(G.phaseT<=0&&G.next){const f=G.next;G.next=null;f()}return}
   G.t+=dt;G.live=(G.live||0)+dt;injTick(dt);if(G.ko&&!(b.owner&&b.owner.locked))G.ko=null;if(G.koPass&&G.time-G.koT>4)G.koPass=null;
   if(G.spOn&&!(b.owner&&b.owner.locked))G.spOn=null;
-  /* remise en jeu : pas tant qu'un joueur est encore dans un but ; les joueurs dans le but en sortent (4 m/s), le tireur attend (4 s max) */
+  /* remise en jeu : pas tant qu'un joueur est encore dans un but ; les joueurs dans le but en sortent (4 m/s), le tireur attend (4 s max par reprise, comptées dès la première attente : S.w vit avec G.spOn, recréé par setPiece()) */
   if(G.spOn&&b.owner&&b.owner.locked){const tk=b.owner;let wait=false;
     for(const t of G.teams)for(const q of t.pl){if(q===tk||q.off)continue;if(Math.abs(q.y-PH/2)<GW/2+1&&(q.x<-.3||q.x>PW+.3)){wait=true;q.x+=(q.x<0?1:-1)*4*dt;q.vx=0}}
-    G.spW=wait?(G.spW||0)+dt:0;if(wait&&G.spW<4){tk.lockT=Math.min(tk.lockT,0);tk.spHold=true}else tk.spHold=false}
+    const S=G.spOn;if(wait||S.w)S.w=(S.w||0)+dt;if(wait&&S.w<4){tk.lockT=Math.min(tk.lockT,0);tk.spHold=true}else tk.spHold=false}
   if(G.spOn){const S=G.spOn,opp=other(S.tm);for(const o of opp.pl){if(o.role==='GK'&&S.type!=='gk')continue;
     if(S.type==='gk'){if(inBox(S.tm,o.x,o.y)){const lim=S.tm.dir>0?16.8:PW-16.8;if(Math.abs(o.y-34)<20.16&&(S.tm.dir>0?o.x<lim:o.x>lim)){o.x=lim;o.vx=0}}continue}
     const R0=S.type==='throw'?2:S.type==='pen'?0:9.15;if(!R0)continue;const dx=o.x-S.x,dy=o.y-S.y,d=Math.hypot(dx,dy);if(d<R0-.05){const k=R0/(d||1);o.x=clamp(S.x+dx*k,-2,PW+2);o.y=clamp(S.y+dy*k,-2,PH+2);o.vx*=.3;o.vy*=.3}}}
