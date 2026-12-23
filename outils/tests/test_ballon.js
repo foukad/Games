@@ -30,7 +30,7 @@ const checks=[];const ok=(cond,label,detail)=>{checks.push({ok:!!cond,label,deta
   ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id&&P[d.id]){P[d.id](d);delete P[d.id]}};await new Promise(r=>ws.onopen=r);
   const send=(method,params={})=>new Promise(r=>{const i=++id;P[i]=r;ws.send(JSON.stringify({id:i,method,params}))});
   const ev=async expr=>{const r=await send('Runtime.evaluate',{expression:expr,awaitPromise:true,returnByValue:true,timeout:300000});if(r.result.exceptionDetails)throw new Error(r.result.exceptionDetails.exception.description);return r.result.result.value};
-  await send('Page.enable');await send('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('fcstar27',JSON.stringify({intro:false}))}catch(e){};window.__errs=[];(()=>{let a="+SEED+";Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}})();addEventListener('error',e=>window.__errs.push(String(e.message)))"});
+  await send('Page.enable');await send('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('fcstar27',JSON.stringify({intro:false}))}catch(e){};window.__errs=[];(()=>{let a="+SEED+";window.__graine=()=>{a="+SEED+"};Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}})();addEventListener('error',e=>window.__errs.push(String(e.message)))"});
   await send('Page.navigate',{url:`http://127.0.0.1:${PORT}/?v=${Date.now()}`});
   const rep=await ev(`(async()=>{for(let i=0;i<150&&!(window.__anim&&__anim.HM.ok);i++)await new Promise(r=>setTimeout(r,200));if(!window.__ball)return{err:'window.__ball absent'};
     const B=__ball,out={};
@@ -41,7 +41,8 @@ const checks=[];const ok=(cond,label,detail)=>{checks.push({ok:!!cond,label,deta
     // 2. clips de frappe : pied, instant et point de contact mesurés ; clips en miroir pour l'autre pied
     {const H=__anim.HM;out.kc=H.kc;out.kf=H.kf}
     // pied de frappe (règles de jeu), sur un joueur posé devant le ballon
-    __fc.cfg.dur=20;__fc.startGame();await new Promise(r=>setTimeout(r,800));{const G=__fc.G,b=G.ball,p=G.A.pl[9],sav=[p.x,p.y,p.fx,p.fy,b.x,b.y];p.fx=1;p.fy=0;b.x=p.x+.4;b.y=p.y;const R=[];
+    // matchs reproductibles, comme dans test_animation : boucle temps réel arrêtée par run(0) (nombre d'images variable selon la machine), hasard remis à la graine
+    __fc.cfg.dur=20;__graine();__fc.startGame();__anim.run(0);await new Promise(r=>setTimeout(r,800));__graine();{const G=__fc.G,b=G.ball,p=G.A.pl[9],sav=[p.x,p.y,p.fx,p.fy,b.x,b.y];p.fx=1;p.fy=0;b.x=p.x+.4;b.y=p.y;const R=[];
       for(const pf of['R','L']){p.pfoot=pf;R.push([pf,B.shotFoot(p,-.5,'place'),B.shotFoot(p,.5,'place')])}p.pfoot=null;const feet=B.feet();out.sf=R;out.left=feet.split('').filter(c=>c==='L').length/feet.length;out.feetDet=feet===B.feet();[p.x,p.y,p.fx,p.fy,b.x,b.y]=sav}
     // 3. passe lobée vers un receveur seul, dos au but adverse : amorti orienté, il se retourne vers l'attaque
     {const G=__fc.G,res=[];__anim.noGL=true;__anim.run(3,30);for(let k=0;k<8;k++){const A=G.A,dir=A.dir;G.phase='play';G.koPass=null;G.ko=null;G.kq=null;const ps=A.pl.filter(p=>p.role!=='GK'),pa=ps[5],r=ps[9];
@@ -49,7 +50,7 @@ const checks=[];const ok=(cond,label,detail)=>{checks.push({ok:!!cond,label,deta
       pa.x=dir>0?40:65;pa.y=34;r.x=pa.x+dir*(24+(k%4)*3);r.y=24+(k%3)*8;pa.fx=dir;pa.fy=0;r.fx=-dir;r.fy=0;r.ctlT=-9;{const df=G.B.pl.filter(p=>p.role!=='GK')[2];df.x=r.x+dir*7;df.y=r.y>34?r.y-14:r.y+14}const b=G.ball;Object.assign(b,{x:pa.x+dir*.4,y:pa.y,z:0,vx:0,vy:0,vz:0,owner:null,target:null});B.possess(pa);B.passTo(pa,r,'lob');
       let cush=false,face=null;const t0=G.time;for(let i=0;i<120;i++){__anim.run(1/30,30);if(r.anim&&/chestc|thighc|headc/.test(r.anim.n)&&r.anim.t>t0)cush=true;if(b.owner===r&&G.time-(b.pT||0)>.7){face=r.fx*dir;break}if(G.phase!=='play'||(b.owner&&b.owner!==r))break}
       res.push({own:b.owner===r,cush,face})}out.lobp=res}
-    __fc.cfg.dur=3;    const match=async free=>{for(const k in B.DRS)B.DRS[k]=0;for(const k in B.KST)B.KST[k]=0;for(const k in B.KFS)B.KFS[k]=0;window.__fpl=free?[]:null;__fc.startGame();await new Promise(r=>setTimeout(r,1500));const G=__fc.G;B.free=free;__anim.noGL=true;__anim.ADBG.on=false;__anim.ADBG.toggle();
+    __fc.cfg.dur=3;    const match=async free=>{for(const k in B.DRS)B.DRS[k]=0;for(const k in B.KST)B.KST[k]=0;for(const k in B.KFS)B.KFS[k]=0;window.__fpl=free?[]:null;__graine();__fc.startGame();__anim.run(0);await new Promise(r=>setTimeout(r,1500));__graine();const G=__fc.G;B.free=free;__anim.noGL=true;__anim.ADBG.on=false;__anim.ADBG.toggle();
       const R={n:0,dv:0,d:0,dmax:0,chg:0,lost:0,t:0};let po=null;const A=__anim.ADBG,tk=A.tick.bind(A);
       A.tick=function(dt){tk(dt);if(!(dt>0)||G.phase!=='play')return;R.t+=dt;const b=G.ball,o=b.owner;if(o!==po){if(po&&o&&o.team!==po.team)R.chg++;po=o}if(b.lost&&G.time-b.lost<dt)R.lost++;
         if(!o||o.role==='GK'||o.locked||o.hand)return;const sp=Math.hypot(o.vx,o.vy);if(sp<1)return;const d=Math.hypot(b.x-o.x,b.y-o.y);R.n++;R.dv+=Math.hypot(b.vx-o.vx,b.vy-o.vy);R.d+=d;R.dmax=Math.max(R.dmax,d)};
