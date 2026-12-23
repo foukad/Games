@@ -123,7 +123,7 @@ function clk(){const m=G.t/G.dur*90;if(G.half===1&&m>=45)return "45'+"+(Math.flo
 const wxLabel=()=>{const w=G.wx;return `${{beau:'Beau temps',pluie:'Pluie',chaud:'Forte chaleur',froid:'Froid, neige légère'}[w.w]} · ${w.tod==='crep'?'Crépuscule':w.night?'Nuit':'Jour'} · ${w.temp} °C`};
 function koSpot(t,tm,p){const ax=p.role==='GK'?4:Math.min(p.bx*.8,49);let x=t.dir>0?ax:PW-ax,y=p.by;if(t!==tm&&p.role!=='GK'){const d=Math.hypot(x-52.5,y-34);if(d<9.6){const k=9.6/(d||1);x=52.5+(x-52.5)*k;y=34+(y-34)*k}}return{x,y}}
 function walkBack(tm){const b=G.ball;G.phase='walk';G.phaseT=4.5;G.walkT=G.time;G.celP=null;Object.assign(b,{owner:null,x:52.5,y:34,z:0,vx:0,vy:0,vz:0,target:null,shot:false});
-  const st=tm.pl.find(q=>q.num===9)||tm.pl[9],m=tm.pl.find(q=>q.num===10&&q!==st)||tm.pl[7];
+  const st=tm.pl.find(q=>q.num===9)||tm.pl[9]||nearestOut(tm,52.5,34),m=tm.pl.find(q=>q.num===10&&q!==st)||(tm.pl[7]!==st&&tm.pl[7])||nearestOut(tm,52.5,40,st); // effectif réduit (expulsions) : pl[9] peut ne plus exister
   for(const t of G.teams)for(const p of t.pl){p.wk=koSpot(t,tm,p);p.wd=.1+rnd()*.6}st.wk={x:52.5-tm.dir*.7,y:34};m.wk={x:52.5-tm.dir*3,y:39};for(const t of G.teams)for(const p of t.pl){const d=Math.hypot(p.wk.x-p.x,p.wk.y-p.y);if(d>6){const k=Math.min(.7,(d-6)/d);p.x+=(p.wk.x-p.x)*k;p.y+=(p.wk.y-p.y)*k;p.vx=p.vy=0}}
   G.next=()=>kickoff(tm);consult('ctx',{tm},1.2)}
 function walkStep(p){if(!p.wk||G.time-G.walkT<p.wd)return;const d=Math.hypot(p.wk.x-p.x,p.wk.y-p.y);if(d>.3)steer(p,p.wk.x,p.wk.y,d>10?.85:d>4?.6:.3)}
