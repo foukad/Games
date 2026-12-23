@@ -68,6 +68,8 @@ for(const tac of['def','eq','off'])for(const dir of[1,-1]){const m=`${tac}${dir<
   {const mk=hx=>{const s=scene(tac,dir,{hx,soutien:false});s.A.human=true;s.A.ctrl=s.o;s.d2.x=(s.o.x+s.H.x)/2;s.d2.y=(s.o.y+s.H.y)/2;return s};
     for(const[att,y]of[['lobt',38],['lob',25]]){const s=mk(78);s.d1.y=y;const ty=passType(s.o,s.H);powPass(s.o,s.dir,-.7,0,true,false,false,1);const b=S.G.ball;
       ok(ty===att&&b.target===s.H&&b.vz===0,`${m} : appui court sur Passe, ligne coupée, ballon au sol`,`${ty} évité, vz ${b.vz}`)}
+    {const s=mk(78);s.o.x=s.X(44);s.d2.x=s.X(60);s.d2.y=50;powPass(s.o,s.dir,-.32,1,false,false,false,1);const b=S.G.ball;
+      ok(b.target===s.H&&b.vz===0,`${m} : appui long sur Passe, receveur à plus de 28 m, ballon au sol`,`vz ${b.vz}`)}
     const s=mk(78);passTo(s.o,s.H,'lob');ok(S.G.ball.vz>3,`${m} : passe lobée demandée, toujours en l'air`,`vz ${S.G.ball.vz.toFixed(1)}`)}
 }
 console.log(fails?`${fails} échec(s)`:'tous les tests réussis');process.exit(fails?1:0)

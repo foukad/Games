@@ -150,6 +150,8 @@ $('#sndBtn').addEventListener('click',e=>{setSnd(!snd);e.currentTarget.setAttrib
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&!G.paused&&G.phase!=='end')togglePause()});
 for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,()=>{if(G&&AC&&AC.state!=='running')audioWake(true)},true);
 {
+  // iOS : seul preventDefault() sur touchstart empêche la loupe et le zoom d'un appui long (pointerdown ne suffit pas)
+  $('#match').addEventListener('touchstart',e=>{if(e.cancelable&&e.target.closest('#tc,#wrap>canvas'))e.preventDefault()},{passive:false});
   const jz=$('#jz'),jb=$('#jb'),jk=$('#jk'),R=50;
   const mv=e=>{let dx=e.clientX-hooks.TJ.ox,dy=e.clientY-hooks.TJ.oy;const m=Math.hypot(dx,dy);if(m>R){dx*=R/m;dy*=R/m}jk.style.transform=`translate(${dx}px,${dy}px)`;const n=Math.hypot(dx,dy)/R;hooks.TJ.x=n<.15?0:dx/R;hooks.TJ.y=n<.15?0:dy/R};
   jz.addEventListener('pointerdown',e=>{e.preventDefault();audio();hooks.TJ.id=e.pointerId;hooks.TJ.on=true;hooks.TJ.ox=e.clientX;hooks.TJ.oy=e.clientY;const r=jz.getBoundingClientRect();jb.style.left=(e.clientX-r.left)+'px';jb.style.top=(e.clientY-r.top)+'px';jb.style.display='block';$('#jh').style.display='none';try{jz.setPointerCapture(e.pointerId)}catch(_){}mv(e)});
