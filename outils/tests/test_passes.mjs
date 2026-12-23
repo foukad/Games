@@ -6,7 +6,7 @@ Object.assign(globalThis,{location:{search:'',href:'',hostname:''},localStorage:
   document:{querySelector:()=>null,addEventListener(){},createElement:()=>({getContext:()=>null,style:{}})}});globalThis.window=globalThis;let tir=.1;Math.random=()=>tir; // rnd() fixé (tirages déterministes), modifiable par cas
 
 const J=new URL('../../js/',import.meta.url);
-const S=await import(new URL('core/state.js',J)),{pickPass,carrierAI,spCands,think}=await import(new URL('ai/tactical.js',J)),{passTo}=await import(new URL('physics/ball.js',J));
+const S=await import(new URL('core/state.js',J)),{pickPass,passType,carrierAI,spCands,think}=await import(new URL('ai/tactical.js',J)),{passTo,powPass}=await import(new URL('physics/ball.js',J));
 let fails=0,appels=0;const PW=105;
 const ok=(c,l,d)=>{console.log((c?'OK    ':'ÉCHEC ')+l+(d!=null?'  ('+d+')':''));if(!c)fails++};
 // règle du jeu elle-même : offsideSet() est lue dans core/loop.js (ce module demande un navigateur, il n'est pas importable ici)
@@ -64,5 +64,10 @@ for(const tac of['def','eq','off'])for(const dir of[1,-1]){const m=`${tac}${dir<
   {const s=scene(tac,dir,{soutien:false});s.A.human=true;s.A.ctrl=s.o;const a=choix(s),g=pickPass(s.o,s.dir,0,true,true);S.G.meP=s.o;const c=choix(s);S.G.meP=s.gk;const d=choix(s);
     ok(a&&a.m===s.H&&g&&g.m===s.H&&c&&c.m===s.H,`${m} : joueur humain, sélection inchangée`,`choix ${n(s,a)}, ${n(s,g)}, ${n(s,c)}`);
     ok(d===null,`${m} : carrière, coéquipier joué par le CPU filtré`,`choix ${n(s,d)}`)}
+  // 7 : appui court sur Passe, joueur humain, défenseur sur la ligne de passe : ballon au sol ; le type lobé reste disponible
+  {const mk=hx=>{const s=scene(tac,dir,{hx,soutien:false});s.A.human=true;s.A.ctrl=s.o;s.d2.x=(s.o.x+s.H.x)/2;s.d2.y=(s.o.y+s.H.y)/2;return s};
+    for(const[att,y]of[['lobt',38],['lob',25]]){const s=mk(78);s.d1.y=y;const ty=passType(s.o,s.H);powPass(s.o,s.dir,-.7,0,true,false,false,1);const b=S.G.ball;
+      ok(ty===att&&b.target===s.H&&b.vz===0,`${m} : appui court sur Passe, ligne coupée, ballon au sol`,`${ty} évité, vz ${b.vz}`)}
+    const s=mk(78);passTo(s.o,s.H,'lob');ok(S.G.ball.vz>3,`${m} : passe lobée demandée, toujours en l'air`,`vz ${S.G.ball.vz.toFixed(1)}`)}
 }
 console.log(fails?`${fails} échec(s)`:'tous les tests réussis');process.exit(fails?1:0)
