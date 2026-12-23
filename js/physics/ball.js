@@ -38,15 +38,16 @@ export const BALL_API={passTo,possess,feet:()=>G?G.teams.flatMap(t=>t.pl.map(pFo
     return{x:b.x,y:b.y,z:b.z,dist:Math.hypot(b.x,b.y),zmax,rebonds:reb,pics:pk,vol:land,arret:stop,spin:b.spin}}};
 function kick(p,vx,vy,vz,spin){if(G.ref)hooks.refKick(p);if(p.locked||(p.role==='GK'&&p.hand))G.calmT=G.time+1.6;G.spOn=null;G.fkA=null;G.ball.bp=false;G.ball.spin=spin||0;if(G.ko&&p.team===G.ko){G.koPass=G.ko;G.koT=G.time}G.ko=null;const b=G.ball,spT=p.locked?G.spType:null;const offs=spT==='throw'||spT==='corner'||spT==='gk'?null:hooks.offsideSet(p);G.ball.sv=0;G.ball.ind=spT==='ifree'?p:null;G.spType=null;if((spT==='free'||spT==='ifree')&&vx*p.team.dir>0){const gd=Math.abs((p.team.dir>0?PW:0)-b.x);for(const t of G.teams)for(const q of t.pl)if(q.wall&&gd<36){const r=rnd();if(r<.72){q.wjP=G.time+.06+rnd()*.14;q.jmp=q.wjP}else q.wjP=0}}for(const t of G.teams)for(const q of t.pl)q.wall=null;if(spT){b.x=clamp(b.x,.15,PW-.15);b.y=clamp(b.y,.15,PH-.15)}Object.assign(b,{owner:null,vx,vy,vz:vz||0,z:vz?.1:0,kicker:p,kt:G.time,lastTeam:p.team,touch:p,target:null,shot:false,dtO:null});b.offs=offs;p.ka=.32;if(!p.wuF)p.anim={n:p.role==='GK'&&p.hand?(vz>2?'gkdrop':'gkthrow'):spT==='throw'?'throwIn':p.role==='GK'&&Math.hypot(vx,vy)>17?'gkkick':'pass',t:G.time};p.locked=false;p.hold=0;{const sv=clamp(Math.hypot(vx,vy)/25,.3,1);if(HM.ok&&HM.kc&&p.m3&&p.m3.hm){if(G.kq)KST.over++;const kf=G.kfo&&G.kfo.p===p?G.kfo.f:kickFoot(p);G.kq={p,t0:G.time,cap:0,rel:null,sv,f:kf,weak:kf!==pFoot(p)};KST.q++}else{G.kq=null;hooks.sfxKick(sv)}}G.kfo=null;
   const o=other(p.team);if(o.human)hooks.switchCtrl(o,false)}
-/* passe dosée : appui court = passe assistée habituelle ; appui long = la jauge fixe la longueur et la force */
+/* passe dosée : appui court = passe assistée ; appui long = la jauge fixe la longueur et la force ;
+   toujours au sol dans les deux cas (le bouton Lob sert aux passes lobées) */
 function powPass(c,dx,dy,pw,tap,free,spr,AS){const tm=c.team;
   if(tap&&spr&&tm.thru&&tm.thru.m!==c){passTo(c,tm.thru.m,'through');tm.thru=null;return}
-  if(tap){let r=hooks.pickPass(c,dx,dy,true,free);if(r){passTo(c,r.m,spr?'through':AS?hooks.passType(c,r.m):'ground')}else kick(c,dx*15,dy*15,0);return}
+  if(tap){let r=hooks.pickPass(c,dx,dy,true,free);if(r){const ty=spr?'through':AS?hooks.passType(c,r.m):'ground';passTo(c,r.m,ty==='lob'?'ground':ty==='lobt'?'through':ty)}else kick(c,dx*15,dy*15,0);return}
   const dT=7+pw*36,dm=Math.hypot(dx,dy)||1;dx/=dm;dy/=dm;let best=null,bs=1e9;
   for(const q of tm.pl){if(q===c||q.off||q.role==='GK'&&pw>.3)continue;const vx=q.x-c.x,vy=q.y-c.y,d=Math.hypot(vx,vy)||1,a=Math.acos(clamp((vx*dx+vy*dy)/d,-1,1));if(a>.95)continue;
     const opp=other(tm).pl;let blk=0;for(const o of opp){const sd=hooks.segD(o,c,q);if(sd<1.4)blk+=1.4-sd}const sc=Math.abs(d-dT)*1.1+a*14+blk*6;if(sc<bs){bs=sc;best=q}}
-  if(!best){kick(c,dx*(9+pw*16),dy*(9+pw*16),pw>.8?4:0);G.skTxt={p:c,txt:'Ballon dans l\'espace',t:G.time};return}
-  const d=dist(c,best),k=clamp(.9+(pw-(d-7)/36)*.45,.82,1.22);G.pwK=k;try{passTo(c,best,spr?'through':pw>.8&&d>28?'lobt':'ground')}finally{G.pwK=null}
+  if(!best){kick(c,dx*(9+pw*16),dy*(9+pw*16),0);G.skTxt={p:c,txt:'Ballon dans l\'espace',t:G.time};return}
+  const d=dist(c,best),k=clamp(.9+(pw-(d-7)/36)*.45,.82,1.22);G.pwK=k;try{passTo(c,best,spr?'through':'ground')}finally{G.pwK=null}
   G.skTxt={p:c,txt:pw<.33?'Passe courte':pw<.7?'Passe appuyée':'Passe longue',t:G.time}}
 function passTo(p,m,type){
   // gardien ballon en main : il arme d'abord son geste (lancer ou dégagement), le ballon part au bon moment du mouvement
