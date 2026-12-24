@@ -1,0 +1,24 @@
+{
+  "id": "./",
+  "name": "F2A Football Arena 27",
+  "short_name": "F2A 27",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#07140d",
+  "theme_color": "#07140d",
+  "icons": [
+    {
+      "src": "assets/icone-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

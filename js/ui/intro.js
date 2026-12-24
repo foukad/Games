@@ -52,7 +52,7 @@ function drawLogo2D(c,t){const x=c.getContext('2d'),W=c.width,C=W/2;t=t||0;x.cle
   x.fillStyle='#111';const pent=(px,py,s)=>{x.beginPath();for(let i=0;i<5;i++){const a=i*1.2566-1.5708;x.lineTo(px+Math.cos(a)*s,py+Math.sin(a)*s)}x.fill()};pent(C,by,br*.36);for(let i=0;i<5;i++){const a=i*1.2566+1.5708;pent(C+Math.cos(a)*br*.86,by+Math.sin(a)*br*.86,br*.24)}
   x.lineWidth=C*.012;x.strokeStyle='#111';x.beginPath();x.arc(C,by,br,0,7);x.stroke()}
 function logoIcon(){try{const c=document.createElement('canvas');c.width=c.height=256;drawLogo2D(c,0);const u=c.toDataURL('image/png');
-  for(const rel of ['icon','apple-touch-icon']){let l=document.querySelector(`link[rel="${rel}"]`);if(!l){l=document.createElement('link');l.rel=rel;document.head.appendChild(l)}l.href=u}}catch(e){}}
+  for(const rel of ['icon']){let l=document.querySelector(`link[rel="${rel}"]`);if(!l){l=document.createElement('link');l.rel=rel;document.head.appendChild(l)}l.href=u}}catch(e){}}
 function logoBuild(){if(LOGO.R!==undefined)return LOGO.R;LOGO.R=null;if(!window.THREE||TVUA||/[?&]logo2d=1/.test(location.search))return null;
   let rd;try{rd=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){return null}
   rd.setPixelRatio(Math.min(devicePixelRatio||1,2));rd.outputColorSpace=THREE.SRGBColorSpace;rd.domElement.className='logo3d';
