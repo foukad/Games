@@ -9,6 +9,7 @@ import { sprM, steer, tackle } from '../physics/movement.js';
 import { gkHuman } from '../ai/goalkeeper.js';
 import { cycleTac, passType, pickPass, skill, skillStep, spGo, spRun, thruCand } from '../ai/tactical.js';
 import { R3 } from '../rendering/scene.js';
+import { FIELDS, isField, pickClose, pickField, pickOpen } from './padFields.js';
 import { GP, PADPREV, banner, padNavT, padUIprev, setPadNavT, setPadUIprev, togglePause } from './hud.js';
 
 /* noms lus par des modules de couche inférieure via state.hooks (accès paresseux : pas de dépendance circulaire) */
@@ -177,21 +178,21 @@ function padUI1(){
     const[x,y]=padDir(g,UIDIR),now=performance.now();if((x||y)&&now>padNavT){setPadNavT(now+(padNavT&&now-padNavT<80?140:260));padMove(x,y)}if(!x&&!y)setPadNavT(0);
     if(B(0)&&!P[0]){const a=document.activeElement;const R=!G&&menuRow();if(R)menuStep(R,1);else if(a&&a.tagName==='BUTTON'&&padVisible(a)){a.click();
       // choix d'équipe à la manette : ✕ sur ton équipe -> l'adversaire, ✕ sur l'adversaire -> bouton « Jouer »
-      const gr=a.closest('#tpa .grid,#tpb .grid');if(gr&&!G){setTimeout(()=>{const nx=gr.closest('#tpa')?document.querySelector('#tpb .ch[data-i="'+cfg.b+'"]'):[$('#go'),$('#goC')].find(padVisible);if(nx&&padVisible(nx)){nx.focus();nx.scrollIntoView({block:'nearest'})}},60)}}else padMove(0,1)}
+      const gr=a.closest('#tpa .grid,#tpb .grid');if(gr&&!G){setTimeout(()=>{const nx=gr.closest('#tpa')?document.querySelector('#tpb .ch[data-i="'+cfg.b+'"]'):[$('#go'),$('#goC')].find(padVisible);if(nx&&padVisible(nx)){nx.focus();nx.scrollIntoView({block:'nearest'})}},60)}}else if(isField(a)&&padVisible(a))pickField(a);else padMove(0,1)}
     if(B(1)&&!P[1]&&!G)padBack();
     if(B(9)&&!P[9]&&!G&&!$('#menu').classList.contains('hidden')){const gb=[$('#go'),$('#goC')].find(padVisible);gb&&gb.click()}
     setPadUIprev(g.buttons.map(b=>b.pressed))}
 }
-function padBack(){const ov=$('#ov');if(ov&&!ov.classList.contains('hidden')){const c=[...ov.querySelectorAll('button')].filter(padVisible).pop();c&&c.click();return}
+function padBack(){if(pickOpen()){pickClose();return}const ov=$('#ov');if(ov&&!ov.classList.contains('hidden')){const c=[...ov.querySelectorAll('button')].filter(padVisible).pop();c&&c.click();return}
   const bs=[...document.querySelectorAll('button')].filter(b=>padVisible(b)&&!b.closest('#tc')&&(b.dataset.h==='back'||b.dataset.h==='home'||b.dataset.x==='home'||b.dataset.k==='back'||/^\s*(←|‹\s*(Retour|Accueil))/.test(b.textContent)));bs.length&&bs[0].click()}
 function padVisible(el){const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&!el.closest('.hidden')}
 function padMove(dx,dy){
   if(typeof hooks.homeOn==='function'&&hooks.homeOn()&&hooks.homeNav(dx,dy))return;
-  const ov=$('#ov'),bx=ov&&!ov.classList.contains('hidden'),R=!bx&&!G&&menuRow();
+  const ov=pickOpen()?$('#pick'):$('#ov'),bx=ov&&!ov.classList.contains('hidden'),R=!bx&&!G&&menuRow();
   if(R){if(dx){hooks.mcarStep(R,dx);menuFocus(R)}else menuStep(R,dy);return}
   if(dy>0&&!bx&&!G&&document.activeElement===$('#menu .hset')&&menuRows().length){menuFocus(menuRows()[0]);return}
   // dans un carrousel, seule la carte choisie est une cible ; une fenêtre ouverte garde le focus
-  const els=[...(bx?ov:document).querySelectorAll('button')].filter(e=>padVisible(e)&&!e.closest('#tc')&&!e.closest('.sb')&&(!e.closest('#menu .mrub')||e.matches('.rtrack>[aria-pressed="true"]')));if(!els.length)return;
+  const els=[...(bx?ov:document).querySelectorAll('button,'+FIELDS)].filter(e=>padVisible(e)&&!e.closest('#tc')&&!e.closest('.sb')&&(!e.closest('#menu .mrub')||e.matches('.rtrack>[aria-pressed="true"]')));if(!els.length)return;
   const a=document.activeElement;if(!a||!els.includes(a)){const pr=[...document.querySelectorAll('#menu .ch[aria-pressed="true"],#box button.pri')].find(e=>els.includes(e));(pr||els[0]).focus();return}
   const r=a.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bs=1e9;
   for(const e of els){if(e===a)continue;const q=e.getBoundingClientRect(),ex=q.left+q.width/2,ey=q.top+q.height/2,vx=ex-cx,vy=ey-cy;const along=vx*dx+vy*dy;if(along<=4)continue;const perp=Math.abs(vx*dy-vy*dx);const sc=along+perp*2.2;if(sc<bs){bs=sc;best=e}}
