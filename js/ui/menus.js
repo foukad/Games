@@ -7,7 +7,7 @@ import { COMPS, FORM, HAIR, NAMES, NATS, POSN, REGN, REGS, STATN, TEAMS, flag, m
 import { hush, setSnd, setVoiceOn, snd, voiceOn, voxLoad, voxStop } from '../audio/soundEngine.js';
 import { REFON, setREFON } from '../core/referee.js';
 import { box, tvApply } from './hud.js';
-import { KBOK, KCAP, TOUCH, ctlPlan, padList } from './input.js';
+import { KBOK, KCAP, TOUCH, ctlPlan, menuStart, padList } from './input.js';
 import { INTRO, introPlay, introStart, logoHome } from './intro.js';
 
 /* noms lus par des modules de couche inférieure via state.hooks (accès paresseux : pas de dépendance circulaire) */
@@ -21,6 +21,7 @@ provideHooks({
   get careerResult() { return careerResult; },
   get help() { return help; },
   get homeNav() { return homeNav; },
+  get mcarStep() { return mcarStep; },
   get homeOn() { return homeOn; },
   get pcRating() { return pcRating; },
   get pcResult() { return pcResult; },
@@ -79,7 +80,7 @@ function help(){
   try{tvApply()}catch(e){}
   const cpu=cfg.mode==='cpu';
   $('#tpb').querySelector('h2 i').textContent=cpu?'Ordinateur':'Joueur 2';
-  $('#diffRow').classList.toggle('hidden',!cpu);
+  $('#diffRow').classList.toggle('hidden',!cpu);$('#menu').classList.toggle('pvp',!cpu);
   $('#mCpu').setAttribute('aria-pressed',cpu);$('#mPvp').setAttribute('aria-pressed',!cpu);
   const tch=TOUCH?`<div><b>Sur téléphone</b>Tiens le téléphone en paysage. Glisse le pouce à gauche de l'écran pour courir. Les boutons à droite changent selon l'action : avec le ballon, Passe (à terre), Lob (passe lobée), Tir (maintenir pour doser) et Geste (geste technique). En défense, ils deviennent Tacle, Presser (maintenir), Glissé et Changer. Sprint reste toujours là.${cpu?'':' En mode 2 joueurs, le joueur 2 a besoin d’un clavier.'}</div>`:'';
   const pd=`<div><b>Manette PS4${padSeen?' (connectée)':''}</b>Stick gauche ou croix directionnelle courir · <b style="display:inline">Avec le ballon</b> : ✕ passe · ○ tir · □ lob · △ passe en profondeur · R1 geste technique · <b style="display:inline">En défense</b> : ✕ presser · ○ tacle · □ tacle glissé · △ ou L1 changer de joueur · R2 sprint · Options pause. Dans les menus : croix ou stick pour choisir, ✕ pour valider, Options pour lancer le match. En 2 joueurs, la manette 2 contrôle le joueur 2.</div>`;
@@ -458,7 +459,7 @@ $('#pcar').addEventListener('change',e=>{if(e.target.id==='pcLg'){cfg.pcName=$('
 function show1(id){['#home','#menu','#set','#keyp','#cup','#car','#match','#db','#my','#tro','#pcar'].forEach(s=>$(s).classList.toggle('hidden',s!==id))}
 function showHome(){show1('#home');try{if(!INTRO.on)logoHome()}catch(e){}setTimeout(()=>{try{rubRender()}catch(e){}},0);PCV=null;{const p=cfg.pc;$('#hPc').textContent=p?(p.phase==='retired'?`${p.name} · retraité`:`${p.name} · ${TEAMS[p.club].n} · niveau ${Math.round(p.ovr)}`):'Crée ton joueur et vise le sommet';const n=allTrophies().length;$('#hTro').textContent=n?`${n} titre${n>1?'s':''} au palmarès`:'Tes titres en compétitions et en carrière';const m=(cfg.myteams||[]).length;$('#hMy').textContent=m?`${m} équipe${m>1?'s':''} créée${m>1?'s':''}`:'Crée ton club : nom, couleurs, joueurs'}const c=cfg.car;$('#hCar').textContent=c?`${TEAMS[c.club].n} · saison ${c.year}-${String(c.year+1).slice(2)}`:"Deviens entraîneur d'un club";
   const RL=Object.values(cfg.runs||{}).filter(r=>r&&!r.done&&COMPS[r.comp]&&TEAMS[r.user]);$('#hRes').classList.toggle('hidden',!RL.length);if(RL.length)$('#hResS').textContent=RL.length===1?`${COMPS[RL[0].comp].run} · ${TEAMS[RL[0].user].n} · ${runPh(RL[0])}`:`${RL.length} compétitions sauvegardées`;window.scrollTo(0,0)}
-function openMenu(){show1('#menu');$('#mTitle').textContent=REFON?'Mode arbitre':MM==='comp'?COMPS[cfg.comp].run:cfg.mode==='pvp'?'2 joueurs':'Match rapide';$('#refRow').classList.toggle('hidden',!REFON);$('#modesRow').classList.toggle('hidden',REFON);document.querySelectorAll('#refRow [data-rr]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rr===(cfg.refRole||'main')));panel('a');panel('b');help();window.scrollTo(0,0)}
+function openMenu(){show1('#menu');$('#mTitle').textContent=REFON?'Mode arbitre':MM==='comp'?COMPS[cfg.comp].run:cfg.mode==='pvp'?'2 joueurs':'Match rapide';$('#refRow').classList.toggle('hidden',!REFON);$('#modesRow').classList.toggle('hidden',REFON);document.querySelectorAll('#refRow [data-rr]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rr===(cfg.refRole||'main')));panel('a');panel('b');help();window.scrollTo(0,0);if(padSeen&&!REFON)menuStart()}
 function showSet(){const v=['#home','#menu'].find(x=>!$(x).classList.contains('hidden'));setSETFROM(v||'#home');show1('#set');help();window.scrollTo(0,0)}
 function goBack(){if(SETFROM==='#menu')openMenu();else showHome()}
 function syncSB(){const a=$('#sndBtn'),v=$('#vBtn');a.setAttribute('aria-pressed',snd);a.innerHTML=snd?'🔊<span class="lb"> Son</span>':'🔇<span class="lb"> Muet</span>';v.setAttribute('aria-pressed',voiceOn);v.innerHTML=voiceOn?'🎙<span class="lb"> Voix</span>':'🤐<span class="lb"> Sans voix</span>'}
