@@ -142,6 +142,9 @@ $('#pauseBtn').addEventListener('click',e=>{e.currentTarget.blur();togglePause()
 function toggleFS(){const d=document,el=d.documentElement;try{if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}else{const r=(el.requestFullscreen||el.webkitRequestFullscreen);if(r){const pr=r.call(el);if(pr&&pr.catch)pr.catch(()=>{})}}}catch(e){}}
 $('#fsBtn').addEventListener('click',e=>{e.currentTarget.blur();toggleFS()});
 if(!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)||/iPhone|iPod/.test(navigator.userAgent))$('#fsBtn').style.display='none';
+/* iPhone : Safari n'accorde le plein écran qu'aux vidéos ; on explique l'ajout à l'écran d'accueil tant que le jeu tourne dans le navigateur */
+if(/iPhone|iPod/.test(navigator.userAgent)&&!navigator.standalone&&!matchMedia('(display-mode:standalone)').matches&&window.top===window){let vu=null;try{vu=localStorage.getItem('f2a-a2hs')}catch(e){}
+  if(!vu){$('#a2hs').classList.remove('hidden');$('#a2hs button').addEventListener('click',()=>{$('#a2hs').classList.add('hidden');try{localStorage.setItem('f2a-a2hs','1')}catch(e){}})}}
 addEventListener('keydown',()=>{try{audio()}catch(e){}},true);addEventListener('mousedown',()=>{try{audio()}catch(e){}},true);
 addEventListener('fullscreenchange',()=>setTimeout(()=>{try{resize()}catch(e){}},60));addEventListener('webkitfullscreenchange',()=>setTimeout(()=>{try{resize()}catch(e){}},60));
 $('#tacBtn').addEventListener('click',e=>{e.currentTarget.blur();if(G)cycleTac(G.A)});
