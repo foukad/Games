@@ -9,6 +9,7 @@ import { ANIM_API } from './animation/mixer.js';
 import { BALL_API } from './physics/ball.js';
 import { BALLERR } from './rendering/scene.js';
 import { FC_API } from './core/loop.js';
+import './ui/icons.js';
 
 window.__anim = ANIM_API;
 window.__ball = BALL_API;

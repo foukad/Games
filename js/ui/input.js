@@ -130,20 +130,39 @@ addEventListener('keydown',e=>{if(!selOn())return;const t=e.target;if(t&&/INPUT|
   let D=null;for(const h of['L','R'])for(const[k,dx,dy]of[['u',0,-1],['d',0,1],['l',-1,0],['r',1,0]])if(KB[h][k].includes(c))D=[h,dx,dy];
   if(D){const sd=sideFor(D[0]);if(sd){e.preventDefault();selMove(sd,D[1],D[2])}return}
   const R=KB.L.pass.includes(c)||KB.L.shoot.includes(c)?'L':KB.R.pass.includes(c)||KB.R.shoot.includes(c)||c==='Enter'?'R':null;if(R&&!e.repeat){const sd=sideFor(R);if(sd){e.preventDefault();selReady(sd)}}},true);
+/* direction d'une manette pour les menus : un seul axe à la fois, et un seuil plus bas au relâchement pour qu'un stick qui tremble ne compte pas deux fois */
+function padDir(g,S){const B=j=>!!(g.buttons[j]&&g.buttons[j].pressed);let x=g.axes[0]||0,y=g.axes[1]||0;const s=S.on?.35:.55;
+  if(Math.abs(x)>=Math.abs(y))y=0;else x=0;x=Math.abs(x)<s?0:Math.sign(x);y=Math.abs(y)<s?0:Math.sign(y);
+  if(B(14)||B(15)){x=B(15)?1:-1;y=0}else if(B(12)||B(13)){y=B(13)?1:-1;x=0}S.on=!!(x||y);return[x,y]}
+/* page des équipes : de haut en bas, carrousel du mode, carrousel des compétitions, puis les équipes */
+const menuRows=()=>[...document.querySelectorAll('#menu .mrub')].filter(padVisible);
+const menuRow=()=>{const a=document.activeElement;return a&&a.closest&&padVisible(a)?a.closest('#menu .mrub'):null};
+function menuFocus(R){const b=R.querySelector('.rtrack>button[aria-pressed="true"]')||R.querySelector('.rtrack>button');b&&b.focus({preventScroll:true});R.scrollIntoView({block:'nearest'})}
+/* en 2 joueurs à la manette, chaque joueur a son curseur : aucun bouton ne garde le focus */
+function menuTeams(){const a=document.activeElement;a&&a.blur();const P=ctlPlan();if(cfg.mode==='cpu'||![P.a,P.b].some(r=>r&&r.dev==='pad')){const c=document.querySelector('#tpa .ch[aria-pressed="true"]');c&&c.focus({preventScroll:true})}
+  // écran bas (téléphone) : les grilles d'abord, sinon les fiches complètes des équipes
+  $(innerHeight<500?'#tpa .grid':'#menu .teams').scrollIntoView({block:innerHeight<700?'start':'nearest'})}
+/* à l'ouverture : le mode en match rapide, sinon directement les équipes */
+function menuStart(){const L=menuRows();if(L.length&&cfg.mode==='cpu')menuFocus(L[0]);else menuTeams()}
+function menuStep(R,d){const L=menuRows(),k=L.indexOf(R)+d;if(k<0){const h=$('#menu .hset');h&&h.focus();return}if(k<L.length)menuFocus(L[k]);else menuTeams()}
 const SELPAD=[{t:0,p:[]},{t:0,p:[]}];
-function selPads(L){const P=ctlPlan();let used=false;L.slice(0,2).forEach((g,i)=>{const sd=['a','b'].find(x=>P[x]&&P[x].dev==='pad'&&P[x].pad===i);if(!sd)return;used=true;const S=SELPAD[i],B=j=>!!(g.buttons[j]&&g.buttons[j].pressed);
-  let x=g.axes[0]||0,y=g.axes[1]||0;if(Math.abs(x)<.5)x=0;if(Math.abs(y)<.5)y=0;if(B(14))x=-1;if(B(15))x=1;if(B(12))y=-1;if(B(13))y=1;
-  const now=performance.now();if((x||y)&&now>S.t){S.t=now+(S.t&&now-S.t<80?150:260);selMove(sd,Math.sign(x),x?0:Math.sign(y))}if(!x&&!y)S.t=0;
-  if(B(0)&&!S.p[0])selReady(sd);if(B(1)&&!S.p[1])padBack();if(B(9)&&!S.p[9]){const gb=[$('#go'),$('#goC')].find(padVisible);gb&&gb.click()}
+function selPads(L){const P=ctlPlan();let used=false;if(menuRow()||document.activeElement===$('#menu .hset'))return false;L.slice(0,2).forEach((g,i)=>{const sd=['a','b'].find(x=>P[x]&&P[x].dev==='pad'&&P[x].pad===i);if(!sd)return;used=true;const S=SELPAD[i],B=j=>!!(g.buttons[j]&&g.buttons[j].pressed);
+  const[x,y]=padDir(g,S),now=performance.now();if((x||y)&&now>S.t){const neuf=!S.t;S.t=now+(S.t&&now-S.t<80?150:260);
+    // haut depuis la première ligne d'équipes : retour aux carrousels (pas en laissant appuyé)
+    const c=[...document.querySelectorAll('#tp'+sd+' .grid .ch')],cur=c.find(b=>+b.dataset.i===cfg[sd]);
+    if(y<0&&cur&&cur.offsetTop===c[0].offsetTop){const R=menuRows().pop();if(neuf&&R){hooks.SELR.a=hooks.SELR.b=false;hooks.updIn();menuFocus(R)}}else selMove(sd,x,y)}if(!x&&!y)S.t=0;
+  if(B(0)&&!S.p[0])selReady(sd);if(B(1)&&!S.p[1]){if(hooks.SELR[sd])selReady(sd);else padBack()}if(B(9)&&!S.p[9]){const gb=[$('#go'),$('#goC')].find(padVisible);gb&&gb.click()}
   if((B(4)&&!S.p[4])||(B(5)&&!S.p[5])){const bs=[...document.querySelectorAll('#comp button')].filter(padVisible);if(bs.length){let k=bs.findIndex(b=>b.dataset.v===cfg.comp);k=(k+(B(5)?1:-1)+bs.length)%bs.length;bs[k].click()}}
   S.p=g.buttons.map(b=>b.pressed)});return used}
 function padUI(){try{padUI1()}catch(e){console.warn('padUI',e)}requestAnimationFrame(padUI)}
 function padHelpUpd(){let el=$('#padHelp');const on=padSeen&&!G&&!$('#menu').classList.contains('hidden');if(!on){el&&el.classList.add('hidden');return}
   if(!el){el=document.createElement('div');el.id='padHelp';document.body.appendChild(el)}
-  let h;if(cfg.mode==='cpu'){const a=document.activeElement,st=a&&a.closest&&a.closest('#tpb')?2:a&&(a.id==='go'||a.id==='goC')?3:1;
+  let h;if(menuRow())h='<b>◀ ▶</b> changer · <b>▼</b> ou <b>✕</b> : suite · <b>▲</b> : remonter · <b>○</b> : retour';
+  else if(cfg.mode==='cpu'){const a=document.activeElement,st=a&&a.closest&&a.closest('#tpb')?2:a&&(a.id==='go'||a.id==='goC')?3:1;
     h=['<b>1.</b> ✕ sur ton équipe','<b>2.</b> ✕ sur l\'adversaire','<b>3.</b> ✕ sur « Coup d\'envoi »'].map((t,i)=>i+1===st?'<span style="background:#ffd40033;border-radius:6px;padding:0 6px">'+t+'</span>':t).join(' → ')+'<br><b>Options</b> : lancer tout de suite · <b>○</b> : retour'}
-  else h='<b>J1</b> '+(hooks.SELR.a?'✅ prêt':'choisis ton équipe puis ✕')+' · <b>J2</b> '+(hooks.SELR.b?'✅ prêt':'choisis ton équipe puis ✕')+'<br>Le match démarre quand les deux sont prêts · <b>Options</b> : lancer · <b>○</b> : retour';
+  else h='<b>J1</b> '+(hooks.SELR.a?'✅ prêt':'choisis ton équipe puis ✕')+' · <b>J2</b> '+(hooks.SELR.b?'✅ prêt':'choisis ton équipe puis ✕')+'<br>Le match démarre quand les deux sont prêts · <b>▲</b> tout en haut : mode et compétition · <b>Options</b> : lancer · <b>○</b> : retour';
   if(el.innerHTML!==h)el.innerHTML=h;el.classList.remove('hidden')}
+const UIDIR={on:false};
 function padUI1(){
   try{padHelpUpd()}catch(e){}
   const L=padList();if(L.length){if(!padSeen){setPadSeen(true);document.documentElement.classList.add('pad');hooks.help&&hooks.help()}}
@@ -151,11 +170,12 @@ function padUI1(){
   // pendant le générique, ✕ sert seulement à le lancer/passer : ne rien cliquer derrière
   const ie=$('#intro');if(ie&&!ie.classList.contains('hidden')){setPadUIprev(g?g.buttons.map(b=>b.pressed):[]);return}
   if(typeof kPadCap==='function'&&kPadCap())return;
-  if(selOn()&&L.length&&selPads(L))return;
+  if(selOn()&&L.length&&selPads(L)){setPadUIprev(g.buttons.map(b=>b.pressed));return}
+  // boutons déjà enfoncés en arrivant sur la sélection : ils ne valident pas l'équipe
+  L.slice(0,2).forEach((q,i)=>{SELPAD[i].p=q.buttons.map(b=>b.pressed);SELPAD[i].t=performance.now()+260});
   if(ui&&g){const B=j=>!!(g.buttons[j]&&g.buttons[j].pressed),P=padUIprev;
-    let x=g.axes[0]||0,y=g.axes[1]||0;if(Math.abs(x)<.5)x=0;if(Math.abs(y)<.5)y=0;if(B(14))x=-1;if(B(15))x=1;if(B(12))y=-1;if(B(13))y=1;
-    const now=performance.now();if((x||y)&&now>padNavT){setPadNavT(now+(padNavT&&now-padNavT<80?140:260));padMove(x,y)}if(!x&&!y)setPadNavT(0);
-    if(B(0)&&!P[0]){const a=document.activeElement;if(a&&a.tagName==='BUTTON'&&padVisible(a)){a.click();
+    const[x,y]=padDir(g,UIDIR),now=performance.now();if((x||y)&&now>padNavT){setPadNavT(now+(padNavT&&now-padNavT<80?140:260));padMove(x,y)}if(!x&&!y)setPadNavT(0);
+    if(B(0)&&!P[0]){const a=document.activeElement;const R=!G&&menuRow();if(R)menuStep(R,1);else if(a&&a.tagName==='BUTTON'&&padVisible(a)){a.click();
       // choix d'équipe à la manette : ✕ sur ton équipe -> l'adversaire, ✕ sur l'adversaire -> bouton « Jouer »
       const gr=a.closest('#tpa .grid,#tpb .grid');if(gr&&!G){setTimeout(()=>{const nx=gr.closest('#tpa')?document.querySelector('#tpb .ch[data-i="'+cfg.b+'"]'):[$('#go'),$('#goC')].find(padVisible);if(nx&&padVisible(nx)){nx.focus();nx.scrollIntoView({block:'nearest'})}},60)}}else padMove(0,1)}
     if(B(1)&&!P[1]&&!G)padBack();
@@ -167,11 +187,15 @@ function padBack(){const ov=$('#ov');if(ov&&!ov.classList.contains('hidden')){co
 function padVisible(el){const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&!el.closest('.hidden')}
 function padMove(dx,dy){
   if(typeof hooks.homeOn==='function'&&hooks.homeOn()&&hooks.homeNav(dx,dy))return;
-  const els=[...document.querySelectorAll('button')].filter(e=>padVisible(e)&&!e.closest('#tc')&&!e.closest('.sb'));if(!els.length)return;
+  const ov=$('#ov'),bx=ov&&!ov.classList.contains('hidden'),R=!bx&&!G&&menuRow();
+  if(R){if(dx){hooks.mcarStep(R,dx);menuFocus(R)}else menuStep(R,dy);return}
+  if(dy>0&&!bx&&!G&&document.activeElement===$('#menu .hset')&&menuRows().length){menuFocus(menuRows()[0]);return}
+  // dans un carrousel, seule la carte choisie est une cible ; une fenêtre ouverte garde le focus
+  const els=[...(bx?ov:document).querySelectorAll('button')].filter(e=>padVisible(e)&&!e.closest('#tc')&&!e.closest('.sb')&&(!e.closest('#menu .mrub')||e.matches('.rtrack>[aria-pressed="true"]')));if(!els.length)return;
   const a=document.activeElement;if(!a||!els.includes(a)){const pr=[...document.querySelectorAll('#menu .ch[aria-pressed="true"],#box button.pri')].find(e=>els.includes(e));(pr||els[0]).focus();return}
   const r=a.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bs=1e9;
   for(const e of els){if(e===a)continue;const q=e.getBoundingClientRect(),ex=q.left+q.width/2,ey=q.top+q.height/2,vx=ex-cx,vy=ey-cy;const along=vx*dx+vy*dy;if(along<=4)continue;const perp=Math.abs(vx*dy-vy*dx);const sc=along+perp*2.2;if(sc<bs){bs=sc;best=e}}
-  if(best){best.focus();best.scrollIntoView({block:'nearest'})}
+  if(best){const m=best.closest('#menu .mrub');if(m){menuFocus(m);return}best.focus();best.scrollIntoView({block:'nearest'})}
 }
 /* diagnostic manettes : la fenêtre intégrée peut bloquer l'API Gamepad */
 const INFRAME=(()=>{try{return window.top!==window}catch(e){return true}})();
@@ -215,4 +239,4 @@ function kPadCap(){if(!KCAP||KCAP.t!=='pad'||$('#keyp').classList.contains('hidd
 $('#kmapBtn').addEventListener('click',()=>{KCAP=null;showKeys()});
 kApply();
 
-export { ctlPlan, ctlMaps, TOUCH, TVUA, KBOK, TJ, MAC, KLM, AZ, AZERTY0, KL, PADN, human, padSet, PADNB, padNorm, PADORD, padList, pollPads, selMove, selReady, selOn, SELPAD, selPads, padUI, padHelpUpd, padUI1, padBack, padVisible, padMove, INFRAME, PADBLK, padDiag, DIAGB, DIAGK, DIAG, PADM, kApply, kName, KCAP, PACT, showKeys, kSet, pSet, kPadCap };
+export { ctlPlan, ctlMaps, TOUCH, TVUA, KBOK, TJ, MAC, KLM, AZ, AZERTY0, KL, PADN, human, padSet, PADNB, padNorm, PADORD, padList, pollPads, selMove, selReady, selOn, SELPAD, selPads, padUI, padHelpUpd, padUI1, padBack, padVisible, padMove, menuStart, INFRAME, PADBLK, padDiag, DIAGB, DIAGK, DIAG, PADM, kApply, kName, KCAP, PACT, showKeys, kSet, pSet, kPadCap };
