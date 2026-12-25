@@ -52,6 +52,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node outils/tests/test_tirs.mjs
 
+      - name: test_effleurement
+        if: ${{ !cancelled() }}
+        run: node outils/tests/test_effleurement.mjs
+
       - name: test_ballon
         if: ${{ !cancelled() }}
         env:
