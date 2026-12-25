@@ -111,8 +111,9 @@ function shoot(p,ch,ty,manual){
     case 'pen':pw=13+ch*17+P;vz=1+Math.max(0,ch-.72)*26;ek=.8;break;
     default:pw=13+ch*17+P;vz=1+Math.max(0,ch-.72)*26+3.2;spin=(.45+rnd()*.2)*(ty>34?-1:1)*tm.dir;ek=1}
   let FKV=null;if(FKA){FKV=fkPw(ch,m,P,FKA);pw=FKV.pw;vz=FKV.vz;spin=FKV.spin;ek=.8}
-  let hbl=null;if(tm.human&&!isPen&&!isFree&&/^(place|power|low|long)$/.test(k)){const bi=ch<.3?0:ch<.6?1:ch<.88?2:3;hbl=hooks.HBL[bi];
-    if(bi===0){k='low';pw=19+ch*14+P;vz=.1}else{if(k!=='long')k=bi===1&&m0<21?'place':'power';pw=[0,22+ch*8,25+ch*6,29+ch*4][bi]+P;const H=Math.max(.3,[0,1.05,1.95,2.55+(ch-.88)*10][bi]+(rnd()-.5)*(bi===3?.6:.5)),t=m/pw*1.08;vz=(H+4.9*t*t)/t}}
+  // dosage du joueur humain ; face-à-face (one) : seulement le joueur commandé, le type reste one (geste, arrêt du gardien et commentaire inchangés)
+  let hbl=null;if(tm.human&&!isPen&&!isFree&&(/^(place|power|low|long)$/.test(k)||k==='one'&&p===tm.ctrl)){const bi=ch<.3?0:ch<.6?1:ch<.88?2:3;hbl=hooks.HBL[bi];
+    if(bi===0){if(k!=='one')k='low';pw=19+ch*14+P;vz=.1}else{if(k!=='long'&&k!=='one')k=bi===1&&m0<21?'place':'power';pw=[0,22+ch*8,25+ch*6,29+ch*4][bi]+P;const H=Math.max(.3,[0,1.05,1.95,2.55+(ch-.88)*10][bi]+(rnd()-.5)*(bi===3?.6:.5)),t=m/pw*1.08;vz=(H+4.9*t*t)/t}}
   const asf=tm.human?[1,.65,.4][cfg.assist??1]:1;
   const body=Math.acos(clamp(p.fx*dx+p.fy*dy,-1,1));
   const sft=shotFoot(p,spin,k),wk=sft.f!==pFoot(p);spin=sft.spin;G.kfo={p,f:sft.f};if(wk)pw*=.95;if(FKV){spin=FKV.spin;pw=FKV.pw}
