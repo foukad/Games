@@ -233,8 +233,9 @@ function gkReach(gk,b,tm){const av=(b.x-gk.x)*tm.dir,ly=b.y-gk.y,z=b.z;if(Math.a
   if(z<.55)return av>=-.15&&av<=.6&&a<.55; // jambes et pieds
   if(av<-.1)return false; // bras et mains devant le corps
   return z<2?a<1.05:z<2.45&&a<.6}
+const BRAD=.115; // rayon du ballon affiché (scene.js)
 function ballPhys(dt,live){
-  const b=G.ball;{const o=b.owner;if(o&&o.wu){if(G.phase!=='play'||!o.hand)o.wu=null;else{o.vx*=.85;o.vy*=.85;if(G.time>=o.wu.t){const w=o.wu;o.wu=null;o.wuF=1;try{passTo(o,w.m,w.type)}finally{o.wuF=0}}}}}if(G.kq&&live&&kickHold(dt))return;
+  const b=G.ball,x0=b.x,y0=b.y;{const o=b.owner;if(o&&o.wu){if(G.phase!=='play'||!o.hand)o.wu=null;else{o.vx*=.85;o.vy*=.85;if(G.time>=o.wu.t){const w=o.wu;o.wu=null;o.wuF=1;try{passTo(o,w.m,w.type)}finally{o.wuF=0}}}}}if(G.kq&&live&&kickHold(dt))return;
   if(b.owner){b.spin=0;const o=b.owner,sp=Math.hypot(o.vx,o.vy),m3=o.m3,syn=m3&&m3.hm&&m3.lph!=null&&HM.cyc&&sp>.6&&!o.locked&&!o.hand&&!G.drOff;const dr0=o.dr||0;if(syn){let f=m3.lph+HMDRP;o.dr=Math.floor(dr0)+(f-Math.floor(f));if(o.dr<dr0-.5)o.dr+=1}else o.dr=dr0+dt*(sp>.6?1.3+sp*.13:0);const tch=Math.floor(o.dr)>Math.floor(dr0)&&sp>.6;
     if(syn&&!G.bfOff){b.lk=o;dribFree(o,b,dt,sp,tch,m3)}
     else if(!G.bfOff&&!o.locked&&!o.hand&&!(o.team.human&&o.team.ctrl===o)&&G.time-(b.pT??-9)<.45&&Math.hypot(b.x-o.x,b.y-o.y)>.5&&-((b.x-o.x)*b.vx+(b.y-o.y)*b.vy)/Math.hypot(b.x-o.x,b.y-o.y)>1){const f=Math.exp(-KF*dt);b.vx*=f;b.vy*=f;b.x+=b.vx*dt;b.y+=b.vy*dt}
@@ -271,13 +272,22 @@ function ballPhys(dt,live){
     if(best){if(sp>20&&b.target!==best&&rnd()<.45){if(best.team!==lt)b.offs=null;Object.assign(b,{vx:-b.vx*.25+(rnd()-.5)*6,vy:-b.vy*.25+(rnd()-.5)*6,kicker:best,kt:G.time,touch:best,lastTeam:best.team,shot:false});hooks.sfxKick(.4)}else possess(best)}
   }
   if(b.owner&&b.owner.locked)return;
+  // limites : le ballon sort quand il a franchi la ligne en entier. gl garde l'endroit où son centre a passé la ligne de but
+  // (poteau, but ou sortie se jugent là), repris si le ballon est rejoué sur la ligne et oublié s'il revient en jeu
   if(b.x<0||b.x>PW){
-    const left=b.x<0,def=G.teams.find(t=>(t.dir>0)===left),att=other(def);
-    if(b.z<2.44&&(Math.abs(b.y-GY0)<.22||Math.abs(b.y-GY1)<.22)){b.owner=null;b.x=left?.05:PW-.05;b.vx*=-.55;b.vy+=(rnd()-.5)*3;hooks.sfxPost();G.net={s:left?1:-1,t:G.time+.04,y:clamp(b.y,GY0+.3,GY1-.3),z:b.z,a:.45};hooks.ooh();hooks.crowdMood(G.ball.lastTeam||G.A,2);G.ex=Math.max(G.ex,.8);hooks.com('post');return}
-    if(b.y>GY0&&b.y<GY1&&b.z<2.44){b.owner=null;const bs=Math.hypot(b.vx,b.vy,b.vz||0);G.net={s:left?1:-1,t:G.time+1.9/Math.max(Math.abs(b.vx),3),y:b.y,z:b.z,a:clamp(bs/17,.55,1.35)};hooks.goal(att);return}
+    const left=b.x<0;
+    if(!b.gl||b.gl.kt!==b.kt||b.owner){b.gl={y:b.y,z:b.z,kt:b.kt};
+      if(b.z<2.44&&(left?b.vx<0:b.vx>0)&&(Math.abs(b.y-GY0)<.22||Math.abs(b.y-GY1)<.22)){b.gl=null;b.owner=null;b.x=left?.05:PW-.05;b.vx*=-.55;b.vy+=(rnd()-.5)*3;hooks.sfxPost();G.net={s:left?1:-1,t:G.time+.04,y:clamp(b.y,GY0+.3,GY1-.3),z:b.z,a:.45};hooks.ooh();hooks.crowdMood(G.ball.lastTeam||G.A,2);G.ex=Math.max(G.ex,.8);hooks.com('post');return}}
+  }else b.gl=null;
+  const ox=b.x<-BRAD||b.x>PW+BRAD,oy=b.y<-BRAD||b.y>PH+BRAD;if(!ox&&!oy)return;
+  // les deux lignes franchies pendant le même pas : la première sur le trajet du pas compte (part du pas parcourue au franchissement ; égalité : ligne de but)
+  const part=(a,c,L)=>{const l=c<0?-BRAD:L+BRAD;return(c<0?a<=l:a>=l)?0:(l-a)/(c-a)};
+  if(ox&&!(oy&&part(y0,b.y,PH)<part(x0,b.x,PW)-1e-9)){
+    const left=b.x<0,def=G.teams.find(t=>(t.dir>0)===left),att=other(def),{y,z}=b.gl;b.gl=null;
+    if(y>GY0&&y<GY1&&z<2.44){b.owner=null;const bs=Math.hypot(b.vx,b.vy,b.vz||0);G.net={s:left?1:-1,t:G.time+1.9/Math.max(Math.abs(b.vx),3),y:b.y,z:b.z,a:clamp(bs/17,.55,1.35)};hooks.goal(att);return}
     b.owner=null;b.vx=b.vy=0;
-    G.hiMiss=b.z>=2.44&&b.y>GY0-1.5&&b.y<GY1+1.5;if(b.lastTeam===def)hooks.dead('corner',att,left?.5:PW-.5,b.y<34?.5:PH-.5);else hooks.dead('gk',def,0,0);
-  }else if(b.y<0||b.y>PH){b.owner=null;const tm=other(b.lastTeam),x=clamp(b.x,1,PW-1),y=b.y<0?0:PH;b.vx=b.vy=0;hooks.dead('throw',tm,x,y)}
+    G.hiMiss=z>=2.44&&y>GY0-1.5&&y<GY1+1.5;if(b.lastTeam===def)hooks.dead('corner',att,left?.5:PW-.5,b.y<34?.5:PH-.5);else hooks.dead('gk',def,0,0);
+  }else{b.gl=null;b.owner=null;const tm=other(b.lastTeam),x=clamp(b.x,1,PW-1),y=b.y<0?0:PH;b.vx=b.vy=0;hooks.dead('throw',tm,x,y)}
 }
 
 export { gkReach, BDBG, kick, powPass, passTo, fkPw, fkSim, shoot, predict, intercept, possess, KWN, kickHold, kickRel, ballStep, DRN, DRLOSS, DRLEAD, DRV, DRS, KST, dribFree, ballPhys };
