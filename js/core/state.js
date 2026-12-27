@@ -4,7 +4,7 @@ let KF=0.62;
 
 /* ---------- menu ---------- */
 let padSeen=false,MM='quick',SETFROM='#home';
-let cfg={mode:'cpu',a:0,b:1,dur:5,diff:1,comp:'nat',cam:'near',assist:1,tac:'eq',d2:'auto',subs:'auto',wx:'rand',tod:'rand'};
+let cfg={mode:'cpu',a:0,b:1,dur:5,diff:1,comp:'nat',cam:'near',assist:1,tac:'eq',d2:'auto',subs:'auto',wx:'rand',tod:'rand',gkl:0};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('fcstar27')||'{}'))}catch(e){}
 if(!['nat','l1','liga','sa','pl','bl','ldc','uel','cdf','cdr','cit','fac','dfb','euro','can','copa','wc','my'].includes(cfg.comp))cfg.comp='nat';
 // une sauvegarde par compétition (cfg.runs), cfg.run = compétition en cours
@@ -17,6 +17,21 @@ const K={},E={},U={};
 const any=a=>a.some(k=>K[k]),edge=a=>a.some(k=>E[k]),rel=a=>a.some(k=>U[k]);
 const other=tm=>G.teams[0]===tm?G.teams[1]:G.teams[0];
 
+/* postes humains d'une équipe. Poste 1 : tm.ctrl ; coopération (tm.duo), poste 2 : tm.ctrl2, jamais le même joueur.
+   tm.gkS : poste qui a pris le gardien (0 = aucun) ; son joueur de champ revient alors à l'IA.
+   tm.abs (bit 1 ou 2) : manette perdue et match repris sans elle, l'IA joue à la place de ce poste.
+   tm.act : poste en cours de traitement ; pendant celui du poste 2, ctrl et ctrl2 sont échangés (poste() dans input.js). */
+const libreP=(t,n)=>t.gkS!==n&&!(t.abs&n);
+const isCtrl=p=>{const t=p.team;if(!t.human)return false;const n=t.act===2?2:1;return p===t.ctrl&&libreP(t,n)||!!t.duo&&p===t.ctrl2&&libreP(t,3-n)};
+/* joueur tenu par un poste (s = 0 ou 1), gardien compris */
+const ctlP=(tm,s=0)=>tm.gkS===s+1?tm.gk:s?tm.ctrl2:tm.ctrl;
+/* un poste prend le joueur p : personne ne change si un poste actif le tient déjà ; sinon le poste du passeur (de), à défaut le plus proche */
+function donne(tm,p,de){if(!tm.duo){tm.ctrl=p;return}const n=tm.act===2?2:1,a=libreP(tm,n),b=libreP(tm,3-n);
+  // joueur déjà tenu : rien à changer, sauf si ce poste est inactif (gardien pris, manette perdue) ; le poste actif le reprend alors, par échange
+  if(p===tm.ctrl||p===tm.ctrl2){if(a!==b&&(p===tm.ctrl?b:a)){const c=tm.ctrl;tm.ctrl=tm.ctrl2;tm.ctrl2=c}return}
+  const d=q=>q?Math.hypot(q.x-p.x,q.y-p.y):1e9;
+  const deux=a!==b?b:de&&de===tm.ctrl2?true:de&&de===tm.ctrl?false:d(tm.ctrl2)<d(tm.ctrl);if(deux)tm.ctrl2=p;else tm.ctrl=p}
+
 /* écritures depuis les autres modules (une liaison importée est en lecture seule) */
 export function setKF(v){ KF = v; return v; }
 export function setPadSeen(v){ padSeen = v; return v; }
@@ -25,7 +40,7 @@ export function setSETFROM(v){ SETFROM = v; return v; }
 export function setG(v){ G = v; return v; }
 export function setRaf(v){ raf = v; return v; }
 
-export { KF, padSeen, MM, SETFROM, cfg, save, G, raf, K, E, U, any, edge, rel, other };
+export { KF, padSeen, MM, SETFROM, cfg, save, G, raf, K, E, U, any, edge, rel, other, isCtrl, ctlP, donne };
 
 /* state.hooks : appels vers les couches supérieures (son, HUD, règles, rendu...).
    Chaque module propriétaire y déclare ses fonctions avec provideHooks({ get nom() {...} }) à son chargement ;

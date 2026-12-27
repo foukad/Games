@@ -16,8 +16,11 @@ provideHooks({
   set RUNM(v) { RUNM = v; },
   get RUNO() { return RUNO; },
   set RUNO(v) { RUNO = v; },
+  get PJ() { return PJ; },
+  set PJ(v) { PJ = v; },
   get SELR() { return SELR; },
   get SKT() { return SKT; },
+  get duoRes() { return duoRes; },
   get careerResult() { return careerResult; },
   get help() { return help; },
   get homeNav() { return homeNav; },
@@ -53,7 +56,7 @@ function editor(s){
   const r=document.createElement('button');r.className='edit';r.textContent='Rétablir les noms et teints';r.addEventListener('click',e=>{e.stopPropagation();if(cfg.names)delete cfg.names[code];if(cfg.skins)delete cfg.skins[code];save();editor(s)});box.appendChild(r);
 }
 function panel(s){
-  const cpu=cfg.mode==='cpu', lab=REFON?(s==='a'?'Équipe 1':'Équipe 2'):s==='a'?'Joueur 1':(cpu?'Ordinateur':'Joueur 2'), col=s==='a'?'var(--p1)':(cpu?'#c9d6cd':'var(--p2)');
+  const cpu=cfg.mode!=='pvp', lab=REFON?(s==='a'?'Équipe 1':'Équipe 2'):s==='a'?'Joueur 1':(cpu?'Ordinateur':'Joueur 2'), col=s==='a'?'var(--p1)':(cpu?'#c9d6cd':'var(--p2)');
   $('#tp'+s).innerHTML=`<h2>Équipe ${s==='a'?1:2}<i style="background:${col}">${lab}</i></h2>
   <div class="cur"><button class="arr" data-s="${s}" data-d="-1" aria-label="Équipe précédente">◀</button><div class="idn" id="id${s}"></div><button class="arr" data-s="${s}" data-d="1" aria-label="Équipe suivante">▶</button></div>
   <div class="inrow" id="in${s}"></div>
@@ -78,14 +81,14 @@ function upd(s){
 const K1=`<kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd>`, K2=`<kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd>`;
 function help(){
   try{tvApply()}catch(e){}
-  const cpu=cfg.mode==='cpu';
-  $('#tpb').querySelector('h2 i').textContent=cpu?'Ordinateur':'Joueur 2';
-  $('#diffRow').classList.toggle('hidden',!cpu);$('#menu').classList.toggle('pvp',!cpu);
-  $('#mCpu').setAttribute('aria-pressed',cpu);$('#mPvp').setAttribute('aria-pressed',!cpu);
+  const cpu=cfg.mode==='cpu',ia=cfg.mode!=='pvp';
+  $('#tpb').querySelector('h2 i').textContent=ia?'Ordinateur':'Joueur 2';
+  $('#diffRow').classList.toggle('hidden',!ia);$('#menu').classList.toggle('pvp',!cpu);
+  $('#mCpu').setAttribute('aria-pressed',cpu);$('#mPvp').setAttribute('aria-pressed',!ia);$('#mCoop').setAttribute('aria-pressed',!cpu&&ia);
   const tch=TOUCH?`<div><b>Sur téléphone</b>Tiens le téléphone en paysage. Glisse le pouce à gauche de l'écran pour courir. Les boutons à droite changent selon l'action : avec le ballon, Passe (à terre), Lob (passe lobée), Tir (maintenir pour doser) et Geste (geste technique). En défense, ils deviennent Tacle, Presser (maintenir), Glissé et Changer. Sprint reste toujours là.${cpu?'':' En mode 2 joueurs, le joueur 2 a besoin d’un clavier.'}</div>`:'';
   const pd=`<div><b>Manette PS4${padSeen?' (connectée)':''}</b>Stick gauche ou croix directionnelle courir · <b style="display:inline">Avec le ballon</b> : ✕ passe · ○ tir · □ lob · △ passe en profondeur · R1 geste technique · <b style="display:inline">En défense</b> : ✕ presser · ○ tacle · □ tacle glissé · △ ou L1 changer de joueur · R2 sprint · Options pause. Dans les menus : croix ou stick pour choisir, ✕ pour valider, Options pour lancer le match. En 2 joueurs, la manette 2 contrôle le joueur 2.</div>`;
   const tip=tch+pd+`<div><b>Conseils</b>Maintiens le tir pour le doser : la jauge au-dessus du joueur passe au rouge quand la frappe risque de partir au-dessus. Les passes longues sont lobées. Presse le tir juste avant de recevoir le ballon pour une frappe en une touche.</div>`;
-  const sk=`<div><b>Gestes techniques</b><kbd>F</kbd> (ou <kbd>U</kbd>) avec le ballon. Sans direction : roulette. Direction sur le côté : crochet. Vers l'avant : passement de jambes, ou petit pont si un défenseur est collé. Vers l'arrière : râteau.</div><div><b>Passes et tirs</b><kbd>C</kbd> passe à terre · <kbd>V</kbd> passe lobée · <kbd>Maj</kbd> + <kbd>C</kbd> passe en profondeur. Un tir placé (jauge courte) est enroulé, une frappe forte part plus droit.</div>`;
+  const sk=`<div><b>Gestes techniques</b><kbd>F</kbd> (ou <kbd>U</kbd>) avec le ballon. Sans direction : roulette. Direction sur le côté : crochet. Vers l'avant : passement de jambes, ou petit pont si un défenseur est collé. Vers l'arrière : râteau.</div><div><b>Gardien</b><kbd>G</kbd> (joueur 2 : <kbd>Y</kbd>, manette : R3) prend ou rend le gardien. Tu le déplaces, puis passe ou tir pour plonger du côté visé. Le niveau d'aide se règle dans les paramètres.</div><div><b>Passes et tirs</b><kbd>C</kbd> passe à terre · <kbd>V</kbd> passe lobée · <kbd>Maj</kbd> + <kbd>C</kbd> passe en profondeur. Un tir placé (jauge courte) est enroulé, une frappe forte part plus droit.</div>`;
   $('#help').innerHTML=cpu?`<div><b>En attaque</b>${K1} ou ${K2} courir · <kbd>C</kbd>/<kbd>K</kbd> passe à terre · <kbd>V</kbd>/<kbd>O</kbd> passe lobée · <kbd>Espace</kbd>/<kbd>L</kbd> tir · <kbd>F</kbd>/<kbd>U</kbd> geste technique · <kbd>Maj</kbd>/<kbd>J</kbd> sprint</div><div><b>En défense</b><kbd>C</kbd>/<kbd>K</kbd> tacle · <kbd>V</kbd>/<kbd>O</kbd> presser (maintenir) · <kbd>Espace</kbd>/<kbd>L</kbd> tacle glissé · <kbd>E</kbd>/<kbd>I</kbd> ou <kbd>F</kbd>/<kbd>U</kbd> changer de joueur · <kbd>Échap</kbd> pause</div>${sk}${tip}`
   :`<div><b>Joueur 1 (gauche du clavier)</b>${K1} courir · <kbd>C</kbd> passe ou tacle · <kbd>V</kbd> lob ou presser · <kbd>Espace</kbd> tir ou tacle glissé · <kbd>F</kbd> geste · <kbd>Maj gauche</kbd> sprint · <kbd>E</kbd> changer</div><div><b>Joueur 2 (droite du clavier)</b>${K2} courir · <kbd>K</kbd> passe ou tacle · <kbd>O</kbd> lob ou presser · <kbd>L</kbd> tir ou tacle glissé · <kbd>U</kbd> geste · <kbd>J</kbd> sprint · <kbd>I</kbd> changer</div>${sk}${tip}`;
   document.querySelectorAll('#dur button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===cfg.dur));
@@ -95,6 +98,7 @@ function help(){
   document.querySelectorAll('#dispv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(cfg.disp||'auto')));
   document.querySelectorAll('#gfxv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(cfg.gfx==='eco'?'eco':'auto')));setTimeout(mcarRender,0);
   document.querySelectorAll('#subv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===cfg.subs));
+  document.querySelectorAll('#gklv button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===(cfg.gkl||0)));
   document.querySelectorAll('#asv button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===cfg.assist));
   document.querySelectorAll('#wxv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===cfg.wx));
   document.querySelectorAll('#todv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===cfg.tod));
@@ -102,7 +106,7 @@ function help(){
   document.querySelectorAll('#d2v button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(cfg.d2||'auto')));
   document.querySelectorAll('#camv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===cfg.cam));
   const gc=$('#goC');gc.textContent='Lancer : '+COMPS[cfg.comp].run;gc.classList.toggle('hidden',MM!=='comp');$('#go').classList.toggle('hidden',MM==='comp');$('#goR').classList.add('hidden');
-  $('#modesRow').classList.toggle('hidden',MM==='comp');$('#compRow').classList.toggle('hidden',MM==='comp');
+  {const cp=MM==='comp';$('#modesRow').classList.remove('hidden');$('#libRow').classList.toggle('hidden',!cp||cpu);$('#mFix').setAttribute('aria-pressed',!cfg.lib);$('#mLib').setAttribute('aria-pressed',!!cfg.lib)}$('#compRow').classList.toggle('hidden',MM==='comp');
   try{document.querySelectorAll('#sndv button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='1')===snd));document.querySelectorAll('#voxv button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='1')===voiceOn));document.querySelectorAll('#voxt button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='ia')===(cfg.vox!==false)));document.querySelectorAll('#introv button').forEach(b=>b.dataset.v!=='play'&&b.setAttribute('aria-pressed',(b.dataset.v==='1')===(cfg.intro!==false)))}catch(e){}
 }
 panel('a');panel('b');help();
@@ -117,7 +121,8 @@ addEventListener('resize',()=>{try{mcarRender()}catch(e){}});
 const menuClick=e=>{
   const b=e.target.closest('button');if(!b)return;if(b.dataset.mc){mcarStep(b.closest('.mrub'),+b.dataset.mc);return}
   if(b.dataset.in){const sd=b.dataset.s,o=sd==='a'?'b':'a';cfg['in'+sd.toUpperCase()]=b.dataset.in;if(b.dataset.in==='pad'&&cfg.mode!=='cpu'&&padList().length<2)cfg['in'+o.toUpperCase()]='kb';save();updIn();return}
-  if(b.id==='mCpu'||b.id==='mPvp'){cfg.mode=b.id==='mCpu'?'cpu':'pvp';SELR.a=SELR.b=false;help();updIn()}
+  if(b.id==='mCpu'||b.id==='mPvp'||b.id==='mCoop'){cfg.mode={mCpu:'cpu',mPvp:'pvp',mCoop:'coop'}[b.id];SELR.a=SELR.b=false;help();updIn()}
+  else if(b.id==='mFix'||b.id==='mLib'){cfg.lib=b.id==='mLib';help()}
   else if(b.dataset.d){const s=b.dataset.s,P=pool();let k=P.indexOf(cfg[s]);k=(k+ +b.dataset.d+P.length)%P.length;cfg[s]=P[k];upd(s)}
   else if(b.closest('#comp')){cfg.comp=b.dataset.v;const P=pool();if(!P.includes(cfg.a))cfg.a=P[0];if(!P.includes(cfg.b)||cfg.b===cfg.a)cfg.b=P.find(i=>i!==cfg.a);panel('a');panel('b');help()}
   else if(b.closest('#camv')){cfg.cam=b.dataset.v;help()}
@@ -127,6 +132,7 @@ const menuClick=e=>{
   else if(b.closest('#tacv')){cfg.tac=b.dataset.v;help()}
   else if(b.closest('#d2v')){cfg.d2=b.dataset.v;help()}
   else if(b.closest('#subv')){cfg.subs=b.dataset.v;help()}
+  else if(b.closest('#gklv')){cfg.gkl=+b.dataset.v;help()}
   else if(b.closest('#asv')){cfg.assist=+b.dataset.v;help()}
   else if(b.closest('#wxv')){cfg.wx=b.dataset.v;help()}
   else if(b.closest('#todv')){cfg.tod=b.dataset.v;help()}
@@ -137,7 +143,7 @@ const menuClick=e=>{
   else if(b.dataset.ed){const e=$('#ed'+b.dataset.ed);e.classList.toggle('hidden');b.textContent=e.classList.contains('hidden')?'Modifier les joueurs':'Fermer la liste';editor(b.dataset.ed)}
   else if(b.closest('#dur')){cfg.dur=+b.dataset.v;help()}
   else if(b.closest('#diff')){cfg.diff=+b.dataset.v;help()}
-  else if(b.id==='go'){save();RUNM=false;RUNO=null;hooks.startGame()}
+  else if(b.id==='go'){save();RUNM=false;RUNO=PJ=null;hooks.startGame()}
   else if(b.closest('#sndv')){setSnd(b.dataset.v==='1');cfg.snd=snd;help()}
   else if(b.closest('#introv')){if(b.dataset.v==='play'){introStart(true);introPlay()}else{cfg.intro=b.dataset.v==='1';save();help()}}
   else if(b.closest('#voxt')){cfg.vox=b.dataset.v==='ia';if(cfg.vox)try{voxLoad()}catch(e){}else voxStop();help()}   else if(b.closest('#voxv')){setVoiceOn(b.dataset.v==='1');cfg.voice=voiceOn;if(!voiceOn)hush();help()}
@@ -148,15 +154,32 @@ const menuClick=e=>{
 $('#menu').addEventListener('click',menuClick);$('#refRow').addEventListener('click',e=>{const b=e.target.closest('[data-rr]');if(!b)return;e.stopPropagation();cfg.refRole=b.dataset.rr;document.querySelectorAll('#refRow [data-rr]').forEach(x=>x.setAttribute('aria-pressed',x===b));save()});$('#set').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.h==='back'){goBack();return}menuClick(e)});
 
 /* ---------- compétitions ---------- */
-let RUNM=false;
+let RUNM=false,PJ=null;
+/* deux joueurs en compétition (P1.8). Équipes fixes : J1 suit run.user, J2 suit run.u2, chacun joue ses matchs (seul contre l'IA, ou l'un contre l'autre).
+   Équipes libres (run.lib) : avant chaque match, choix de l'affiche et des camps. Les matchs joués attendent dans run.pre ; le tour se clôt une seule fois,
+   par recordRound(), qui simule le reste. Sans run.duo, tout suit le chemin solo d'origine. */
+const hums=run=>run.u2==null?[run.user]:[run.user,run.u2];
+const duoDus=run=>run.done||run.out?[]:(run.sched[run.round]||[]).map((p,k)=>k).filter(k=>!(run.pre&&run.pre[k])&&(run.lib||run.sched[run.round][k].some(t=>hums(run).includes(t))));
+/* postes par défaut d'une affiche : [camp de J1, camp de J2], 0 ou 1 = équipe de la paire, null = ne joue pas */
+function duoCamps(run,k){const p=run.sched[run.round][k],c=t=>{const i=p.indexOf(t);return i<0?null:i};let a=c(run.user);if(run.co){if(a==null&&run.lib)a=0;return[a,a]}let b=c(run.u2);if(run.lib&&(a==null||b==null)){if(a==null)a=b==null?0:1-b;if(b==null)b=1-a}return[a,b]}
+function playDuo(run,k,s){const p=run.sched[run.round][k],t=s[0]!=null?s[0]:s[1];if(t==null)return;const po=c=>[1,2].filter(j=>s[j-1]===c);
+  cfg.a=p[t];cfg.b=p[1-t];cfg.mode='cpu';RUNM=true;RUNO=null;PJ={A:po(t),B:po(1-t),k,a:p[t]};$('#cup').classList.add('hidden');hooks.startGame()}
+/* résultat de l'affiche k, sc = [buts de l'équipe a, buts de l'autre, tirs au but] ; h : équipes tenues par un humain */
+function duoRes(run,k,sc,a,h){if(run.pre&&run.pre[k])return;const p=run.sched[run.round][k],o=p[0]===a?0:1,m={a:p[0],b:p[1],ga:sc[o],gb:sc[1-o]};if(sc[2]){m.pa=sc[2][o];m.pb=sc[2][1-o]}
+  if(run.lib&&h!==0&&PJ)m.h=p.filter((t,i)=>(t===a?PJ.A:PJ.B).length);(run.pre=run.pre||{})[k]=m;if(duoDus(run).length)save();else recordRound(run,null)}
+function duoSim(run,k){const p=run.sched[run.round][k],s=simMatch(p[0],p[1]);duoRes(run,k,[s[0],s[1],run.ko&&s[0]===s[1]?shootout(p[0],p[1]):null],p[0],0)}
+/* le titre compte pour les joueurs : leur club ; en équipes libres, le champion doit avoir été joué en finale, ou dans la moitié de ses matchs en championnat */
+function sacre(run){if(!run.lib)return hums(run).includes(run.champ);const M=run.res.flat().filter(m=>m.a===run.champ||m.b===run.champ),jou=m=>(m.h||[]).includes(run.champ);return run.ko?jou(M[M.length-1]):M.filter(jou).length*2>=M.length}
+let LIB=null; // choix en cours en équipes libres : {k, s}
 const poisson=l=>{let L=Math.exp(-l),k=0,p=1;do{k++;p*=rnd()}while(p>L);return k-1};
 function simMatch(a,b){const d=ovr(TEAMS[a])-ovr(TEAMS[b]);return[poisson(1.35*Math.exp(d*.07)),poisson(1.35*Math.exp(-d*.07))]}
 function shootout(a,b){const pa=.74+(TEAMS[a].s[0]-TEAMS[b].s[4])*.006,pb=.74+(TEAMS[b].s[0]-TEAMS[a].s[4])*.006;let x=0,y=0;for(let i=0;i<5;i++){if(rnd()<pa)x++;if(rnd()<pb)y++}while(x===y){if(rnd()<pa)x++;if(rnd()<pb)y++}return[x,y]}
 function startRun(){
-  const c=cfg.comp,P=pool(c),u=cfg.a;let teams;
-  if(COMPS[c].ko){const Q=P.filter(i=>i!==u).sort((i,j)=>ovr(TEAMS[j])+rnd()*6-ovr(TEAMS[i])-rnd()*6),N=Math.min(COMPS[c].max||32,P.length>=48&&COMPS[c].max===48?48:P.length>=32?32:P.length>=16?16:Math.min(8,P.length)),off=COMPS[c].mid?Math.max(0,Math.min(8,Q.length-(N-1))):0,o=Q.slice(off,off+N-1);teams=[u,...o].sort(()=>rnd()-.5)}
+  const c=cfg.comp,P=pool(c),u=cfg.a,duo=cfg.mode!=='cpu',co=cfg.mode==='coop',u2=duo&&!co?cfg.b:null;let teams;
+  if(duo&&u===u2){box('<h2>Deux équipes différentes</h2><p class="keys">Dans une compétition, chaque joueur choisit sa propre équipe.</p><div class="btns"><button class="pri" data-a="okb">Choisir</button></div>');return}
+  if(COMPS[c].ko){const Q=P.filter(i=>i!==u&&i!==u2).sort((i,j)=>ovr(TEAMS[j])+rnd()*6-ovr(TEAMS[i])-rnd()*6),N=Math.min(COMPS[c].max||32,P.length>=48&&COMPS[c].max===48?48:P.length>=32?32:P.length>=16?16:Math.min(8,P.length)),off=COMPS[c].mid?Math.max(0,Math.min(8,Q.length-(N-1))):0,o=Q.slice(off,off+N-1-(u2!=null?1:0));if(u2!=null)o.push(u2);teams=[u,...o].sort(()=>rnd()-.5)}
   else teams=P.slice();
-  const run={comp:c,ko:!!COMPS[c].ko,user:u,teams,round:0,res:[],done:false,out:false};
+  const run={comp:c,ko:!!COMPS[c].ko,user:u,teams,round:0,res:[],done:false,out:false};if(duo){run.duo=1;if(co)run.co=1;else run.u2=u2;if(cfg.lib)run.lib=1}cfg.mode='cpu';
   if(run.ko&&COMPS[c].grp&&teams.length>=8&&teams.length%4===0){grpSetup(run);cfg.run=run;save();showCup();return}
   if(!run.ko){const n=teams.length,arr=teams.slice(),rounds=[];for(let r=0;r<n-1;r++){const pr=[];for(let i=0;i<n/2;i++){const x=arr[i],y=arr[n-1-i];pr.push(r%2?[y,x]:[x,y])}rounds.push(pr);arr.splice(1,0,arr.pop())}run.sched=rounds}
   else run.sched=[Array.from({length:teams.length>>1},(_,i)=>[teams[2*i],teams[2*i+1]])];
@@ -173,9 +196,9 @@ function grpToKO(run){const W=run.grp.map(g=>gtable(run,g)),n=W.length,pr=[];
     for(let i=0;i<8;i++){const w=W[i][0].i;let k=T3.findIndex(t=>gi(t)!==i);if(k<0)k=0;pr.push([w,T3.splice(k,1)[0]])}
     for(let i=8;i<12;i++)pr.push([W[i][0].i,W[i-8][1].i]);
     for(let i=4;i<8;i++)pr.push([W[i][1].i,W[15-i][1].i]);
-    run.ko=true;run.sched.push(pr);if(!pr.some(p=>p.includes(run.user))){run.out=true;simRest(run)}return}
+    run.ko=true;run.sched.push(pr);if(!run.lib&&!pr.some(p=>p.some(t=>hums(run).includes(t)))){run.out=true;simRest(run)}return}
   for(let i=0;i<n;i+=2){const j=(i+1)%n;pr.push([W[i][0].i,W[j][1].i]);if(n>1)pr.push([W[j][0].i,W[i][1].i])}
-  run.ko=true;run.sched.push(pr);if(!pr.some(p=>p.includes(run.user))){run.out=true;simRest(run)}}
+  run.ko=true;run.sched.push(pr);if(!run.lib&&!pr.some(p=>p.some(t=>hums(run).includes(t)))){run.out=true;simRest(run)}}
 function simRest(run){while(!run.done){const rd2=[];for(const p of run.sched[run.round]){const s=simMatch(p[0],p[1]),m={a:p[0],b:p[1],ga:s[0],gb:s[1]};if(s[0]===s[1]){const t=shootout(p[0],p[1]);m.pa=t[0];m.pb=t[1]}rd2.push(m)}run.res.push(rd2);
   const w2=rd2.map(m=>m.ga>m.gb||(m.ga===m.gb&&m.pa>m.pb)?m.a:m.b);if(w2.length===1){run.done=true;run.champ=w2[0]}else{run.sched.push(Array.from({length:w2.length/2},(_,i)=>[w2[2*i],w2[2*i+1]]));run.round++}}}
 function table(run){const T={};for(const i of run.teams)T[i]={i,j:0,g:0,n:0,p:0,bp:0,bc:0,pts:0};
@@ -185,17 +208,17 @@ const KON=['Quarts de finale','Demi-finales','Finale'];
 const koN=(run,r)=>({16:'Seizièmes de finale',8:'Huitièmes de finale',4:'Quarts de finale',2:'Demi-finales',1:'Finale'})[((run&&run.sched&&run.sched[r])||[]).length]||KON[r]||'Match';
 function userFix(run){if(run.done||run.out)return null;return(run.sched[run.round]||[]).find(p=>p.includes(run.user))||null}
 function recordRound(run,ug){ // ug=[buts utilisateur, buts adversaire, tab?]
-  const rd=[];for(const p of run.sched[run.round]){let m;
-    if(p.includes(run.user)){const us=p[0]===run.user;m={a:p[0],b:p[1],ga:us?ug[0]:ug[1],gb:us?ug[1]:ug[0]};if(ug[2]){m.pa=us?ug[2][0]:ug[2][1];m.pb=us?ug[2][1]:ug[2][0]}}
+  const rd=[],pre=run.pre||{};delete run.pre;for(const[k,p]of run.sched[run.round].entries()){let m;
+    if(pre[k])m=pre[k];else if(ug&&p.includes(run.user)){const us=p[0]===run.user;m={a:p[0],b:p[1],ga:us?ug[0]:ug[1],gb:us?ug[1]:ug[0]};if(ug[2]){m.pa=us?ug[2][0]:ug[2][1];m.pb=us?ug[2][1]:ug[2][0]}}
     else{const s=simMatch(p[0],p[1]);m={a:p[0],b:p[1],ga:s[0],gb:s[1]};if(run.ko&&s[0]===s[1]){const t=shootout(p[0],p[1]);m.pa=t[0];m.pb=t[1]}}
     rd.push(m)}
   run.res.push(rd);
-  if(run.ko){const w=rd.map(m=>m.ga>m.gb||(m.ga===m.gb&&m.pa>m.pb)?m.a:m.b);if(!w.includes(run.user))run.out=true;
+  if(run.ko){const w=rd.map(m=>m.ga>m.gb||(m.ga===m.gb&&m.pa>m.pb)?m.a:m.b);if(!run.lib&&!hums(run).some(t=>w.includes(t)))run.out=true;
     if(w.length===1){run.done=true;run.champ=w[0]}else{run.sched.push(Array.from({length:w.length/2},(_,i)=>[w[2*i],w[2*i+1]]));run.round++}
     if(run.out&&!run.done){while(!run.done){const rd2=[];for(const p of run.sched[run.round]){const s=simMatch(p[0],p[1]),m={a:p[0],b:p[1],ga:s[0],gb:s[1]};if(s[0]===s[1]){const t=shootout(p[0],p[1]);m.pa=t[0];m.pb=t[1]}rd2.push(m)}run.res.push(rd2);
       const w2=rd2.map(m=>m.ga>m.gb||(m.ga===m.gb&&m.pa>m.pb)?m.a:m.b);if(w2.length===1){run.done=true;run.champ=w2[0]}else{run.sched.push(Array.from({length:w2.length/2},(_,i)=>[w2[2*i],w2[2*i+1]]));run.round++}}}}
   else{run.round++;if(run.grp){if(run.round>=run.ks)grpToKO(run)}else if(run.round>=run.sched.length){run.done=true;run.champ=table(run)[0].i}}
-  if(run===cfg.run&&run.done&&run.champ===run.user&&!run.tro){run.tro=1;(cfg.troph=cfg.troph||[]).push({c:COMPS[run.comp].run,team:TEAMS[run.user].n,d:new Date().toLocaleDateString('fr-FR')})}
+  if(run===cfg.run&&run.done&&sacre(run)&&!run.tro){run.tro=1;(cfg.troph=cfg.troph||[]).push({c:COMPS[run.comp].run,team:TEAMS[run.champ].n,d:new Date().toLocaleDateString('fr-FR')})}
   save();
 }
 const tn=i=>`<span class="tnm">${flag(TEAMS[i])}${TEAMS[i].n}</span>`;
@@ -207,23 +230,38 @@ document.addEventListener('click',e=>{const b=e.target.closest('#box button[data
 function showCup(){
   const run=cfg.run;if(!run){hooks.toMenu();return}
   ['#menu','#match','#home','#set','#car'].forEach(s=>$(s).classList.add('hidden'));$('#cup').classList.remove('hidden');
-  const C=COMPS[run.comp],u=run.user,fx=userFix(run);let h=`<h1>${C.run}</h1><p class="sub">Tu joues avec ${TEAMS[u].n}.</p>`;
-  if(run.done){const won=run.champ===u;h+=`<div class="cupres ${won?'win':''}">${won?'🏆 Champion ! ':'Vainqueur : '}${tn(run.champ)}</div>`}
-  else if(run.out)h+=`<div class="cupres">Éliminé. La compétition continue sans toi.</div>`;
+  const C=COMPS[run.comp],u=run.user,fx=run.duo?null:userFix(run),H=hums(run),moi=i=>H.includes(i);let h=`<h1>${C.run}</h1><p class="sub">${run.duo?`${run.co?`J1 et J2 ensemble avec ${TEAMS[u].n}`:`J1 : ${TEAMS[u].n} · J2 : ${TEAMS[run.u2].n}`} · équipes ${run.lib?'libres':'fixes'}`:`Tu joues avec ${TEAMS[u].n}`}.</p>`;
+  if(run.done){const won=moi(run.champ)&&(!run.lib||!!run.tro);h+=`<div class="cupres ${won?'win':''}">${won?'🏆 Champion ! ':'Vainqueur : '}${tn(run.champ)}</div>`}
+  else if(run.out)h+=`<div class="cupres">${run.duo?(run.co?'Votre équipe est éliminée':'Vos deux équipes sont éliminées')+'. La compétition continue sans vous':'Éliminé. La compétition continue sans toi'}.</div>`;
   if(fx){const opp=fx[0]===u?fx[1]:fx[0];h+=`<div class="next"><small>${run.ko?koN(run,run.round)||'Match':run.grp?'Phase de groupes · journée '+(run.round+1)+' sur 3':'Journée '+(run.round+1)+' sur '+run.sched.length}</small><div>${tn(u)}<b>contre</b>${tn(opp)}</div>
     <div class="btns"><button class="pri" data-c="play">Jouer le match</button><button data-c="sim">Simuler le match</button><button data-c="menu">Menu</button></div></div>`}
+  else if(run.duo&&!run.done&&!run.out)h+=duoNext(run);
   else h+=`<div class="btns"><button class="pri" data-c="end">Terminer la compétition</button><button data-c="menu">Menu</button></div>`;
-  if(run.grp){const GL='ABCDEFGHIJKL';h+=`<h2 class="rh">Phase de groupes</h2><div class="grps">${run.grp.map((g,k)=>`<table class="lt"><thead><tr><th colspan="2">Groupe ${GL[k]}</th><th>J</th><th>Diff.</th><th>Pts</th></tr></thead><tbody>${gtable(run,g).map((r,q)=>`<tr class="${r.i===u?'me':''}${q<2?' qual':''}"><td>${q+1}</td><td>${tn(r.i)}</td><td>${r.j}</td><td>${r.bp-r.bc>0?'+':''}${r.bp-r.bc}</td><td><b>${r.pts}</b></td></tr>`).join('')}</tbody></table>`).join('')}</div>`;
-    if(!run.ko&&run.res.length){h+=`<h2 class="rh">Ton groupe · journée ${run.res.length}</h2><ul class="rl">${run.res[run.res.length-1].filter(m=>run.grp.some(g=>g.includes(run.user)&&g.includes(m.a))).map(m=>`<li class="${m.a===u||m.b===u?'me':''}">${tn(m.a)}<b>${m.ga} - ${m.gb}</b>${tn(m.b)}</li>`).join('')}</ul>`}
-    run.sched.forEach((rd,r)=>{if(r<run.ks)return;const res=run.res[r];h+=`<h2 class="rh">${koN(run,r)}</h2><ul class="rl">${rd.map((p,k)=>{const m=res&&res[k];return`<li class="${p.includes(u)?'me':''}">${tn(p[0])}<b>${m?`${m.ga} - ${m.gb}${m.pa!=null?` <small>(${m.pa}-${m.pb} t.a.b.)</small>`:''}`:'–'}</b>${tn(p[1])}</li>`}).join('')}</ul>`})}
-  else if(!run.ko){h+=`<table class="lt"><thead><tr><th>#</th><th>Équipe</th><th>J</th><th>G</th><th>N</th><th>P</th><th>Diff.</th><th>Pts</th></tr></thead><tbody>${table(run).map((r,k)=>`<tr class="${r.i===u?'me':''}"><td>${k+1}</td><td>${tn(r.i)}</td><td>${r.j}</td><td>${r.g}</td><td>${r.n}</td><td>${r.p}</td><td>${r.bp-r.bc>0?'+':''}${r.bp-r.bc}</td><td><b>${r.pts}</b></td></tr>`).join('')}</tbody></table>`;
+  if(run.grp){const GL='ABCDEFGHIJKL';h+=`<h2 class="rh">Phase de groupes</h2><div class="grps">${run.grp.map((g,k)=>`<table class="lt"><thead><tr><th colspan="2">Groupe ${GL[k]}</th><th>J</th><th>Diff.</th><th>Pts</th></tr></thead><tbody>${gtable(run,g).map((r,q)=>`<tr class="${moi(r.i)?'me':''}${q<2?' qual':''}"><td>${q+1}</td><td>${tn(r.i)}</td><td>${r.j}</td><td>${r.bp-r.bc>0?'+':''}${r.bp-r.bc}</td><td><b>${r.pts}</b></td></tr>`).join('')}</tbody></table>`).join('')}</div>`;
+    if(!run.ko&&run.res.length){h+=`<h2 class="rh">${run.duo?'Vos groupes':'Ton groupe'} · journée ${run.res.length}</h2><ul class="rl">${run.res[run.res.length-1].filter(m=>run.grp.some(g=>g.some(moi)&&g.includes(m.a))).map(m=>`<li class="${moi(m.a)||moi(m.b)?'me':''}">${tn(m.a)}<b>${m.ga} - ${m.gb}</b>${tn(m.b)}</li>`).join('')}</ul>`}
+    run.sched.forEach((rd,r)=>{if(r<run.ks)return;const res=run.res[r]||(r===run.round?run.pre:null);h+=`<h2 class="rh">${koN(run,r)}</h2><ul class="rl">${rd.map((p,k)=>{const m=res&&res[k];return`<li class="${p.some(moi)?'me':''}">${tn(p[0])}<b>${m?`${m.ga} - ${m.gb}${m.pa!=null?` <small>(${m.pa}-${m.pb} t.a.b.)</small>`:''}`:'–'}</b>${tn(p[1])}</li>`}).join('')}</ul>`})}
+  else if(!run.ko){h+=`<table class="lt"><thead><tr><th>#</th><th>Équipe</th><th>J</th><th>G</th><th>N</th><th>P</th><th>Diff.</th><th>Pts</th></tr></thead><tbody>${table(run).map((r,k)=>`<tr class="${moi(r.i)?'me':''}"><td>${k+1}</td><td>${tn(r.i)}</td><td>${r.j}</td><td>${r.g}</td><td>${r.n}</td><td>${r.p}</td><td>${r.bp-r.bc>0?'+':''}${r.bp-r.bc}</td><td><b>${r.pts}</b></td></tr>`).join('')}</tbody></table>`;
     if(run.res.length){h+=`<h2 class="rh">Résultats de la journée ${run.res.length}</h2><ul class="rl">${run.res[run.res.length-1].map(m=>`<li>${tn(m.a)}<b>${m.ga} - ${m.gb}</b>${tn(m.b)}</li>`).join('')}</ul>`}}
-  else{run.sched.forEach((rd,r)=>{const res=run.res[r];h+=`<h2 class="rh">${koN(run,r)}</h2><ul class="rl">${rd.map((p,k)=>{const m=res&&res[k];return`<li class="${p.includes(u)?'me':''}">${tn(p[0])}<b>${m?`${m.ga} - ${m.gb}${m.pa!=null?` <small>(${m.pa}-${m.pb} t.a.b.)</small>`:''}`:'–'}</b>${tn(p[1])}</li>`}).join('')}</ul>`})}
+  else{run.sched.forEach((rd,r)=>{const res=run.res[r]||(r===run.round?run.pre:null);h+=`<h2 class="rh">${koN(run,r)}</h2><ul class="rl">${rd.map((p,k)=>{const m=res&&res[k];return`<li class="${p.some(moi)?'me':''}">${tn(p[0])}<b>${m?`${m.ga} - ${m.gb}${m.pa!=null?` <small>(${m.pa}-${m.pb} t.a.b.)</small>`:''}`:'–'}</b>${tn(p[1])}</li>`}).join('')}</ul>`})}
   $('#cupc').innerHTML=h;window.scrollTo(0,0);
 }
-function playRun(){RUNO=null;const run=cfg.run,fx=userFix(run);if(!fx)return;const opp=fx[0]===run.user?fx[1]:fx[0];cfg.a=run.user;cfg.b=opp;cfg.mode='cpu';RUNM=true;$('#cup').classList.add('hidden');hooks.startGame()}
+/* prochain match à deux : équipes fixes, la première affiche d'un des deux clubs ; équipes libres, le choix de l'affiche et des camps */
+function duoNext(run){const D=duoDus(run);if(!LIB||LIB.run!==run||LIB.round!==run.round||!D.includes(LIB.k)){const k=D.find(k=>run.sched[run.round][k].some(t=>hums(run).includes(t)))??D[0];LIB={run,round:run.round,k,s:duoCamps(run,k)}}
+  const p=run.sched[run.round][LIB.k],s=LIB.s,qui=c=>{const L=[1,2].filter(j=>s[j-1]===c);return L.length?L.map(j=>`<i class="j${j}">J${j}</i>`).join(' '):'<i>IA</i>'},joue=s[0]!=null||s[1]!=null,
+    hors=run.lib?[]:hums(run).map((t,i)=>[t,i+1]).filter(([t])=>run.ko&&!run.sched[run.round].some(q=>q.includes(t)));
+  return`<div class="next duo"><small>${run.ko?koN(run,run.round)||'Match':run.grp?'Phase de groupes · journée '+(run.round+1)+' sur 3':'Journée '+(run.round+1)+' sur '+run.sched.length}${D.length>1?` · ${D.length} matchs à ${run.lib?'jouer ou simuler':'jouer'}`:''}</small><div>${qui(0)}${tn(p[0])}<b>contre</b>${tn(p[1])}${qui(1)}</div>
+    ${hors.map(([t,j])=>`<p class="keys">J${j} : ${TEAMS[t].n} est éliminé, il est spectateur.</p>`).join('')}
+    ${run.lib?`<div class="btns"><button data-c="lk" data-d="-1">‹ Affiche précédente</button><button data-c="lk" data-d="1">Affiche suivante ›</button></div>${[0,1].map(j=>`<div class="opt">Joueur ${j+1} <div class="seg">${[0,1,null].map(c=>`<button data-c="ls" data-j="${j}" data-v="${c}" aria-pressed="${s[j]===c}">${c==null?'Ne joue pas':TEAMS[p[c]].n}</button>`).join('')}</div></div>`).join('')}`:''}
+    <div class="btns">${joue?'<button class="pri" data-c="dplay">Jouer le match</button>':''}<button data-c="dsim">Simuler le match</button>${run.lib&&D.length>1?'<button data-c="dtour">Simuler le reste du tour</button>':''}<button data-c="menu">Menu</button></div></div>`}
+function playRun(){RUNO=PJ=null;const run=cfg.run,fx=userFix(run);if(!fx)return;const opp=fx[0]===run.user?fx[1]:fx[0];cfg.a=run.user;cfg.b=opp;cfg.mode='cpu';RUNM=true;$('#cup').classList.add('hidden');hooks.startGame()}
+const refoc=q=>{const b=$('#cupc '+q);b&&b.focus()};
 $('#cup').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.c,run=cfg.run;
   if(a==='play')playRun();
+  else if(a==='dplay')playDuo(run,LIB.k,LIB.s);
+  else if(a==='dsim'){duoSim(run,LIB.k);showCup()}
+  else if(a==='dtour'){for(const k of duoDus(run))duoSim(run,k);showCup()}
+  else if(a==='lk'){const D=duoDus(run),k=D[(D.indexOf(LIB.k)+ +b.dataset.d+D.length)%D.length];LIB.k=k;LIB.s=duoCamps(run,k);showCup();refoc(`[data-c="lk"][data-d="${b.dataset.d}"]`)}
+  else if(a==='ls'){LIB.s[+b.dataset.j]=b.dataset.v==='null'?null:+b.dataset.v;showCup();refoc(`[data-c="ls"][data-j="${b.dataset.j}"][data-v="${b.dataset.v}"]`)}
   else if(a==='sim'){const fx=userFix(run);const opp=fx[0]===run.user?fx[1]:fx[0];const s=simMatch(run.user,opp);let t=null;if(run.ko&&s[0]===s[1])t=shootout(run.user,opp);recordRound(run,[s[0],s[1],t]);showCup()}
   else if(a==='end'){if(run&&cfg.runs)delete cfg.runs[run.comp];cfg.run=null;save();$('#cup').classList.add('hidden');hooks.toMenu()}
   else if(a==='menu'){$('#cup').classList.add('hidden');hooks.toMenu()}});
@@ -288,6 +326,7 @@ function showCareer(){
   if(c.fired){h+=`<div class="cupres">La direction t'a remercié. Ta carrière à ${T.n} s'arrête ici.</div><div class="btns" style="justify-content:flex-start"><button class="pri" data-k="reset">Nouvelle carrière</button><button data-k="menu">Menu</button></div>`}
   else if(c.phase==='season'&&nx){const opp=nx.f[0]===c.club?nx.f[1]:nx.f[0],home=nx.f[0]===c.club;
     h+=`<div class="next"><small>${nx.cup?'Ligue des champions · '+koN(nx.run,nx.run.round):COMPS[c.lg].n+' · Journée '+(nx.run.round+1)+' sur '+nx.run.sched.length} · ${home?'à domicile':'à l\'extérieur'}</small><div>${tn(c.club)}<b>contre</b>${tn(opp)}</div>
+      <div class="opt">Joueur 2 <div class="seg">${[['','Aucun'],['adv',"L'adversaire"],['coop','Avec toi']].map(([v,l])=>`<button data-k="j2" data-v="${v}" aria-pressed="${(c.j2||'')===v}">${l}</button>`).join('')}</div></div>
       <div class="btns"><button class="pri" data-k="play">Jouer le match</button><button data-k="sim">Simuler le match</button><button data-k="menu">Menu</button></div></div>`}
   else if(c.phase==='off'){const hs=c.hist[c.hist.length-1];
     h+=`<div class="cupres ${hs.pos===1?'win':''}">Fin de saison : ${hs.pos}${hs.pos===1?'er':'e'} du championnat${hs.pos<=hs.obj?', objectif atteint':', objectif manqué'} · Ligue des champions : ${hs.cup} · +${hs.prize} M€</div>
@@ -303,11 +342,12 @@ function showCareer(){
   h+=`<div class="btns" style="justify-content:flex-start;margin-top:24px"><button data-k="reset">Abandonner cette carrière</button></div>`;
   $('#carc').innerHTML=h;
 }
-function playCareer(){const c=cfg.car,nx=carNext(c);if(!nx)return;const opp=nx.f[0]===c.club?nx.f[1]:nx.f[0];cfg.a=c.club;cfg.b=opp;cfg.mode='cpu';RUNM='car';RUNO=nx.run;$('#car').classList.add('hidden');hooks.startGame()}
+function playCareer(){const c=cfg.car,nx=carNext(c);if(!nx)return;const opp=nx.f[0]===c.club?nx.f[1]:nx.f[0];cfg.a=c.club;cfg.b=opp;cfg.mode='cpu';RUNM='car';RUNO=nx.run;PJ=c.j2==='adv'?{A:[1],B:[2]}:c.j2==='coop'?{A:[1,2],B:[]}:null;$('#car').classList.add('hidden');hooks.startGame()}
 $('#car').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,c=cfg.car;
   if(k==='pick'){const n=($('#carCoach')||{}).value||'';cfg.coachName=n;carStart(+b.dataset.i,n.trim()||'Coach')}
   else if(k==='play')playCareer();
   else if(k==='sim'){const nx=carNext(c);const opp=nx.f[0]===c.club?nx.f[1]:nx.f[0];const s=simMatch(c.club,opp);let t=null;if(nx.run.ko&&s[0]===s[1])t=shootout(c.club,opp);careerResult([s[0],s[1],t],nx.run)}
+  else if(k==='j2'){if(b.dataset.v)c.j2=b.dataset.v;else delete c.j2;save();showCareer();const q=$(`#carc [data-k="j2"][data-v="${b.dataset.v}"]`);q&&q.focus()}
   else if(k==='buy')carBuy(+b.dataset.i);
   else if(k==='next')carNewSeason();
   else if(k==='reset'){if(b.dataset.sure){carApply(false);cfg.car=null;save();showCareerSetup()}else{b.dataset.sure=1;b.textContent='Confirmer : tout effacer'}}
@@ -445,7 +485,7 @@ function showPC(){show1('#pcar');const c=cfg.pc;if(!c){pcSetup();window.scrollTo
   if(c.phase!=='retired')h+=`<div class="btns" style="justify-content:flex-start;margin-top:24px"><button data-x="pcreset">Abandonner cette carrière</button></div>`;
   $('#pcc').innerHTML=h;window.scrollTo(0,0)}
 function playPC(){const c=cfg.pc,nx=pcNext(c);if(!nx)return;const intl=nx.intl,me=intl?c.nat:c.club,opp=intl?nx.f[1]:(nx.f[0]===c.club?nx.f[1]:nx.f[0]);
-  PCV={c:TEAMS[me].c,i:c.slot,n:c.name,sk:c.skin};cfg.a=me;cfg.b=opp;cfg.mode='cpu';RUNM='pc';RUNO=nx;$('#pcar').classList.add('hidden');hooks.startGame()}
+  PCV={c:TEAMS[me].c,i:c.slot,n:c.name,sk:c.skin};cfg.a=me;cfg.b=opp;cfg.mode='cpu';RUNM='pc';RUNO=nx;PJ=null;$('#pcar').classList.add('hidden');hooks.startGame()}
 $('#pcar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=b.dataset.x,c=cfg.pc;
   if(x==='home'){showHome();return}
   if(x==='pcsign'){const n=($('#pcN').value||'').trim()||'Joueur';cfg.pcName=n;cfg.pcNat=+$('#pcNat').value;cfg.pcPos=$('#pcPos').value;cfg.pcSk=+$('#pcSk').value;pcStart({name:n,nat:cfg.pcNat,pos:cfg.pcPos,skin:cfg.pcSk,club:+b.dataset.i})}
@@ -459,7 +499,7 @@ $('#pcar').addEventListener('change',e=>{if(e.target.id==='pcLg'){cfg.pcName=$('
 function show1(id){['#home','#menu','#set','#keyp','#cup','#car','#match','#db','#my','#tro','#pcar'].forEach(s=>$(s).classList.toggle('hidden',s!==id))}
 function showHome(){show1('#home');try{if(!INTRO.on)logoHome()}catch(e){}setTimeout(()=>{try{rubRender()}catch(e){}},0);PCV=null;{const p=cfg.pc;$('#hPc').textContent=p?(p.phase==='retired'?`${p.name} · retraité`:`${p.name} · ${TEAMS[p.club].n} · niveau ${Math.round(p.ovr)}`):'Crée ton joueur et vise le sommet';const n=allTrophies().length;$('#hTro').textContent=n?`${n} titre${n>1?'s':''} au palmarès`:'Tes titres en compétitions et en carrière';const m=(cfg.myteams||[]).length;$('#hMy').textContent=m?`${m} équipe${m>1?'s':''} créée${m>1?'s':''}`:'Crée ton club : nom, couleurs, joueurs'}const c=cfg.car;$('#hCar').textContent=c?`${TEAMS[c.club].n} · saison ${c.year}-${String(c.year+1).slice(2)}`:"Deviens entraîneur d'un club";
   const RL=Object.values(cfg.runs||{}).filter(r=>r&&!r.done&&COMPS[r.comp]&&TEAMS[r.user]);$('#hRes').classList.toggle('hidden',!RL.length);if(RL.length)$('#hResS').textContent=RL.length===1?`${COMPS[RL[0].comp].run} · ${TEAMS[RL[0].user].n} · ${runPh(RL[0])}`:`${RL.length} compétitions sauvegardées`;window.scrollTo(0,0)}
-function openMenu(){show1('#menu');$('#mTitle').textContent=REFON?'Mode arbitre':MM==='comp'?COMPS[cfg.comp].run:cfg.mode==='pvp'?'2 joueurs':'Match rapide';$('#refRow').classList.toggle('hidden',!REFON);$('#modesRow').classList.toggle('hidden',REFON);document.querySelectorAll('#refRow [data-rr]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rr===(cfg.refRole||'main')));panel('a');panel('b');help();window.scrollTo(0,0);if(padSeen&&!REFON)menuStart()}
+function openMenu(){show1('#menu');$('#mTitle').textContent=REFON?'Mode arbitre':MM==='comp'?COMPS[cfg.comp].run:cfg.mode==='pvp'?'2 joueurs':cfg.mode==='coop'?'Coopération':'Match rapide';$('#refRow').classList.toggle('hidden',!REFON);$('#modesRow').classList.toggle('hidden',REFON);document.querySelectorAll('#refRow [data-rr]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rr===(cfg.refRole||'main')));panel('a');panel('b');help();window.scrollTo(0,0);if(padSeen&&!REFON)menuStart()}
 function showSet(){const v=['#home','#menu'].find(x=>!$(x).classList.contains('hidden'));setSETFROM(v||'#home');show1('#set');help();window.scrollTo(0,0)}
 function goBack(){if(SETFROM==='#menu')openMenu();else showHome()}
 function syncSB(){const a=$('#sndBtn'),v=$('#vBtn');a.setAttribute('aria-pressed',snd);a.innerHTML=snd?'🔊<span class="lb"> Son</span>':'🔇<span class="lb"> Muet</span>';v.setAttribute('aria-pressed',voiceOn);v.innerHTML=voiceOn?'🎙<span class="lb"> Voix</span>':'🤐<span class="lb"> Sans voix</span>'}
@@ -467,7 +507,7 @@ $('#home').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   setREFON(h==='ref'||(h==='set'&&REFON));
   if(h==='quick'||h==='ref'){setMM('quick');cfg.mode='cpu';openMenu()}
   else if(h==='pvp'){setMM('quick');cfg.mode='pvp';openMenu()}
-  else if(h&&h.startsWith('comp:')&&cfg.runs&&cfg.runs[h.slice(5)]&&!cfg.runs[h.slice(5)].done&&!b.dataset.nw){const r=cfg.runs[h.slice(5)];box(`<h2>${COMPS[r.comp].run}</h2><p class="keys">Une compétition est sauvegardée avec <b>${TEAMS[r.user].n}</b> (${runPh(r)}).</p><div class="btns"><button class="pri" data-rs="${r.comp}">Reprendre</button><button data-rn="${r.comp}">Nouvelle compétition</button></div>`)}
+  else if(h&&h.startsWith('comp:')&&cfg.runs&&cfg.runs[h.slice(5)]&&!cfg.runs[h.slice(5)].done&&!b.dataset.nw){const r=cfg.runs[h.slice(5)];box(`<h2>${COMPS[r.comp].run}</h2><p class="keys">Une compétition est sauvegardée avec <b>${TEAMS[r.user].n}</b>${r.co?', en coopération':r.duo?` et <b>${TEAMS[r.u2].n}</b>, à deux joueurs`:''} (${runPh(r)}).</p><div class="btns"><button class="pri" data-rs="${r.comp}">Reprendre</button><button data-rn="${r.comp}">Nouvelle compétition</button></div>`)}
   else if(h&&h.startsWith('comp:')){setMM('comp');cfg.mode='cpu';cfg.comp=h.slice(5);const P=pool();if(!P.includes(cfg.a))cfg.a=P[0];if(!P.includes(cfg.b)||cfg.b===cfg.a)cfg.b=P.find(i=>i!==cfg.a);openMenu()}
   else if(h==='car'){showCareer()}
   else if(h==='pc'){showPC()}else if(h==='tro'){showTro()}else if(h==='db'){showDB()}else if(h==='my'){MYED=null;showMy(null)}
@@ -501,4 +541,4 @@ addEventListener('keydown',e=>{if(!homeOn()||KCAP)return;const t=e.target;if(t&&
   const D={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[c]||(KB.L.u.includes(c)?[0,-1]:KB.L.d.includes(c)?[0,1]:KB.L.l.includes(c)?[-1,0]:KB.L.r.includes(c)?[1,0]:null);
   if(D){e.preventDefault();homeNav(D[0],D[1])}});
 
-export { pname, SKT, PSK, pskin, editor, panel, SELR, updIn, upd, K1, K2, help, mcarItems, mcarRender, mcarStep, menuClick, RUNM, poisson, simMatch, shootout, startRun, grpSetup, gtable, grpToKO, simRest, table, KON, koN, userFix, recordRound, tn, runPh, showCup, playRun, RUNO, CARV, STK, ROLEST, carClubs, carApply, carObjective, OBJN, carSeason, carStart, carNext, carScorers, careerResult, carEndSeason, carOffers, carBuy, carNewSeason, showCareerSetup, showCareer, playCareer, mkTeam, hsh, prating, ROLEN, allPlayers, bestRating, DBF, sel, backBtn, showDB, dbTable, MYED, myIdx, showMy, mySave, myAuto, allTrophies, TROI, showTro, PCV, PCPOS, sname, pcSched, pcSeason, pcStart, pcRole, pcNext, pcRating, pcSimPerf, pcResult, pcEndSeason, pcOffers, pcNewSeason, pcSetup, showPC, playPC, show1, showHome, openMenu, showSet, goBack, syncSB, RUB, homeRub, rubTiles, rubStep, rubRender, homeNav, homeOn };
+export { pname, SKT, PSK, pskin, editor, panel, SELR, updIn, upd, K1, K2, help, mcarItems, mcarRender, mcarStep, menuClick, RUNM, poisson, simMatch, shootout, startRun, grpSetup, gtable, grpToKO, simRest, table, KON, koN, userFix, recordRound, PJ, hums, duoDus, duoCamps, playDuo, duoRes, duoSim, tn, runPh, showCup, playRun, RUNO, CARV, STK, ROLEST, carClubs, carApply, carObjective, OBJN, carSeason, carStart, carNext, carScorers, careerResult, carEndSeason, carOffers, carBuy, carNewSeason, showCareerSetup, showCareer, playCareer, mkTeam, hsh, prating, ROLEN, allPlayers, bestRating, DBF, sel, backBtn, showDB, dbTable, MYED, myIdx, showMy, mySave, myAuto, allTrophies, TROI, showTro, PCV, PCPOS, sname, pcSched, pcSeason, pcStart, pcRole, pcNext, pcRating, pcSimPerf, pcResult, pcEndSeason, pcOffers, pcNewSeason, pcSetup, showPC, playPC, show1, showHome, openMenu, showSet, goBack, syncSB, RUB, homeRub, rubTiles, rubStep, rubRender, homeNav, homeOn };

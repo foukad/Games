@@ -2,7 +2,7 @@
 import { hooks, provideHooks } from '../core/state.js';
 import { $, clamp, rnd } from '../core/utils.js';
 import { PH, PW } from '../config/constants.js';
-import { E, G, K, U, cfg, other, padSeen, raf, setG } from '../core/state.js';
+import { E, G, K, U, cfg, ctlP, other, padSeen, raf, setG } from '../core/state.js';
 import { benchName, cd, flag } from '../data/teams.js';
 import { fkSim } from '../physics/ball.js';
 import { cycleTac } from '../ai/tactical.js';
@@ -62,7 +62,7 @@ function pwBar(ctx,x,y,c){const w=84;ctx.fillStyle='#000000b0';ctx.fillRect(x-w/
 const SHK={place:'Frappe placée',power:'Frappe puissante',low:'Ras de terre',chip:'Piqué',long:'Frappe de loin',head:'Tête',volley:'Reprise de volée',rebound:'Reprise',one:'Face à face',free:'Coup franc',pen:'Penalty'};
 const HBL=['Ras du sol','Mi-hauteur','Lucarne','Trop appuyé'];
 function chBar(ctx,x,y,c,lb){const w=84;ctx.fillStyle='#000000b0';ctx.fillRect(x-w/2-2,y-2,w+4,10);const cl=c<.3?'#7ee081':c<.6?'#ffd23f':c<.88?'#ff9b3a':'#ff4b3a';ctx.fillStyle=cl;ctx.fillRect(x-w/2,y,w*c,6);ctx.fillStyle='#ffffffcc';for(const t of [.3,.6,.88])ctx.fillRect(x-w/2+w*t-1,y-2,2,10);ctx.font='bold 11px system-ui,sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#000a';if(!lb)return;const L=HBL[c<.3?0:c<.6?1:c<.88?2:3];ctx.strokeText(L,x,y-5);ctx.fillStyle=cl;ctx.fillText(L,x,y-5)}
-function fkHud(){const A=G.fkA,c=A&&A.tm.ctrl,b=G.ball;if(!A||!R3.ok||!c||b.owner!==c||!c.locked||G.phase!=='play')return;
+function fkHud(){const A=G.fkA,b=G.ball,c=A&&(A.tm.duo?b.owner:A.tm.ctrl);if(!A||!R3.ok||!c||b.owner!==c||!c.locked||G.phase!=='play')return;
   const ch=c.charge>0?c.charge:.55,S=fkSim(c,ch);ctx.save();ctx.setTransform(DPR,0,0,DPR,0,0);
   const col=c.charge>.86?'#ff4b3a':c.charge>0?'#ffd23f':'#ffffffb0';ctx.fillStyle=col;ctx.shadowColor='#000c';ctx.shadowBlur=3;
   S.pts.forEach((p,i)=>{const[x,y,ok]=R3.proj(p[0],p[1],p[2]+.11);if(!ok)return;ctx.globalAlpha=Math.max(.25,1-i/S.pts.length*.7);ctx.beginPath();ctx.arc(x,y,c.charge>0?3.2:2.4,0,7);ctx.fill()});
@@ -77,8 +77,8 @@ function fkHud(){const A=G.fkA,c=A&&A.tm.ctrl,b=G.ball;if(!A||!R3.ok||!c||b.owne
   ctx.restore()}
 function hud3d(){
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.setTransform(DPR,0,0,DPR,0,0);ctx.textAlign='center';ctx.textBaseline='middle';
-  for(const[tm]of G.ctl){const c=tm.ctrl;if(!c)continue;const[x,y,ok]=R3.proj(c.x,c.y,2.9);if(!ok)continue;const col=tm===G.A?'#3ad0ff':'#ff6b5a';
-    ctx.font='700 12px Barlow,sans-serif';ctx.fillStyle=col;ctx.fillText((G.ctl.length>1?(tm===G.A?'J1 · ':'J2 · '):'')+c.name,x,y-6);
+  for(const[tm,,j,s=0]of G.ctl){const c=ctlP(tm,s);if(!c||tm.abs&(s+1))continue;const[x,y,ok]=R3.proj(c.x,c.y,2.9);if(!ok)continue;const col=j===1?'#3ad0ff':'#ff6b5a';
+    ctx.font='700 12px Barlow,sans-serif';ctx.fillStyle=col;ctx.fillText((G.ctl.length>1||j===2?`J${j} · `:'')+c.name,x,y-6);
     if(c.charge>0){ctx.save();chBar(ctx,x,y-24,c.charge,!c.locked);ctx.restore()}else if(c.pch!=null&&G.time-c.pch>.15){ctx.save();pwBar(ctx,x,y-24,Math.min(1,(G.time-c.pch-.12)/.9));ctx.restore()}
     if(c.sta<.98){const[x2,y2]=R3.proj(c.x,c.y,0);ctx.fillStyle='#00000088';ctx.fillRect(x2-16,y2+10,32,4);ctx.fillStyle=c.sta>.5?'#7cf29a':c.sta>.25?'#f5c542':'#ff5a4a';ctx.fillRect(x2-16,y2+10,32*c.sta,4)}}
 }
@@ -92,13 +92,13 @@ function spHud(){try{penHud()}catch(e){}const S=G.spOn;if(!S||!R3.ok||S.type==='
   else{const r=S.type==='throw'?2:9.15;let st=true;for(let i=0;i<=48;i++){const a=i/48*Math.PI*2,x=S.x+Math.cos(a)*r,y=S.y+Math.sin(a)*r;if(x<-1||x>PW+1||y<-1||y>PH+1){st=true;continue}const[px,py,ok]=R3.proj(x,y,.05);if(!ok){st=true;continue}st?ctx.moveTo(px,py):ctx.lineTo(px,py);st=false}
     const[lx,ly,ok]=R3.proj(S.x,S.y,0);if(ok){ctx.setLineDash([]);ctx.font='700 12px Barlow,sans-serif';ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(S.type==='throw'?'2 m':'9,15 m',lx,ly+22)}}
   ctx.stroke();ctx.restore()}
-function thruHud(){if(!R3.ok)return;for(const[tm]of G.ctl){const T=tm.thru,c=tm.ctrl,b=G.ball;if(!T||!c||b.owner!==c||G.phase!=='play'||c.locked)continue;const m=T.m;
+function thruHud(){if(!R3.ok)return;for(const[tm,,,s=0]of G.ctl){const T=s?tm.p2.thru:tm.thru,c=s?tm.ctrl2:tm.ctrl,b=G.ball;if(!T||!c||b.owner!==c||G.phase!=='play'||c.locked)continue;const m=T.m;
   const a=R3.proj(m.x,m.y,.05),q=R3.proj(T.lp.x,T.lp.y,.05);if(!a[2]||!q[2])continue;const t=performance.now()/1000;ctx.save();ctx.setTransform(DPR,0,0,DPR,0,0);ctx.strokeStyle='#7ee081';ctx.fillStyle='#7ee081';ctx.lineWidth=3;ctx.setLineDash([7,6]);ctx.lineDashOffset=-t*30;ctx.shadowColor='#000b';ctx.shadowBlur=4;
   ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();ctx.setLineDash([]);const an=Math.atan2(q[1]-a[1],q[0]-a[0]);ctx.beginPath();ctx.moveTo(q[0]+Math.cos(an)*9,q[1]+Math.sin(an)*9);ctx.lineTo(q[0]+Math.cos(an+2.5)*9,q[1]+Math.sin(an+2.5)*9);ctx.lineTo(q[0]+Math.cos(an-2.5)*9,q[1]+Math.sin(an-2.5)*9);ctx.fill();
   ctx.font='800 14px "Saira Condensed",Impact,sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#000c';const lb='Profondeur : Sprint + Passe';ctx.strokeText(lb,q[0],q[1]-14);ctx.fillText(lb,q[0],q[1]-14);ctx.restore()}}
 function skHud(){spHud();offHud();try{thruHud()}catch(e){}try{fkHud()}catch(e){}const s=G.skTxt;if(!s||G.time-s.t>1.1||!R3.ok)return;const[x,y,ok]=R3.proj(s.p.x,s.p.y,3.3);if(!ok)return;ctx.save();ctx.globalAlpha=Math.min(1,(1.1-(G.time-s.t))*2);ctx.font='800 16px "Saira Condensed",Impact,sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#000a';ctx.strokeText(s.txt,x,y-22);ctx.fillStyle='#ffd23f';ctx.fillText(s.txt,x,y-22);ctx.restore()}
-let tbMode='';function updTouch(){if(!hooks.TOUCH||!G)return;const tm=G.A,b=G.ball,att=b.owner?b.owner.team===tm:b.lastTeam===tm,m=att?'att':'def';if(m===tbMode)return;tbMode=m;const tb=$('#tb');tb.className=m;
-  const L=att?{b1:'Passe',b2:'Lob',b3:'Tir',b4:'Geste'}:{b1:'Tacle',b2:'Presser',b3:'Glissé',b4:'Changer<small>maintenir : 2e déf.</small>'};for(const k in L)tb.querySelector('.'+k).innerHTML=L[k]}
+let tbMode='';function updTouch(){if(!hooks.TOUCH||!G)return;const tm=G.A,b=G.ball,att=b.owner?b.owner.team===tm:b.lastTeam===tm,gp=tm.gkS===1&&b.owner!==tm.gk,m=gp?'gk':att?'att':'def';if(m===tbMode)return;tbMode=m;const tb=$('#tb');tb.className=gp?'def':m;
+  const L=gp?{b1:'Plonger',b2:'—',b3:'Plonger',b4:'—'}:att?{b1:'Passe',b2:'Lob',b3:'Tir',b4:'Geste'}:{b1:'Tacle',b2:'Presser',b3:'Glissé',b4:'Changer<small>maintenir : 2e déf.</small>'};for(const k in L)tb.querySelector('.'+k).innerHTML=L[k]}
 function hudText(){skHud();updTouch();
   $('#score').textContent=`${G.A.score} - ${G.B.score}`;
   $('#clock').textContent=hooks.clkS();
@@ -111,8 +111,8 @@ function box(html){const bx=$('#box'),ov=$('#ov');bx.innerHTML=html;ov.classList
 new MutationObserver(()=>document.body.classList.toggle('modal',!$('#ov').classList.contains('hidden'))).observe(document.getElementById('ov'),{attributes:true,attributeFilter:['class']});
 function togglePause(){
   if(!G||G.phase==='end')return;G.paused=!G.paused;
-  if(G.paused){hush();try{if(crowd&&crowd.out)crowd.out.gain.setTargetAtTime(.25,AC.currentTime,.3)}catch(e){}box(`<h2>Pause</h2><p class="keys">${G.A.T.n} ${G.A.score} - ${G.B.score} ${G.B.T.n} · ${hooks.clk()}</p><div class="btns"><button class="pri" data-a="resume">Reprendre</button><button data-a="restart">Recommencer</button>${G.teams.some(t=>t.human&&t.subs<5&&t.bench&&t.bench.length)?'<button data-a="subm">Changement</button>':''}<button data-a="quitq">Quitter le match</button></div>`);$('#box button').focus()}
-  else{audioWake(true);$('#ov').classList.add('hidden');if(document.activeElement)document.activeElement.blur();for(const k in K)K[k]=false;for(const k in E)E[k]=false;G.padInit=0;if(G.rpS){G.rpS.pb=true;G.rpS.el=Math.min(G.rpS.el,.2)}}
+  if(G.paused){hush();try{if(crowd&&crowd.out)crowd.out.gain.setTargetAtTime(.25,AC.currentTime,.3)}catch(e){}box(`<h2>Pause</h2><p class="keys">${G.A.T.n} ${G.A.score} - ${G.B.score} ${G.B.T.n} · ${hooks.clk()}</p>${G.padMsg?`<p class="keys">🎮 ${G.padMsg}</p>`:''}<div class="btns"><button class="pri" data-a="resume">Reprendre</button><button data-a="restart">Recommencer</button>${G.teams.some(t=>t.human&&t.subs<5&&t.bench&&t.bench.length)?'<button data-a="subm">Changement</button>':''}<button data-a="quitq">Quitter le match</button></div>`);$('#box button').focus()}
+  else{hooks.padReprise();audioWake(true);$('#ov').classList.add('hidden');if(document.activeElement)document.activeElement.blur();for(const k in K)K[k]=false;for(const k in E)E[k]=false;G.padInit=0;if(G.rpS){G.rpS.pb=true;G.rpS.el=Math.min(G.rpS.el,.2)}}
 }
 function showEnd(){
   const A=G.A,B=G.B,po=A.st.po+B.st.po||1,pa=Math.round(A.st.po/po*100);
@@ -131,14 +131,14 @@ function subMenu(){const H=G.teams.filter(t=>t.human);let h='<h2>Changement</h2>
     if(tm.subs<5&&tm.bench.length)for(const p of tm.pl){if(p.role==='GK')continue;const f=Math.round((1-(p.fat||0))*100);h+=`<button data-a="subp" data-t="${ti}" data-p="${tm.pl.indexOf(p)}" class="${tm.subReq===p?'pri':''}">n°${p.num} ${p.name}<small> · forme ${f}%${p.inj?' · blessé':''}</small></button>`}
     if(tm.subReq)h+=`<button data-a="subx" data-t="${ti}">Annuler la demande</button>`;h+='</div>'}
   h+='<div class="btns"><button class="pri" data-a="resume">Reprendre</button></div>';box(h);$('#box button').focus()}
-$('#box').addEventListener('click',e=>{const bt=e.target.closest('button'),a=bt?.dataset.a;if(a==='subm'){subMenu();return}
+$('#box').addEventListener('click',e=>{const bt=e.target.closest('button'),a=bt?.dataset.a;if(a==='okb'){$('#ov').classList.add('hidden');return}if(a==='subm'){subMenu();return}
   if(a==='subp'&&G){const tm=G.teams[+bt.dataset.t],p=tm.pl[+bt.dataset.p];if(p){tm.subReq=p;G.skTxt={p,txt:`Changement demandé : ${p.name} sortira au prochain arrêt de jeu`,t:G.time}}subMenu();return}
   if(a==='subx'&&G){G.teams[+bt.dataset.t].subReq=null;subMenu();return}
   if(a==='quitq'&&G){box(`<h2>Quitter le match ?</h2><p class="keys">${G.run?'Le match ne sera pas comptabilisé : tu reviendras à la compétition.':'Tu reviendras au menu.'}</p><div class="btns"><button class="pri" data-a="pback">Continuer le match</button><button data-a="menu">Quitter</button></div>`);$('#box button').focus();return}
   if(a==='pback'&&G){G.paused=false;togglePause();return}
-  if(a==='resume')togglePause();else if(a==='restart'){hooks.RUNM=G&&G.run;hooks.RUNO=G&&G.runObj;hooks.startGame()}else if(a==='teams')hooks.toMenu('menu');else if(a==='menu'){const r=G&&G.run;if(r){hush();setG(null);cancelAnimationFrame(raf);crowdOn(false);r==='car'?hooks.showCareer():r==='pc'?hooks.showPC():hooks.showCup()}else hooks.toMenu()}
+  if(a==='resume')togglePause();else if(a==='restart'){hooks.RUNM=G&&G.run;hooks.RUNO=G&&G.runObj;hooks.PJ=G&&G.pj;hooks.startGame()}else if(a==='teams')hooks.toMenu('menu');else if(a==='menu'){const r=G&&G.run;if(r){hush();setG(null);cancelAnimationFrame(raf);crowdOn(false);r==='car'?hooks.showCareer():r==='pc'?hooks.showPC():hooks.showCup()}else hooks.toMenu()}
   else if(a==='cont'&&G.run==='pc'){const sc=[G.A.score,G.B.score],ro=G.runObj,m=G.meP?Object.assign({},hooks.MS(G.meP)):{g:0,a:0,sh:0,pa:0,tk:0};hush();setG(null);cancelAnimationFrame(raf);crowdOn(false);hooks.pcResult(cfg.pc,ro,sc,m);hooks.showPC()}
-  else if(a==='cont'){const sc=[G.A.score,G.B.score,G.runT],car=G.run==='car',ro=G.runObj,nm=Object.entries(G.sc||{}).flatMap(([n,k])=>Array(k).fill(n));hush();setG(null);cancelAnimationFrame(raf);crowdOn(false);if(car)hooks.careerResult(sc,ro,nm);else{hooks.recordRound(cfg.run,sc);hooks.showCup()}}});
+  else if(a==='cont'){const sc=[G.A.score,G.B.score,G.runT],car=G.run==='car',ro=G.runObj,pj=G.pj,nm=Object.entries(G.sc||{}).flatMap(([n,k])=>Array(k).fill(n));hush();setG(null);cancelAnimationFrame(raf);crowdOn(false);if(car)hooks.careerResult(sc,ro,nm);else if(pj){hooks.duoRes(cfg.run,pj.k,sc,pj.a);hooks.showCup()}else{hooks.recordRound(cfg.run,sc);hooks.showCup()}}});
 $('#pauseBtn').addEventListener('click',e=>{e.currentTarget.blur();togglePause()});
 function toggleFS(){const d=document,el=d.documentElement;try{if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}else{const r=(el.requestFullscreen||el.webkitRequestFullscreen);if(r){const pr=r.call(el);if(pr&&pr.catch)pr.catch(()=>{})}}}catch(e){}}
 $('#fsBtn').addEventListener('click',e=>{e.currentTarget.blur();toggleFS()});
@@ -148,6 +148,7 @@ if(/iPhone|iPod/.test(navigator.userAgent)&&!navigator.standalone&&!matchMedia('
   if(!vu){$('#a2hs').classList.remove('hidden');$('#a2hs button').addEventListener('click',()=>{$('#a2hs').classList.add('hidden');try{localStorage.setItem('f2a-a2hs','1')}catch(e){}})}}
 addEventListener('keydown',()=>{try{audio()}catch(e){}},true);addEventListener('mousedown',()=>{try{audio()}catch(e){}},true);
 addEventListener('fullscreenchange',()=>setTimeout(()=>{try{resize()}catch(e){}},60));addEventListener('webkitfullscreenchange',()=>setTimeout(()=>{try{resize()}catch(e){}},60));
+$('#gkBtn').addEventListener('click',e=>{e.currentTarget.blur();if(G&&!G.paused)E.TouchGK=true});
 $('#tacBtn').addEventListener('click',e=>{e.currentTarget.blur();if(G)cycleTac(G.A)});
 $('#vBtn').addEventListener('click',e=>{setVoiceOn(!voiceOn);e.currentTarget.setAttribute('aria-pressed',voiceOn);e.currentTarget.innerHTML=voiceOn?'🎙<span class="lb"> Voix</span>':'🤐<span class="lb"> Sans voix</span>';e.currentTarget.blur();if(!voiceOn)hush()});
 $('#sndBtn').addEventListener('click',e=>{setSnd(!snd);e.currentTarget.setAttribute('aria-pressed',snd);e.currentTarget.innerHTML=snd?'🔊<span class="lb"> Son</span>':'🔇<span class="lb"> Muet</span>';e.currentTarget.blur();audio();crowdOn(snd&&G&&G.phase!=='end')});
