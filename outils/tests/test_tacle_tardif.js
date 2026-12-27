@@ -16,6 +16,7 @@ async function page(){
   const {TEAMS}=await import('/js/data/teams.js');cfg.a=TEAMS.findIndex(t=>t.c==='FRA');cfg.b=TEAMS.findIndex(t=>t.c==='BRA');cfg.mode='cpu';cfg.diff=1;cfg.dur=3;cfg.wx='beau';cfg.tod='jour';
   const V=new THREE.Vector3(),seg=(p,A,B)=>{const g=n=>{p.m3.B[n].getWorldPosition(V);return[V.x+52.5,V.z+34,V.y]},a=g(A),b=g(B);return[0,.25,.5,.75,1].map(k=>a.map((v,i)=>v+(b[i]-v)*k))};
   const jambes=p=>{p.m3.g.updateMatrixWorld(true);return['Left','Right'].flatMap(s=>[...seg(p,s+'UpLeg',s+'Leg'),...seg(p,s+'Leg',s+'Foot'),...seg(p,s+'Foot',s+'ToeBase')])};
+  __gel=true; // le banc avance seul : sans ce gel, les images de la page font bouger le match entre deux mesures (résultat selon la vitesse de la machine)
   __graine(1);L.startGame();__anim.run(0);const G0=FC_API.G;__anim.noGL=true;
   window.T={G0,seul(c){const G=FC_API.G;__fixe=null;__graine(c.g||5);G.lu=null;if(G.rpS)__anim.run(0);for(const t of G.teams){t.human=false;t.ctrl=null}G.ctl=[];const tm=c.camp?G.B:G.A,at=c.camp?G.A:G.B,f=tm.pl[3],v=at.pl[9],m=at.pl[10],d=at.dir;
     Object.assign(G,{phase:'play',next:null,ko:null,koPass:null,spOn:null,spType:null,live:50,phaseT:0,t:20,adv:null,kq:null,lastSP:-9,injP:null});G.add1=null;
@@ -37,7 +38,7 @@ async function page(){
   const send=(method,params={})=>new Promise(r=>{P[++id]=r;ws.send(JSON.stringify({id,method,params}))});
   const ev=async e=>{const r=await send('Runtime.evaluate',{expression:e,awaitPromise:true,returnByValue:true});if(r.result.exceptionDetails)throw new Error(r.result.exceptionDetails.exception.description);return r.result.result.value};
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});await send('Page.enable');
-  await send('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('fcstar27',JSON.stringify({intro:false}))}catch(e){};(()=>{let a=1;window.__graine=g=>{a=g};window.__fixe=null;Math.random=()=>{if(window.__fixe!=null&&(window.__nf=(window.__nf||0)+1)%8)return window.__fixe;a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}})()"});
+  await send('Page.addScriptToEvaluateOnNewDocument',{source:"{const r=requestAnimationFrame.bind(window);window.requestAnimationFrame=f=>r(t=>{if(!window.__gel)f(t)})}try{localStorage.setItem('fcstar27',JSON.stringify({intro:false}))}catch(e){};(()=>{let a=1;window.__graine=g=>{a=g};window.__fixe=null;Math.random=()=>{if(window.__fixe!=null&&(window.__nf=(window.__nf||0)+1)%8)return window.__fixe;a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}})()"});
   const charge=async()=>{await send('Page.navigate',{url:`http://127.0.0.1:${PORT}/?v=${Math.random()}`});await sleep(300);
     await ev("(async()=>{for(let i=0;i<150&&!(window.__anim&&__anim.HM.ok);i++)await new Promise(r=>setTimeout(r,200))})()");await ev(`(${page})()`)};
   const match=async g=>{await charge();return ev(`T.match(${g})`)}; // page neuve à chaque match : aucun état hérité du précédent
