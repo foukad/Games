@@ -100,6 +100,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node outils/tests/test_gardien_contextuel.mjs
 
+      - name: test_validation_multi
+        if: ${{ !cancelled() }}
+        run: node outils/tests/test_validation_multi.mjs
+
       - name: test_ballon
         if: ${{ !cancelled() }}
         env:
