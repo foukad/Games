@@ -57,6 +57,13 @@ FAM.prolongation=()=>{const duel=(g=18)=>{const run=lance('cdf',{g});return[run,
 /* ---------- tournoi libre, avec des équipes créées par le joueur ---------- */
 FAM.libre=()=>{const n=TEAMS.length,m=c=>myTeamObj({c,n:'Club '+c,nat:'FRA',c1:'#aa0000',c2:'#ffffff',s:[80,80,80,80,80],r:TEAMS[0].r?TEAMS[0].r.slice():[]});TEAMS.push(m('MY1'),m('MY2'));NAMES.MY1=NAMES.FRA.slice();NAMES.MY2=NAMES.FRA.slice();
   famille('tournoi libre','my');cfg.comp='my';cfg.runs={};cfg.run=null;cfg.troph=[];cfg.lib=false;cfg.mode='pvp';cfg.a=n;cfg.b=n+1;graine(2);M.startRun();const run=cfg.run,k=versDuel(run),r=run.round,x=joue(run,k,M.duoCamps(run,k),{1:'B',2:'B'}),y=resu(run,r,k);ok(!x.faux&&de(y,n+1)[0]===2&&de(y,n)[0]===0,'tournoi libre : deux équipes créées s’affrontent, résultat juste');TEAMS.length=n;delete NAMES.MY1;delete NAMES.MY2};
+/* ---------- carrière entraîneur : J1 garde son club et sa carrière, J2 prend l'adversaire du jour ---------- */
+FAM.carriere=()=>{const P=pool('l1').slice().sort((a,b)=>TEAMS[b].s[0]-TEAMS[a].s[0]),depart=j2=>{graine(77);cfg.car=null;cfg.run=null;M.carStart(P[0],'Test');const c=cfg.car;if(j2)c.j2=j2;return c},clos=()=>{M.carApply(false);cfg.car=null};
+  {const c=depart('adv');let e=0,d=0,x=0;for(let i=0;i<4;i++){const nx=M.carNext(c),r=nx.run.round,cf=c.conf;M.playCareer();const m=match(i%2?{1:'A',2:'B'}:{1:'AB',2:'A'});if(m.G.A.human!==1||m.G.B.human!==2||m.faux)e++;S.setG(null);M.careerResult(m.sc,nx.run,null);const y=nx.run.res[r].find(q=>q.a===c.club||q.b===c.club);y.a===c.club?d++:x++;if(de(y,c.club)[0]!==(i%2?1:2)||c.conf!==cf+(i%2?0:4))e++;if(JSON.stringify(relit().car)!==JSON.stringify(c))e++}
+    ok(!e&&d&&x,'carrière : quatre matchs J1-J2 au moteur, résultat, confiance et sauvegarde justes',`${d} à domicile, ${x} à l’extérieur`);clos()}
+  {const c=depart('adv');let n=0;while(!M.carNext(c).cup&&n++<20)M.careerResult([1,0,null],M.carNext(c).run,null);const nx=M.carNext(c),r=nx.run.round;M.playCareer();const m=match({3:'B'});S.setG(null);M.careerResult(m.sc,nx.run,null);const y=nx.run.res[r].find(q=>q.a===c.club||q.b===c.club);ok(nx.cup&&m.vus.join()==='1,2,3,4'&&y.ap===1&&nx.run.out&&nx.run.champ!==c.club,'carrière : Ligue des champions perdue en prolongation contre J2, club éliminé');clos()}
+  {const c=depart(null),r=copie(c);cfg.car=r;M.playCareer();ok(!('j2'in r)&&!S.G.pj&&S.G.ctl.length===1&&!S.G.B.human,'carrière : ancienne sauvegarde sans deuxième joueur, solo inchangé');S.setG(null);clos()}
+  {const c=depart('coop');M.playCareer();ok(S.G.A.duo===1&&S.G.pj.A.length===2&&!S.G.B.human,'carrière : coopération conservée');S.setG(null);clos()}};
 /* ---------- familles ---------- */
 const LISTE={
   internationales:['wc','euro','can','copa','nat'],
