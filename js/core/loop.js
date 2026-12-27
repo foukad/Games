@@ -26,6 +26,7 @@ provideHooks({
   get crowdMood() { return crowdMood; },
   get dead() { return dead; },
   get foul() { return foul; },
+  get foulPen() { return foulPen; },
   get goal() { return goal; },
   get inBox() { return inBox; },
   get injure() { return injure; },
@@ -184,6 +185,10 @@ function goal(tm){
 
 /* ---------- règles : fautes, cartons, penalties, hors-jeu, tacles glissés ---------- */
 function inBox(tm,x,y){const ax=tm.dir>0?x:PW-x;return ax<16.5&&Math.abs(y-34)<20.16}
+/* lieu de l'infraction : point de contact, au bord du corps de la victime (0,35 m) côté fautif, et non le centre de la victime ni le ballon.
+   Les lignes tracées (12 cm, axe à 16,5 m) font partie de la surface. */
+function foulPt(f,v){const d=dist(f,v),k=d?Math.min(.35,d)/d:0;return{x:v.x+(f.x-v.x)*k,y:v.y+(f.y-v.y)*k}}
+function foulPen(f,v){const c=foulPt(f,v),ax=f.team.dir>0?c.x:PW-c.x;return ax<=16.56&&Math.abs(c.y-34)<=20.22}
 function updCards(){for(const[tm,id]of[[G.A,'#cA'],[G.B,'#cB']]){$(id).innerHTML='<i class="rc"></i>'.repeat(tm.st.rc)}}
 function clearPen(){G.pen=null;G.penDive=null;G.penSel=null}
 /* blessures : 1 = légère (le joueur boite), 2 = grave (il reste au sol, arrêt de jeu, changement obligatoire) */
@@ -202,9 +207,9 @@ function injTick(dt){const p=G.injP,b=G.ball;if(!p)return;if(!p.team.pl.includes
 function foul(f,v,sev){
   if(G.phase!=='play')return;
   {const R=G.ref;if(R&&!R.apply){if(R.role==='main'){const dp=dist(f,v),bh=(v.fx*(f.x-v.x)+v.fy*(f.y-v.y))/(dp||1)<-.3;if(refInc(f,v,{type:v.role==='GK'?'gk':f.slide>0||f.slideHit?'slide':'stand',ball:false,behind:bh},true))return}
-    else if(R.role==='var'&&!R.fake&&inBox(f.team,v.x,v.y)&&rnd()<.35){R.miss.push({type:'pen',t:G.time,tm:v.team,f,v});v.stun=.5;v.anim={n:'fallen',t:G.time};G.skTxt={p:v,txt:'L\'arbitre laisse jouer',t:G.time};return}}}
+    else if(R.role==='var'&&!R.fake&&foulPen(f,v)&&rnd()<.35){R.miss.push({type:'pen',t:G.time,tm:v.team,f,v});v.stun=.5;v.anim={n:'fallen',t:G.time};G.skTxt={p:v,txt:'L\'arbitre laisse jouer',t:G.time};return}}}
   const tm=f.team,att=v.team,x=clamp(v.x,.5,PW-.5),y=clamp(v.y,.5,PH-.5);tm.st.fo++;
-  const pen=inBox(tm,x,y),gx=att.dir>0?PW:0,dG=Math.hypot(gx-x,34-y),va=att.dir>0?x:PW-x;
+  const pen=foulPen(f,v),pt=foulPt(f,v),gx=att.dir>0?PW:0,dG=Math.hypot(gx-x,34-y),va=att.dir>0?x:PW-x;
   let between=0;for(const o of tm.pl){if(o===f||o.role==='GK')continue;if((att.dir>0?o.x:PW-o.x)>va)between++}
   let card=null;const r=rnd();
   if(!pen&&dG<30&&between===0&&sev>=1&&rnd()<.5)card='red';else if(sev>=2&&r<.12)card='red';else if(r<[.04,.25,.5][sev])card='yellow';
@@ -220,7 +225,7 @@ function foul(f,v,sev){
   banner(pen?'Penalty !':card==='yellow'?'Carton jaune':card?'Carton rouge':'Faute',card?`${f.name} · ${tm.T.n}${f.yc>=2?' (2e jaune)':''}`:pen?`Pour ${att.T.n}`:`Coup franc pour ${att.T.n}`,card?2.4:1.4);
   com(card==='red'?'red':pen?'pen':card?'yellow':'foul',{tm:att,p:f,ft:tm});
   v.anim={n:'fallen',t:G.time,hold:()=>G.phase==='dead'};
-  G.next=()=>{if(card==='red')sendOff(f);setPiece(att,pen?'pen':'free',x,y)};refReact(tm,card==='red'||pen?3:card?2:1);
+  G.next=()=>{if(card==='red')sendOff(f);setPiece(att,pen?'pen':'free',clamp(pt.x,.5,PW-.5),clamp(pt.y,.5,PH-.5))};refReact(tm,card==='red'||pen?3:card?2:1);
   if(pen&&G.ref&&G.ref.role==='var'){const nx=G.next,tr=G.ref.fake?'cancel':'confirm',t0=G.time;G.next=()=>refVarPen(tr,t0,att,tm,x,y,nx,card,f)}
 }
 function sendOff(p){const tm=p.team;tm.pl=tm.pl.filter(q=>q!==p);tm.st.rc++;if(p.m3)p.m3.g.visible=false;if(G.ball.owner===p)G.ball.owner=null;if(tm.ctrl===p){tm.ctrl=null;switchCtrl(tm,false)}updCards()}
@@ -311,4 +316,4 @@ try{logoIcon();document.fonts&&document.fonts.ready.then(logoIcon)}catch(e){}
 showHome();introStart();
 export const FC_API={get G(){return G},startGame,cfg};
 
-export { startGame, toMenu, maxSpd, nearestOut, switchCtrl, subCand, subApply, autoSub, subHook, subStep, subPl, timeUp, canEnd, endPeriod, addT, clkS, clk, wxLabel, koSpot, walkBack, walkStep, kickoff, setPiece, dead, crowdMood, crowdTick, goal, inBox, updCards, clearPen, injure, injTick, foul, sendOff, offsideSet, offside, startSlide, slideStep, MS, CELS, CELPOSE, celSig, celStep, step, loop };
+export { startGame, toMenu, maxSpd, nearestOut, switchCtrl, subCand, subApply, autoSub, subHook, subStep, subPl, timeUp, canEnd, endPeriod, addT, clkS, clk, wxLabel, koSpot, walkBack, walkStep, kickoff, setPiece, dead, crowdMood, crowdTick, goal, inBox, foulPt, foulPen, updCards, clearPen, injure, injTick, foul, sendOff, offsideSet, offside, startSlide, slideStep, MS, CELS, CELPOSE, celSig, celStep, step, loop };
