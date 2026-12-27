@@ -10,7 +10,7 @@ for(const[k,v]of Object.entries({location:{search:'',href:'http://x/',hostname:'
   Image:faux,MutationObserver:faux,ResizeObserver:faux,screen:{},setTimeout:()=>0,setInterval:()=>0,document:new Proxy({},{get:(t,k)=>k==='hidden'?false:k==='activeElement'||k==='fonts'?null:k==='querySelectorAll'?()=>[]:el})}))
   Object.defineProperty(globalThis,k,{value:v,writable:true,configurable:true});
 const J=process.env.JS?'file://'+process.env.JS:new URL('../../js/',import.meta.url).href;
-const L=await import(J+'core/loop.js'),S=await import(J+'core/state.js'),A=await import(J+'animation/mixer.js'),{TEAMS}=await import(J+'data/teams.js');
+const L=await import(J+'core/loop.js'),S=await import(J+'core/state.js'),B=await import(J+'physics/ball.js'),A=await import(J+'animation/mixer.js'),{TEAMS}=await import(J+'data/teams.js');
 globalThis.THREE=undefined;A.MX.st=A.HM.st='err';
 const h=1/120,PW=105,PH=68,MES=!!process.env.MESURES;let fails=0;const ok=(c,l,d)=>{console.log((c?'OK    ':'ÉCHEC ')+l+(d!=null?'  ('+d+')':''));if(!c)fails++};
 Object.assign(S.cfg,{diff:1,dur:5,wx:'beau',tod:'jour',snd:false,voice:false,vox:false,subs:'man',a:TEAMS.findIndex(t=>t.c==='FRA'),b:TEAMS.findIndex(t=>t.c==='BRA')});
@@ -69,6 +69,8 @@ if(lot(3))for(const mi of[1,2])for(const c of[0,1]){const N=`lot 3, camp ${'AB'[
   {const r=avantage(),{G}=r;pas(.2);const t0=G.t;porte(r.tm.pl[4]);pas(h);const ph=G.phase,s=jusque(G);ok(ph==='dead'&&rappel(r,s)&&G.t-t0<.05,N+'perte immédiate : coup franc au lieu de la faute, chronomètre arrêté',s&&s.type)}
   {const r=avantage(),{G}=r;pas(1.6);const solde=!G.adv;porte(r.tm.pl[4]);pas(.2);ok(r.ok&&solde&&G.phase==='play'&&r.tm.st.fo===1,N+'ballon gardé 1,6 s : avantage soldé, une perte ensuite ne rappelle rien')}
   {const r=avantage(),{G,v}=r;pas(.3);Object.assign(G.ball,{owner:null,kicker:v,kt:G.time+.01,shot:true,vx:r.att.dir*20,vy:0});pas(.05);ok(r.ok&&!G.adv&&G.phase==='play',N+'tir de l\'équipe lésée : avantage soldé')}
+  // vrai shoot(), gardien à portée de main : le ballon est capté dans le même pas de physique que le tir
+  {const r=avantage(),{G,v,tm}=r,gk=tm.gk;pas(.3);met(tm,v,9,34,{stun:99});met(tm,gk,8.6,34);gk.fx=tm.dir;gk.fy=0;v.fx=-tm.dir;v.fy=0;porte(v,.1);G.lastShot=-9;B.shoot(v,.3,34);Object.assign(G.ball,{vx:G.ball.vx*.3,vy:0});pas(h);const capte=G.ball.owner===gk;pas(.2);ok(r.ok&&capte&&!G.adv&&G.phase==='play',N+'tir capté dans le même pas : avantage soldé, pas de rappel',capte?G.phase:'non capté')}
   for(const sens of['touche','six mètres']){const r=avantage(),{G,att}=r;pas(.1);Object.assign(G.ball,sens==='touche'?{x:52,y:.3,vx:0,vy:-8}:{x:att.dir>0?PW-.3:.3,y:10,vx:att.dir*8,vy:0},{owner:null,kicker:r.v,touch:r.v,lastTeam:att,kt:G.time,shot:false});pas(.2);const s=jusque(G);ok(rappel(r,s),N+`ballon sorti (${sens}) : faute rappelée`,s&&s.type)}
   {const r=avantage(),{G,m}=r;pas(.1);Object.assign(G.ball,{owner:null,offs:[m],touch:r.v});L.offside(m);const s=jusque(G);ok(rappel(r,s),N+'hors-jeu pendant l\'avantage : faute rappelée',s&&s.type)}
   {const r=avantage(),{G,v,tm,att}=r,f2=tm.pl[4];pas(.2);met(tm,f2,39,30);f2.stun=99;file.push(.99,.99,.99);L.foul(f2,v,1);file.length=0;const s=jusque(G);ok(r.ok&&s&&s.type==='free'&&s.tm===att&&tm.st.fo===2&&tm.st.yc===0&&!G.adv&&Math.abs((tm.dir>0?s.x:PW-s.x)-39.65)<.01,N+'nouvelle faute : elle seule est jouée, la première n\'est pas rappelée',`${tm.st.fo} fautes`)}

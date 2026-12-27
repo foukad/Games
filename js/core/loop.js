@@ -222,8 +222,10 @@ function dogso(f,v){const b=G.ball,tm=f.team,att=v.team,gx=att.dir>0?PW:0,dx=gx-
 const ADVW=3,ADVC=1.5;
 function advTick(dt){const A=G.adv,b=G.ball,o=b.owner;if(!A)return;if(G.phase!=='play'){G.adv=null;return}
   if(o&&o.team!==A.att){advBack();return}if(o)A.ct+=dt;
-  if(A.ct>=ADVC||b.shot&&b.kicker&&b.kicker.team===A.att&&b.kt>A.t)G.adv=null;
+  if(A.ct>=ADVC)G.adv=null;
   else if(G.time-A.t>=ADVW){if(o||b.lastTeam===A.att)G.adv=null;else advBack()}}
+/* un tir solde l'avantage : à lire avant ballPhys(), car un arrêt dans le même pas efface b.shot */
+function advShot(){const A=G.adv,b=G.ball;if(A&&b.shot&&b.kicker&&b.kicker.team===A.att&&b.kt>A.t)G.adv=null}
 function advBack(){const A=G.adv,b=G.ball;G.adv=null;if(b.owner){b.owner.hand=false;b.owner.wu=null}Object.assign(b,{owner:null,vx:0,vy:0,vz:0,offs:null,target:null,shot:false});clearPen();G.thrW=null;
   whistle(1,.45);G.phase='dead';G.phaseT=1.5;banner('Faute rappelée',`Pas d'avantage · coup franc pour ${A.att.T.n}`,1.6);com('foul',{tm:A.att,p:A.f,ft:A.f.team});
   G.next=()=>setPiece(A.att,'free',clamp(A.x,.5,PW-.5),clamp(A.y,.5,PH-.5))}
@@ -338,7 +340,7 @@ if(b.owner)b.owner.team.st.po+=dt;
   for(const[tm,map]of G.ctl)human(tm,map,dt,first);
   autoSteal(dt);
   for(const tm of G.teams)for(const p of tm.pl)movePl(p,dt);
-  ballPhys(dt,true);
+  advShot();ballPhys(dt,true);advShot();
   advTick(dt);
 }
 function loop(ts){
