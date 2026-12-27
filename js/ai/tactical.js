@@ -20,7 +20,7 @@ function segD(o,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy||1,t=clamp(((o.x-
    Équipe humaine : assistance inchangée ; en carrière (G.meP), les coéquipiers sont joués par le CPU. */
 function pickPass(p,dx,dy,human,free){if(free){dx=p.team.dir;dy=0}
   let best=null,bs=-1e9;const opp=other(p.team),AS=human?(cfg.assist??1):0,
-    cpu=!human&&(!p.team.human||!!G.meP&&p!==G.meP||!!(p.team.gkS||p.team.abs)&&p.role!=='GK')&&!(p.locked&&/^(throw|corner|gk)$/.test(G.spType||'')),offL=AS||cpu?hooks.offsideSet(p):[];
+    cpu=!human&&(!p.team.human||!!G.meP&&p!==G.meP||!!(p.team.gkS||p.team.gkC||p.team.abs)&&p.role!=='GK')&&!(p.locked&&/^(throw|corner|gk)$/.test(G.spType||'')),offL=AS||cpu?hooks.offsideSet(p):[];
   const fromGK=G.time-(p.team.gkRelT||-99)<6&&p.role!=='GK';
   for(const m of p.team.pl){if(m===p||(cpu&&offL.includes(m))||(fromGK&&!human&&(m.role==='GK'||(m.x-p.x)*p.team.dir<-2)))continue;
     const ox=m.x-p.x,oy=m.y-p.y,d=Math.hypot(ox,oy);if(d<3||d>55)continue;

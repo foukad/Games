@@ -19,12 +19,13 @@ const other=tm=>G.teams[0]===tm?G.teams[1]:G.teams[0];
 
 /* postes humains d'une équipe. Poste 1 : tm.ctrl ; coopération (tm.duo), poste 2 : tm.ctrl2, jamais le même joueur.
    tm.gkS : poste qui a pris le gardien (0 = aucun) ; son joueur de champ revient alors à l'IA.
+   tm.gkC : poste à qui le danger confie le gardien pour un moment (0 = aucun, gkContexte() dans goalkeeper.js) ; distinct du verrou gkS.
    tm.abs (bit 1 ou 2) : manette perdue et match repris sans elle, l'IA joue à la place de ce poste.
    tm.act : poste en cours de traitement ; pendant celui du poste 2, ctrl et ctrl2 sont échangés (poste() dans input.js). */
-const libreP=(t,n)=>t.gkS!==n&&!(t.abs&n);
+const libreP=(t,n)=>t.gkS!==n&&t.gkC!==n&&!(t.abs&n);
 const isCtrl=p=>{const t=p.team;if(!t.human)return false;const n=t.act===2?2:1;return p===t.ctrl&&libreP(t,n)||!!t.duo&&p===t.ctrl2&&libreP(t,3-n)};
 /* joueur tenu par un poste (s = 0 ou 1), gardien compris */
-const ctlP=(tm,s=0)=>tm.gkS===s+1?tm.gk:s?tm.ctrl2:tm.ctrl;
+const ctlP=(tm,s=0)=>tm.gkS===s+1||tm.gkC===s+1?tm.gk:s?tm.ctrl2:tm.ctrl;
 /* un poste prend le joueur p : personne ne change si un poste actif le tient déjà ; sinon le poste du passeur (de), à défaut le plus proche */
 function donne(tm,p,de){if(!tm.duo){tm.ctrl=p;return}const n=tm.act===2?2:1,a=libreP(tm,n),b=libreP(tm,3-n);
   // joueur déjà tenu : rien à changer, sauf si ce poste est inactif (gardien pris, manette perdue) ; le poste actif le reprend alors, par échange

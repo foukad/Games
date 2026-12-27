@@ -7,6 +7,7 @@ import { HAIR, TEAMS, benchName, cd, flag } from '../data/teams.js';
 import { HM, MX, loadHM, loadMX } from '../animation/mixer.js';
 import { ballPhys } from '../physics/ball.js';
 import { autoSteal, movePl, steer } from '../physics/movement.js';
+import { gkContexte } from '../ai/goalkeeper.js';
 import { aiPlayer, aiTac, homePos, tacLbl, think } from '../ai/tactical.js';
 import { FX, R3, cam, draw, flares, flashes, initR3, prCap, resize, setFX } from '../rendering/scene.js';
 import { attackSwell, audio, boo, chant, cheer, claps, com, comBusy, consult, crowdOn, crowdUpd, drums, horn, hush, ooh, pick, say, sbPlay, setSnd, setVoiceOn, sfxKick, shout, snd, voiceOn, voxLoad, whistle } from '../audio/soundEngine.js';
@@ -325,7 +326,7 @@ function celStep(p,tm,dt){const cp=G.celP;if(!cp)return;const since=G.time-G.goa
   else{if(since<.8||p.role==='GK')return;const hx=tm.dir>0?Math.min(p.x,48):Math.max(p.x,57);steer(p,hx,p.y,.32)}}
 function step(dt,first){
   G.time+=dt;const b=G.ball;if(G.rb&&(G.phase==='play'||G.phase==='goal'&&G.time-G.goalT<1.2))refRec();if(G.ref){refStep();if(G.ref.q)return}
-  if(G.phase!=='play'){G.live=0;G.adv=null;dueCards();G.phaseT-=dt;if(G.phase==='sub')subStep(dt);coachTick(dt);if(G.prot&&G.time>G.prot.until){for(const q of G.prot.S)q.protA=0;G.prot=null}for(const tm of G.teams)for(const p of tm.pl){p.dvx=p.dvy=0;if(G.prot&&G.prot.S.has(p)&&G.phase==='dead')protStep(p);else if(G.phase==='goal')celStep(p,tm,dt);else if(G.phase==='walk')walkStep(p);else if(G.phase==='sub')subPl(p);else if(G.phase==='dead'&&G.thrW){if(p===G.thrW.p)steer(p,G.thrW.x,G.thrW.y,Math.hypot(p.x-G.thrW.x,p.y-G.thrW.y)>4?1.05:.5);else if(p.thrT)steer(p,p.thrT.x,p.thrT.y,.7)}movePl(p,dt)}ballPhys(dt,false);
+  if(G.phase!=='play'){for(const t of G.teams)t.gkC=0;G.live=0;G.adv=null;dueCards();G.phaseT-=dt;if(G.phase==='sub')subStep(dt);coachTick(dt);if(G.prot&&G.time>G.prot.until){for(const q of G.prot.S)q.protA=0;G.prot=null}for(const tm of G.teams)for(const p of tm.pl){p.dvx=p.dvy=0;if(G.prot&&G.prot.S.has(p)&&G.phase==='dead')protStep(p);else if(G.phase==='goal')celStep(p,tm,dt);else if(G.phase==='walk')walkStep(p);else if(G.phase==='sub')subPl(p);else if(G.phase==='dead'&&G.thrW){if(p===G.thrW.p)steer(p,G.thrW.x,G.thrW.y,Math.hypot(p.x-G.thrW.x,p.y-G.thrW.y)>4?1.05:.5);else if(p.thrT)steer(p,p.thrT.x,p.thrT.y,.7)}movePl(p,dt)}ballPhys(dt,false);
     if(G.phase==='walk'&&G.time-G.walkT>1.5&&G.phaseT>.5&&G.teams.every(t=>t.pl.every(p=>!p.wk||Math.hypot(p.wk.x-p.x,p.wk.y-p.y)<3)))G.phaseT=.5;
     if(G.phase==='walk'&&first&&G.time-G.walkT>1&&G.ctl.some(([,m])=>edge(m.pass)||edge(m.shoot)))G.phaseT=Math.min(G.phaseT,.15);
     if(G.phase==='sub'&&first&&G.subS){const pp=padPressed();if(pp&&!G.subPb)G.subSkip=1;G.subPb=pp}
@@ -356,6 +357,7 @@ if(b.owner)b.owner.team.st.po+=dt;
   if(first&&b.owner&&G.time-G.lastCom>9){const o=b.owner,ax=o.team.dir>0?o.x:PW-o.x;com(ax>72?'box':'idle',{tm:o.team,p:o})}
   if(first&&((G.tacT=(G.tacT||0)-dt)<=0)){G.tacT=2;for(const tm of G.teams)aiTac(tm)}
   think();
+  for(const tm of G.teams)if(tm.human)gkContexte(tm,first);
   for(const tm of G.teams)for(const p of tm.pl)if(!isCtrl(p))aiPlayer(p,dt);
   for(const[tm,map,,s=0]of G.ctl)if(!(tm.abs&(s+1)))poste(tm,map,dt,first,s);
   autoSteal(dt);

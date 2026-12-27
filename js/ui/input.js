@@ -71,7 +71,8 @@ function human(tm,map,dt,first,s=0){
   if(first&&map.gk&&edge(map.gk))gkPrise(tm,s);
   // gardien en possession : le joueur choisit la direction et le type de dégagement
   {const b=G.ball,gk=tm.gk;if(gk&&b.owner===gk&&(!tm.duo||gkQui(tm)===s+1)&&!G.meP&&!(G.spC&&G.spC.tm===tm)&&G.phase==='play'){gkHuman(tm,gk,map,first);return}
-    if(gk&&tm.gkS===s+1){gkPilote(tm,gk,map,dt,first);return}}
+    if(gk&&tm.gkS===s+1){gkPilote(tm,gk,map,dt,first);return}
+    if(tm.gkC===s+1)return} // gardien contextuel : gkAI() a déjà joué ce pas, commandes comprises
   const c=tm.ctrl;if(!c||c.slide>0)return;const b=G.ball;
   let ix=(any(map.r)?1:0)-(any(map.l)?1:0),iy=(any(map.d)?1:0)-(any(map.u)?1:0),mg=1;if(map.touch&&TJ.on&&(TJ.x||TJ.y)){ix=TJ.x;iy=TJ.y;mg=Math.min(1,Math.hypot(ix,iy))}if(map.pad!=null&&GP[map.pad]&&(GP[map.pad].x||GP[map.pad].y)){ix=GP[map.pad].x;iy=GP[map.pad].y;mg=Math.min(1,Math.hypot(ix,iy))}const im=Math.hypot(ix,iy);if(im){ix/=im;iy/=im;if(tm.ctrl)tm.ctrl.stk=[ix,iy,G.time]}
   const own=b.owner===c,AS=cfg.assist??1;
