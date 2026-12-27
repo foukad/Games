@@ -63,7 +63,7 @@ function refStep(){const R=G.ref;
   if(R.role==='main'&&G.phase==='goal'&&R.pg&&G.time-G.goalT>1){const tm=R.pg;R.pg=null;refVarGoal(tm,true)}
   R.lastPh=G.phase}
 // ----- arbitre principal -----
-function refTruth(f,v,c){const tm=f.team,att=v.team,pen=hooks.inBox(tm,v.x,v.y),gx=att.dir>0?PW:0,dG=Math.hypot(gx-v.x,34-v.y),va=att.dir>0?v.x:PW-v.x;let between=0;for(const o of tm.pl){if(o===f||o.role==='GK')continue;if((att.dir>0?o.x:PW-o.x)>va)between++}
+function refTruth(f,v,c){const tm=f.team,att=v.team,pen=hooks.foulPen(f,v),gx=att.dir>0?PW:0,dG=Math.hypot(gx-v.x,34-v.y),va=att.dir>0?v.x:PW-v.x;let between=0;for(const o of tm.pl){if(o===f||o.role==='GK')continue;if((att.dir>0?o.x:PW-o.x)>va)between++}
   let t,why;
   if(c.type==='gk'){t='foul';why='Charge sur le gardien qui va prendre le ballon : faute.'}
   else if(c.type==='slide'){if(c.ball&&!c.behind){t='none';why='Tacle glissé qui prend le ballon en premier, de face ou de côté : pas de faute.'}else if(c.ball){t='yellow';why='Ballon touché, mais tacle glissé par derrière : imprudent, carton jaune.'}else if(c.behind){t='red';why='Tacle glissé par derrière sans toucher le ballon : jeu dangereux, carton rouge.'}else{t='yellow';why='Tacle glissé qui manque le ballon et fauche le joueur : carton jaune.'}}

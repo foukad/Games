@@ -60,6 +60,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node outils/tests/test_sorties.mjs
 
+      - name: test_penalty
+        if: ${{ !cancelled() }}
+        run: node outils/tests/test_penalty.mjs
+
       - name: test_ballon
         if: ${{ !cancelled() }}
         env:
