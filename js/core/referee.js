@@ -63,13 +63,14 @@ function refStep(){const R=G.ref;
   if(R.role==='main'&&G.phase==='goal'&&R.pg&&G.time-G.goalT>1){const tm=R.pg;R.pg=null;refVarGoal(tm,true)}
   R.lastPh=G.phase}
 // ----- arbitre principal -----
-function refTruth(f,v,c){const tm=f.team,att=v.team,pen=hooks.foulPen(f,v),gx=att.dir>0?PW:0,dG=Math.hypot(gx-v.x,34-v.y),va=att.dir>0?v.x:PW-v.x;let between=0;for(const o of tm.pl){if(o===f||o.role==='GK')continue;if((att.dir>0?o.x:PW-o.x)>va)between++}
+function refTruth(f,v,c){const tm=f.team,att=v.team,pen=hooks.foulPen(f,v),va=att.dir>0?v.x:PW-v.x;
   let t,why;
   if(c.type==='gk'){t='foul';why='Charge sur le gardien qui va prendre le ballon : faute.'}
   else if(c.type==='slide'){if(c.ball&&!c.behind){t='none';why='Tacle glissé qui prend le ballon en premier, de face ou de côté : pas de faute.'}else if(c.ball){t='yellow';why='Ballon touché, mais tacle glissé par derrière : imprudent, carton jaune.'}else if(c.behind){t='red';why='Tacle glissé par derrière sans toucher le ballon : jeu dangereux, carton rouge.'}else{t='yellow';why='Tacle glissé qui manque le ballon et fauche le joueur : carton jaune.'}}
   else{if(c.ball&&!c.behind){t='none';why='Le défenseur joue le ballon, contact normal : pas de faute.'}else if(c.ball){t='foul';why='Il touche le ballon mais pousse par derrière : faute.'}else if(c.behind){t='yellow';why='Tacle par derrière sans jouer le ballon : carton jaune.'}else{t='foul';why='Le défenseur manque le ballon et accroche le joueur : faute.'}}
-  const dogso=t!=='none'&&dG<30&&between===0&&va>60;
+  const D=hooks.dogso(f,v),dogso=t!=='none'&&D.ok;
   if(dogso&&!pen&&t!=='red'){t='red';why+=' Mais c\'était le dernier défenseur devant une occasion nette : carton rouge.'}
+  else if(dogso&&pen&&!D.joue){t='red';why+=' Occasion nette annulée sans pouvoir jouer le ballon : penalty et carton rouge.'}
   else if(dogso&&pen&&t==='foul'){t='yellow';why+=' Dernier défenseur dans la surface : penalty et carton jaune.'}
   if(pen&&t!=='none')why+=' Faute dans la surface : penalty.';
   const b=G.ball,mates=att.pl.filter(q=>q!==v&&dist(q,b)<4).length,adv=t!=='none'&&t!=='red'&&!pen&&va>52&&(b.owner?b.owner.team===att:mates>0);
@@ -102,7 +103,7 @@ function refVarGoal(tm,main){const R=G.ref,m=R.miss.find(x=>x.type==='off'&&x.tm
       hooks.banner('But refusé',`${main?'Décision de l\'arbitre':'Décision VAR'} · ${m?'hors-jeu':'faute'}`,2.4);refReact(tm,3);const x=m?m.x:(tm.dir>0?PW-11:11),y=m?m.y:34;G.next=()=>hooks.setPiece(op,m?'ifree':'free',clamp(x,1,PW-1),clamp(y,1,PH-1))}})}
 function refVarPen(tr,t0,att,def,x,y,nx,card,f){refAsk({kind:'pen',title:'Vérification VAR : penalty',cue:'L\'arbitre a sifflé penalty. Repasse l\'action : y a-t-il vraiment faute ?',opts:['confirm','cancel'],truth:tr,slow:.5,
     why:tr==='confirm'?'Le défenseur fauche l\'attaquant dans la surface : penalty.':'L\'attaquant se laisse tomber, le défenseur joue le ballon : pas de penalty.',rp:{t0:t0-2.4,t1:t0+.2},cams:[['tv','TV'],['top','Vue du dessus']],
-    done:k=>{if(k==='confirm'){nx();return}if(card==='yellow'&&f.yc){f.yc--;def.st.yc--}G.cardShow=null;hooks.banner('Penalty annulé','Décision VAR',2);hooks.setPiece(def,'free',clamp(x,1,PW-1),clamp(y,1,PH-1))}})}
+    done:k=>{if(k==='confirm'){nx();return}if((card==='yellow'||f.yc>=2)&&f.yc){f.yc--;def.st.yc--}G.cardShow=null;hooks.banner('Penalty annulé','Décision VAR',2);hooks.setPiece(def,'free',clamp(x,1,PW-1),clamp(y,1,PH-1))}})}
 function refVarPen2(m){refAsk({kind:'pen2',title:'Vérification VAR : action dans la surface',cue:`Contact entre ${m.f.name} et ${m.v.name} dans la surface, l'arbitre n'a rien sifflé. Faut-il un penalty ?`,opts:['pen','nopen'],truth:m.type==='pen'?'pen':'nopen',slow:.5,
     why:m.type==='pen'?'Le défenseur ne touche pas le ballon et fauche l\'attaquant : penalty oublié.':'Le défenseur joue le ballon proprement : pas de penalty.',rp:{t0:m.t-2.4,t1:m.t+.3},cams:[['tv','TV'],['top','Vue du dessus']],
     done:k=>{if(k!=='pen')return;hooks.banner('Penalty !','Décision VAR',2);whistle(1,.4);G.phase='dead';G.phaseT=1.2;G.next=()=>hooks.setPiece(m.tm,'pen')}})}

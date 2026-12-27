@@ -68,6 +68,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node outils/tests/test_degagements.mjs
 
+      - name: test_arbitrage
+        if: ${{ !cancelled() }}
+        run: node outils/tests/test_arbitrage.mjs
+
       - name: test_ballon
         if: ${{ !cancelled() }}
         env:
@@ -85,3 +89,9 @@ jobs:
         env:
           CHROME: ${{ steps.chrome.outputs.chrome-path }}
         run: node outils/tests/test_reprises.js
+
+      - name: test_tacle_tardif
+        if: ${{ !cancelled() }}
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: node outils/tests/test_tacle_tardif.js
