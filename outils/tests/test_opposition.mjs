@@ -58,6 +58,7 @@ const LISTE={
   internationales:['wc','euro','can','copa','nat'],
   europeennes:['ldc','uel'],
   championnats:['l1','liga','sa','pl','bl'],
+  nationales:['cdf','cdr','cit','fac','dfb'],
 };
 for(const[f,L]of Object.entries(LISTE))FAM[f]=()=>L.forEach(c=>famille(f,c));
 const choix=process.argv.slice(2);for(const f of choix.length?choix:Object.keys(FAM))FAM[f]();
