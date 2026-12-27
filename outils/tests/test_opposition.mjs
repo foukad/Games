@@ -4,7 +4,7 @@
    Usage : node outils/tests/test_opposition.mjs [famille...]   (Node 22, sans navigateur) */
 import{L,S,I,M,TEAMS,pool,COMPS,coffre,pads,ok,fin,graine,vide,pas,libre,PW}from'./banc.mjs';
 const{cfg}=S,copie=o=>JSON.parse(JSON.stringify(o)),relit=()=>JSON.parse(coffre.fcstar27);
-export function lance(c,{lib=false,mode='pvp',g=18}={}){cfg.comp=c;cfg.runs={};cfg.run=null;cfg.troph=[];cfg.lib=lib;cfg.mode=mode;const P=pool(c);cfg.a=P[0];cfg.b=P[1];graine(g);M.startRun();return cfg.run}
+export function lance(c,{lib=false,mode='pvp',g=18,inv=0}={}){cfg.comp=c;cfg.runs={};cfg.run=null;cfg.troph=[];cfg.lib=lib;cfg.mode=mode;const P=pool(c);cfg.a=P[inv];cfg.b=P[1-inv];graine(g);M.startRun();return cfg.run}
 /* mène le match en cours à son terme : à chaque période, buts[période] = suite de 'A' et 'B'. Chaque but est marqué par un vrai ballon qui franchit la ligne attaquée par l'équipe */
 function match(buts){const G=S.G;G.lu=null;vide();const vus=[],camps=[];let faux=0;
   for(let q=1;q<=4&&G.phase!=='end';q++){if(pas(2400,()=>G.half===q&&G.phase==='play')===2400){faux++;break}vus.push(q);camps.push(G.A.dir);
@@ -28,8 +28,8 @@ function famille(nom,c){const N=`${nom}, ${COMPS[c].run} : `;
     ok(de(x,u)[0]===1&&de(x,v)[0]===2&&!x.ap&&x.pa===undefined,N+'score 1-2 crédité aux bonnes équipes',`J1 ${u===x.a?'première':'seconde'} de l’affiche`);
     if(run.ko)ok(run.out||run.done?run.champ===v:run.sched[r+1]&&M.duoDus(run).every(k=>M.duoCamps(run,k)[0]==null),N+'J1 éliminé, J2 poursuit seul')}
   {// le même duel, équipe de J1 première ou seconde de l'affiche
-    let e=0;const vu=new Set();for(let g=1;g<40&&vu.size<2;g++){const run=lance(c,{g}),k=versDuel(run);if(k==null)continue;const r=run.round,p=run.sched[r][k],s=p[0]===run.user;if(vu.has(s))continue;vu.add(s);joue(run,k,M.duoCamps(run,k),{1:'A',2:'AB'});const x=resu(run,r,k);if(de(x,run.user)[0]!==2||de(x,run.u2)[0]!==1)e++}ok(!e&&vu.size===2,N+'domicile ou extérieur : résultat jamais inversé')}
-  {const run=lance(c,{g:5}),L=M.duoDus(run).map(k=>[k,M.duoCamps(run,k)]).filter(([,s])=>s.includes(null)&&s.some(x=>x!=null));let e=0;for(const[k,s]of L){const r=run.round,j=s[0]!=null?1:2,t=j===1?run.user:run.u2,m=joue(run,k,s,{1:'A',2:'A'}),x=resu(run,r,k);if(m.faux||m.G.A.human!==j||m.G.B.human||de(x,t)[0]!==2)e++}ok(!e&&L.length,N+'chacun contre l’IA',L.length+' matchs')}
+    let e=0;const vu=new Set();for(let g=1;g<40&&vu.size<2;g++){const run=lance(c,{g,inv:g%2}),k=versDuel(run);if(k==null)continue;const r=run.round,p=run.sched[r][k],s=p[0]===run.user;if(vu.has(s))continue;vu.add(s);joue(run,k,M.duoCamps(run,k),{1:'A',2:'AB'});const x=resu(run,r,k);if(de(x,run.user)[0]!==2||de(x,run.u2)[0]!==1)e++}ok(!e&&vu.size===2,N+'domicile ou extérieur : résultat jamais inversé')}
+  {let run,g=5;do run=lance(c,{g:g++});while(duelDe(run)!=null);const L=M.duoDus(run).map(k=>[k,M.duoCamps(run,k)]).filter(([,s])=>s.includes(null)&&s.some(x=>x!=null));let e=0;for(const[k,s]of L){const r=run.round,j=s[0]!=null?1:2,t=j===1?run.user:run.u2,m=joue(run,k,s,{1:'A',2:'A'}),x=resu(run,r,k);if(m.faux||m.G.A.human!==j||m.G.B.human||de(x,t)[0]!==2)e++}ok(!e&&L.length,N+'chacun contre l’IA',L.length+' matchs')}
   {// sauvegarde relue comme au démarrage : la suite est identique
     const run=lance(c,{g:9}),k=M.duoDus(run)[0];vite(run,k,M.duoCamps(run,k),[1,0,null]);const suite=R=>{cfg.run=R;graine(3);let n=0;while(!R.done&&!R.out&&n++<90){const k=M.duoDus(R)[0];vite(R,k,M.duoCamps(R,k),[2,0,null])}return JSON.stringify(R)},R2=relit().runs[c];ok(R2.duo===1&&suite(copie(R2))===suite(run),N+'sauvegarde et reprise : même calendrier, mêmes résultats')}
   {// partie commencée avant le multijoueur : aucun champ nouveau, elle reste jouable en solo
@@ -57,6 +57,7 @@ FAM.prolongation=()=>{const duel=(g=18)=>{const run=lance('cdf',{g});return[run,
 const LISTE={
   internationales:['wc','euro','can','copa','nat'],
   europeennes:['ldc','uel'],
+  championnats:['l1','liga','sa','pl','bl'],
 };
 for(const[f,L]of Object.entries(LISTE))FAM[f]=()=>L.forEach(c=>famille(f,c));
 const choix=process.argv.slice(2);for(const f of choix.length?choix:Object.keys(FAM))FAM[f]();
