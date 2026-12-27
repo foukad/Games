@@ -109,7 +109,7 @@ function subPl(p){const S=G.subS;if(!S)return;const e=S.L.find(q=>q.c===p);if(!e
 // fin de période : l'arbitre ne siffle jamais en pleine action (corner, coup franc, penalty, attaque en cours)
 function timeUp(){return G.half===1?G.add1!=null&&G.t>=G.dur/2+G.add1*G.dur/90:G.add2!=null&&G.t>=G.dur+G.add2*G.dur/90}
 function canEnd(){const b=G.ball,o=b.owner,lim=G.half===1?G.dur/2+G.add1*G.dur/90:G.dur+G.add2*G.dur/90,over=G.t-lim;
-  if(G.pen||(o&&o.locked))return false;if(over>G.dur*4/90)return true;
+  if(G.pen||G.adv||(o&&o.locked))return false;if(over>G.dur*4/90)return true;
   if(G.time-(G.lastSP||-99)<7||G.time-(G.lastShot||-99)<2.5||b.z>1.2)return false;
   if(o&&o.role==='GK'&&o.hand)return true;const dG=Math.min(b.x,PW-b.x);if(dG<32)return false;
   if(o){const fa=o.team.dir>0?b.x:PW-b.x,sp=Math.hypot(o.vx,o.vy);if(fa>55&&sp>5)return false}
@@ -166,13 +166,13 @@ function setPiece(tm,type,x,y){if(type!=='pen'&&subHook(()=>setPiece(tm,type,x,y
   if(opp.human)switchCtrl(opp,false);
   G.phase='play';
 }
-function dead(type,tm,x,y){clearPen();G.ball.offs=null;if(type==='corner')com('corner',{tm});else if(type==='gk'&&G.time-G.lastShot<3){com(G.hiMiss?'high':'wide');ooh();crowdMood(other(tm),2)}G.phase='dead';G.phaseT=.9;G.thrW=null;if(type==='throw'){const tk=nearestOut(tm,x,y);if(tk){const sy=y<1?-.7:PH+.7,d=Math.hypot(tk.x-x,tk.y-sy);G.thrW={p:tk,x,y:sy};G.phaseT=clamp(.6+d/6.5,.9,2.6);for(const q of tm.pl){if(q===tk||q.role==='GK')continue;q.thrT=null}const mates=tm.pl.filter(q=>q!==tk&&q.role!=='GK').sort((a,c)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(c.x-x,c.y-y)).slice(0,3),inw=y<1?1:-1;mates.forEach((q,i)=>{const along=[tm.dir*(7+rnd()*4),-tm.dir*(5+rnd()*3),tm.dir*(15+rnd()*5)][i],dep=[3+rnd()*3,6+rnd()*4,8+rnd()*6][i];q.thrT={x:clamp(x+along,2,PW-2),y:clamp(y+inw*dep,2,PH-2),u:G.time+G.phaseT+3.5}})}}G.next=(type==='throw'||type==='gk')&&timeUp()?endPeriod:()=>setPiece(tm,type,x,y);banner({throw:'Touche',corner:'Corner',gk:'Six mètres'}[type],tm.T.n,1.2);if(type!=='throw')whistle(1,.18)}
+function dead(type,tm,x,y){if(G.adv){advBack();return}clearPen();G.ball.offs=null;if(type==='corner')com('corner',{tm});else if(type==='gk'&&G.time-G.lastShot<3){com(G.hiMiss?'high':'wide');ooh();crowdMood(other(tm),2)}G.phase='dead';G.phaseT=.9;G.thrW=null;if(type==='throw'){const tk=nearestOut(tm,x,y);if(tk){const sy=y<1?-.7:PH+.7,d=Math.hypot(tk.x-x,tk.y-sy);G.thrW={p:tk,x,y:sy};G.phaseT=clamp(.6+d/6.5,.9,2.6);for(const q of tm.pl){if(q===tk||q.role==='GK')continue;q.thrT=null}const mates=tm.pl.filter(q=>q!==tk&&q.role!=='GK').sort((a,c)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(c.x-x,c.y-y)).slice(0,3),inw=y<1?1:-1;mates.forEach((q,i)=>{const along=[tm.dir*(7+rnd()*4),-tm.dir*(5+rnd()*3),tm.dir*(15+rnd()*5)][i],dep=[3+rnd()*3,6+rnd()*4,8+rnd()*6][i];q.thrT={x:clamp(x+along,2,PW-2),y:clamp(y+inw*dep,2,PH-2),u:G.time+G.phaseT+3.5}})}}G.next=(type==='throw'||type==='gk')&&timeUp()?endPeriod:()=>setPiece(tm,type,x,y);banner({throw:'Touche',corner:'Corner',gk:'Six mètres'}[type],tm.T.n,1.2);if(type!=='throw')whistle(1,.18)}
 function crowdMood(tm,m,force){if(!G||!G.cm||!tm)return;const c=G.cm[tm===G.A?'A':'B'];if(c.m===m&&!force)return;if(!force&&c.m>=2&&m<2&&G.time-c.t0<2.5)return;c.w=G.time-c.t0;c.pm=c.m;c.m=m;c.t0=G.time}
 function crowdTick(){const b=G.ball,o=b.owner;for(const tm of G.teams){const c=G.cm[tm===G.A?'A':'B'],el=G.time-c.t0;
   if(c.m===2&&el>3.8||c.m===5&&el>3.5||c.m===4&&el>8&&G.phase!=='goal'||c.m===3&&el>9&&G.phase!=='goal')crowdMood(tm,0,1);
   const ax=o&&o.team===tm?(tm.dir>0?o.x:PW-o.x):0;if(c.m===0&&ax>74&&G.phase==='play')crowdMood(tm,1);else if(c.m===1&&(ax<60||G.phase!=='play')&&el>1.5)crowdMood(tm,0)}}
 function goal(tm){
-  if(G.phase!=='play'||G.time-(G.goalT??-9)<2)return;
+  if(G.phase!=='play'||G.time-(G.goalT??-9)<2)return;if(G.adv&&tm!==G.adv.att){advBack();return}G.adv=null;
   {const b=G.ball;if(b.ind&&b.touch===b.ind){b.ind=null;b.owner=null;b.vx=b.vy=b.vz=0;banner('But refusé','Coup franc indirect : personne n\'a touché le ballon',2.2);whistle(1,.3);com('wide');dead('gk',other(tm),0,0);return}
   if(b.sv&&b.kicker&&b.kicker!==b.touch)b.touch=b.kicker} // tir seulement effleuré par le gardien : le but reste au tireur
   clearPen();tm.score++;if(G.ref&&(G.ref.role==='var'||G.ref.role==='main'))G.ref.pg=tm;{const t0=G.ball.touch,as=G.ball.ast;if(t0&&t0.team===tm){MS(t0).g++;if(as&&as.team===tm&&as!==t0)MS(as).a++}}(G.goals=G.goals||[]).push({tm:tm===G.A?'A':'B',m:clk(),p:G.ball.touch&&G.ball.touch.team===tm?G.ball.touch.name:null});G.stop+=.4;const tc=G.ball.touch;if(G.run==='car'&&tc&&tc.team===tm&&tm===G.A){(G.sc=G.sc||{})[tc.name]=(G.sc[tc.name]||0)+1}
@@ -203,14 +203,27 @@ function injure(p,lvl,why){if(!G||!p||p.role==='GK'&&lvl<2||(p.inj||0)>=lvl)retu
     if(voiceOn&&snd&&!comBusy())setTimeout(()=>G&&say(pick(lvl===2?[`Oh, ${p.name} est au sol, ça a l'air sérieux.`,`${p.name} se tient la jambe, il va falloir sortir.`,`Mauvaise nouvelle pour ${tm.T.n}, ${p.name} est blessé.`]:[`${p.name} accuse le coup, il boite un peu.`,`${p.name} est touché, mais il continue.`]),1),900)}catch(e){}}
 function injTick(dt){const p=G.injP,b=G.ball;if(!p)return;if(!p.team.pl.includes(p)||p.inj!==2){G.injP=null;return}
   if(G.phase==='play'&&G.time-p.injT>1.6&&!(b.owner&&b.owner.locked)){const tm=b.owner?b.owner.team:b.lastTeam||other(p.team),x=clamp(b.x,3,PW-3),y=clamp(b.y,3,PH-3);
-    G.injP=null;whistle(1,.2);G.phase='dead';G.phaseT=3.2;G.thrW=null;clearPen();b.offs=null;Object.assign(b,{owner:null,vx:0,vy:0,vz:0,z:0,shot:false,target:null});
+    G.injP=null;if(G.adv){advBack();return}whistle(1,.2);G.phase='dead';G.phaseT=3.2;G.thrW=null;clearPen();b.offs=null;Object.assign(b,{owner:null,vx:0,vy:0,vz:0,z:0,shot:false,target:null});
     banner('Arrêt de jeu',`Blessure de ${p.name} · ${p.team.T.n}`,2.6);G.next=()=>setPiece(tm,'ifree',x,y)}
   else if(G.phase!=='play'&&G.phase!=='dead')G.injP=null}
+/* avantage (Loi 5) : la faute reste en mémoire quelques secondes. L'équipe lésée la solde en gardant le ballon ADVC s ou en tirant ;
+   si elle le perd avant (adversaire, sortie, hors-jeu, blessure), le jeu revient au lieu de la faute, sans nouvelle faute ni nouveau carton.
+   Le carton jaune compte tout de suite (deuxième jaune) mais se montre au premier arrêt de jeu. */
+const ADVW=3,ADVC=1.5;
+function advTick(dt){const A=G.adv,b=G.ball,o=b.owner;if(!A)return;if(G.phase!=='play'){G.adv=null;return}
+  if(o&&o.team!==A.att){advBack();return}if(o)A.ct+=dt;
+  if(A.ct>=ADVC||b.shot&&b.kicker&&b.kicker.team===A.att&&b.kt>A.t)G.adv=null;
+  else if(G.time-A.t>=ADVW){if(o||b.lastTeam===A.att)G.adv=null;else advBack()}}
+function advBack(){const A=G.adv,b=G.ball;G.adv=null;if(b.owner){b.owner.hand=false;b.owner.wu=null}Object.assign(b,{owner:null,vx:0,vy:0,vz:0,offs:null,target:null,shot:false});clearPen();G.thrW=null;
+  whistle(1,.45);G.phase='dead';G.phaseT=1.5;banner('Faute rappelée',`Pas d'avantage · coup franc pour ${A.att.T.n}`,1.6);com('foul',{tm:A.att,p:A.f,ft:A.f.team});
+  G.next=()=>setPiece(A.att,'free',clamp(A.x,.5,PW-.5),clamp(A.y,.5,PH-.5))}
+function dueCards(){const L=G.yDue;if(!L||!L.length||!/^(dead|walk|half)$/.test(G.phase)||G.cardShow&&G.time-G.cardShow.t<1.4)return;const f=L.shift();if(!f.team.pl.includes(f))return;
+  G.cardShow={c:'#ffd400',t:G.time};banner('Carton jaune',`${f.name} · ${f.team.T.n}`,1.8);G.phaseT=Math.max(G.phaseT,1.4)}
 function foul(f,v,sev){
   if(G.phase!=='play')return;
   {const R=G.ref;if(R&&!R.apply){if(R.role==='main'){const dp=dist(f,v),bh=(v.fx*(f.x-v.x)+v.fy*(f.y-v.y))/(dp||1)<-.3;if(refInc(f,v,{type:v.role==='GK'?'gk':f.slide>0||f.slideHit?'slide':'stand',ball:false,behind:bh},true))return}
     else if(R.role==='var'&&!R.fake&&foulPen(f,v)&&rnd()<.35){R.miss.push({type:'pen',t:G.time,tm:v.team,f,v});v.stun=.5;v.anim={n:'fallen',t:G.time};G.skTxt={p:v,txt:'L\'arbitre laisse jouer',t:G.time};return}}}
-  const tm=f.team,att=v.team,x=clamp(v.x,.5,PW-.5),y=clamp(v.y,.5,PH-.5);tm.st.fo++;
+  const tm=f.team,att=v.team,x=clamp(v.x,.5,PW-.5),y=clamp(v.y,.5,PH-.5);tm.st.fo++;G.adv=null;
   const pen=foulPen(f,v),pt=foulPt(f,v),gx=att.dir>0?PW:0,dG=Math.hypot(gx-x,34-y),va=att.dir>0?x:PW-x;
   let between=0;for(const o of tm.pl){if(o===f||o.role==='GK')continue;if((att.dir>0?o.x:PW-o.x)>va)between++}
   let card=null;const r=rnd();
@@ -218,7 +231,7 @@ function foul(f,v,sev){
   if(G.ref&&G.ref.apply)card=G.ref.apply.card;if(card==='yellow'){f.yc=(f.yc||0)+1;tm.st.yc++;if(f.yc>=2)card='red'}
   G.stop+=card?.45:.2;if(sev>=2&&rnd()<.22)injure(v,rnd()<.4?2:1,'faute');else if(sev>=1&&rnd()<.04)injure(v,1,'faute')
   {const b0=G.ball;if(!(G.ref&&(G.ref.apply||G.ref.role==='main'))&&!pen&&card!=='red'&&va>58&&sev<2&&!(b0.owner&&b0.owner.team===tm)&&rnd()<.65&&att.pl.some(q=>q!==v&&dist(q,v)<16)){
-    v.stun=0;for(const q of[f,v])q.slide=0;G.advT=G.time;whistle(1,.08);if(card){G.cardShow={c:'#ffd400',t:G.time};banner('Avantage',`Carton jaune pour ${f.name} · ${tm.T.n}`,1.8)}else banner('Avantage',`Pour ${att.T.n}`,1.3);com('adv',{tm:att,p:f});return}}
+    v.stun=0;for(const q of[f,v])q.slide=0;G.advT=G.time;G.adv={f,att,t:G.time,x:pt.x,y:pt.y,ct:0};whistle(1,.08);if(card){(G.yDue=G.yDue||[]).push(f);banner('Avantage',`Carton jaune à suivre pour ${f.name} · ${tm.T.n}`,1.8)}else banner('Avantage',`Pour ${att.T.n}`,1.3);com('adv',{tm:att,p:f});return}}
   const b=G.ball;b.owner=null;b.vx=b.vy=b.vz=0;b.offs=null;clearPen();
   for(const p of [f,v])p.slide=0;
   whistle(1,.45);G.ex=Math.max(G.ex,.55);crowdMood(att,5);if(tm===G.B||card)boo();
@@ -245,6 +258,7 @@ function abandon(tm){const o=other(tm),b=G.ball;if(o.score-tm.score<3){o.score=3
 function offsideSet(p){const tm=p.team,opp=other(tm),d=tm.dir,b=G.ball,xs=opp.pl.map(o=>d>0?o.x:PW-o.x).sort((a,c)=>c-a),line=xs.length>1?xs[1]:0,bA=d>0?b.x:PW-b.x;
   return tm.pl.filter(m=>{if(m===p)return false;const a=d>0?m.x:PW-m.x;return a>52.5&&a>bA+.3&&a>line+.3})}
 function offside(p){{const R=G.ref;if(R&&!R.apply){if(R.role==='line'&&R.kk&&refAskOff(p,true))return;if((R.role==='var'&&rnd()<.45||R.role==='main'&&rnd()<.3)&&R.kk){const m=R.kk.mg.get(p);if(m!=null&&m<1.6){R.miss.push({type:'off',t:R.kk.t,tm:p.team,p,mg:m,line:R.kk.line,x:p.x,y:p.y});R.kk=null;G.ball.offs=null;return'go'}}}}
+  if(G.adv&&G.adv.att===p.team){advBack();return}
   const b=G.ball,tm=other(p.team);{const o=tm,d=p.team.dir,xs=o.pl.map(q=>d>0?q.x:PW-q.x).sort((a,c)=>c-a),ax=xs.length>1?xs[1]:0;G.offL={x:d>0?ax:PW-ax,px:p.x,py:p.y,t:G.time}}b.owner=null;b.vx=b.vy=b.vz=0;b.offs=null;clearPen();G.flagT=G.time;whistle(1,.3);
   refReact(p.team,1);G.phase='dead';G.phaseT=1.5;banner('Hors-jeu',`${p.name} · ${p.team.T.n}`,1.4);com('off',{tm:p.team,p});G.next=()=>setPiece(tm,'ifree',clamp(p.x,1,PW-1),clamp(p.y,1,PH-1))}
 function startSlide(p,dx,dy){
@@ -277,7 +291,7 @@ function celStep(p,tm,dt){const cp=G.celP;if(!cp)return;const since=G.time-G.goa
   else{if(since<.8||p.role==='GK')return;const hx=tm.dir>0?Math.min(p.x,48):Math.max(p.x,57);steer(p,hx,p.y,.32)}}
 function step(dt,first){
   G.time+=dt;const b=G.ball;if(G.rb&&(G.phase==='play'||G.phase==='goal'&&G.time-G.goalT<1.2))refRec();if(G.ref){refStep();if(G.ref.q)return}
-  if(G.phase!=='play'){G.live=0;G.phaseT-=dt;if(G.phase==='sub')subStep(dt);coachTick(dt);if(G.prot&&G.time>G.prot.until){for(const q of G.prot.S)q.protA=0;G.prot=null}for(const tm of G.teams)for(const p of tm.pl){p.dvx=p.dvy=0;if(G.prot&&G.prot.S.has(p)&&G.phase==='dead')protStep(p);else if(G.phase==='goal')celStep(p,tm,dt);else if(G.phase==='walk')walkStep(p);else if(G.phase==='sub')subPl(p);else if(G.phase==='dead'&&G.thrW){if(p===G.thrW.p)steer(p,G.thrW.x,G.thrW.y,Math.hypot(p.x-G.thrW.x,p.y-G.thrW.y)>4?1.05:.5);else if(p.thrT)steer(p,p.thrT.x,p.thrT.y,.7)}movePl(p,dt)}ballPhys(dt,false);
+  if(G.phase!=='play'){G.live=0;G.adv=null;dueCards();G.phaseT-=dt;if(G.phase==='sub')subStep(dt);coachTick(dt);if(G.prot&&G.time>G.prot.until){for(const q of G.prot.S)q.protA=0;G.prot=null}for(const tm of G.teams)for(const p of tm.pl){p.dvx=p.dvy=0;if(G.prot&&G.prot.S.has(p)&&G.phase==='dead')protStep(p);else if(G.phase==='goal')celStep(p,tm,dt);else if(G.phase==='walk')walkStep(p);else if(G.phase==='sub')subPl(p);else if(G.phase==='dead'&&G.thrW){if(p===G.thrW.p)steer(p,G.thrW.x,G.thrW.y,Math.hypot(p.x-G.thrW.x,p.y-G.thrW.y)>4?1.05:.5);else if(p.thrT)steer(p,p.thrT.x,p.thrT.y,.7)}movePl(p,dt)}ballPhys(dt,false);
     if(G.phase==='walk'&&G.time-G.walkT>1.5&&G.phaseT>.5&&G.teams.every(t=>t.pl.every(p=>!p.wk||Math.hypot(p.wk.x-p.x,p.wk.y-p.y)<3)))G.phaseT=.5;
     if(G.phase==='walk'&&first&&G.time-G.walkT>1&&G.ctl.some(([,m])=>edge(m.pass)||edge(m.shoot)))G.phaseT=Math.min(G.phaseT,.15);
     if(G.phase==='sub'&&first&&G.subS){const pp=padPressed();if(pp&&!G.subPb)G.subSkip=1;G.subPb=pp}
@@ -313,6 +327,7 @@ if(b.owner)b.owner.team.st.po+=dt;
   autoSteal(dt);
   for(const tm of G.teams)for(const p of tm.pl)movePl(p,dt);
   ballPhys(dt,true);
+  advTick(dt);
 }
 function loop(ts){
   if(!G)return;if(G.lastTs===ts)return;G.lastTs=ts;let dt=Math.min(.1,(ts-G.last)/1000);G.last=ts;pollPads();

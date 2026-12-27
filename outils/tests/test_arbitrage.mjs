@@ -59,5 +59,27 @@ if(lot(2)){const G=match(),bord=16.56,large=20.22;let n=0,ecart=0,mal=0,ex='';
   // cas de l'issue 55 : victime à 16,91 m, fautif 1 m plus près du but ; reprise jouée par le moteur
   for(const c of[0,1])for(const[a,t]of[[16.90,'pen'],[16.91,'pen'],[16.92,'free']]){const G=match(),tm=G.teams[c],f=tm.pl[3],v=S.other(tm).pl[9];met(tm,v,a);met(tm,f,a-1);porte(v);file.push(.99,.99,.99,.99);L.foul(f,v,1);file.length=0;for(let i=0;i<600&&!G.spOn;i++)pas(h);
     ok(G.spOn&&G.spOn.type===t&&G.spOn.tm===v.team,`lot 2, camp ${'AB'[c]} : victime à ${a.toFixed(2)} m, ${t==='pen'?'penalty':'coup franc'} pour l'attaque`,G.spOn&&G.spOn.type)}}
+/* ---------- lot 3 : avantage rappelé s'il ne se concrétise pas ---------- */
+if(lot(3))for(const mi of[1,2])for(const c of[0,1]){const N=`lot 3, camp ${'AB'[c]}, mi-temps ${mi} : `;
+  /* faute à 40 m du but du fautif avec avantage ; les autres joueurs sont figés, la victime garde le ballon tant qu'on ne le lui prend pas */
+  const avantage=(carton=false)=>{const G=match({mi}),tm=G.teams[c],att=S.other(tm),f=tm.pl[3],v=att.pl[9],m=att.pl[10];met(tm,f,41,30);met(tm,v,40,30);met(tm,m,40,36);
+    for(const t of G.teams)for(const q of t.pl){q.dec=99;if(q!==v)q.stun=99}porte(v);file.push(carton?JAUNE:.99,.99,.1);L.foul(f,v,1);file.length=0;v.stun=99;v.dec=99;return{G,tm,att,f,v,m,lieu:L.foulPt(f,v),ok:G.phase==='play'&&G.advT===G.time}};
+  const jusque=(G,t=6)=>{for(let i=0;i<t*120&&!(G.phase==='play'&&G.spOn);i++)pas(h);return G.spOn};
+  const rappel=(r,s)=>r.ok&&s&&s.type==='free'&&s.tm===r.att&&Math.hypot(s.x-r.lieu.x,s.y-r.lieu.y)<.01&&r.tm.st.fo===1&&!r.G.adv;
+  {const r=avantage(),{G}=r;pas(.2);const t0=G.t;porte(r.tm.pl[4]);pas(h);const ph=G.phase,s=jusque(G);ok(ph==='dead'&&rappel(r,s)&&G.t-t0<.05,N+'perte immédiate : coup franc au lieu de la faute, chronomètre arrêté',s&&s.type)}
+  {const r=avantage(),{G}=r;pas(1.6);const solde=!G.adv;porte(r.tm.pl[4]);pas(.2);ok(r.ok&&solde&&G.phase==='play'&&r.tm.st.fo===1,N+'ballon gardé 1,6 s : avantage soldé, une perte ensuite ne rappelle rien')}
+  {const r=avantage(),{G,v}=r;pas(.3);Object.assign(G.ball,{owner:null,kicker:v,kt:G.time+.01,shot:true,vx:r.att.dir*20,vy:0});pas(.05);ok(r.ok&&!G.adv&&G.phase==='play',N+'tir de l\'équipe lésée : avantage soldé')}
+  for(const sens of['touche','six mètres']){const r=avantage(),{G,att}=r;pas(.1);Object.assign(G.ball,sens==='touche'?{x:52,y:.3,vx:0,vy:-8}:{x:att.dir>0?PW-.3:.3,y:10,vx:att.dir*8,vy:0},{owner:null,kicker:r.v,touch:r.v,lastTeam:att,kt:G.time,shot:false});pas(.2);const s=jusque(G);ok(rappel(r,s),N+`ballon sorti (${sens}) : faute rappelée`,s&&s.type)}
+  {const r=avantage(),{G,m}=r;pas(.1);Object.assign(G.ball,{owner:null,offs:[m],touch:r.v});L.offside(m);const s=jusque(G);ok(rappel(r,s),N+'hors-jeu pendant l\'avantage : faute rappelée',s&&s.type)}
+  {const r=avantage(),{G,v,tm,att}=r,f2=tm.pl[4];pas(.2);met(tm,f2,39,30);f2.stun=99;file.push(.99,.99,.99);L.foul(f2,v,1);file.length=0;const s=jusque(G);ok(r.ok&&s&&s.type==='free'&&s.tm===att&&tm.st.fo===2&&tm.st.yc===0&&!G.adv&&Math.abs((tm.dir>0?s.x:PW-s.x)-39.65)<.01,N+'nouvelle faute : elle seule est jouée, la première n\'est pas rappelée',`${tm.st.fo} fautes`)}
+  // carton différé : compté une fois, montré au premier arrêt, avec ou sans rappel
+  for(const rap of[true,false]){const r=avantage(true),{G,f,tm}=r,avant=!G.cardShow&&f.yc===1&&tm.st.yc===1;pas(rap?.2:1.7);if(rap)porte(tm.pl[4]);else Object.assign(G.ball,{owner:null,x:52,y:.3,vx:0,vy:-8,kt:G.time,lastTeam:tm});pas(.3);const vu=G.cardShow&&G.cardShow.c==='#ffd400'&&!G.yDue.length;const s=jusque(G);
+    ok(avant&&vu&&f.yc===1&&tm.st.yc===1&&tm.st.fo===1&&s&&s.type===(rap?'free':'throw'),N+`carton différé, montré à ${rap?'la faute rappelée':'la sortie suivante'}, compté une fois`,`${tm.st.yc} jaune`)}
+  // deuxième jaune : jamais d'avantage, exclusion à l'arrêt
+  {const G=match({mi}),tm=G.teams[c],f=tm.pl[3],v=S.other(tm).pl[9];f.yc=1;met(tm,f,41,30);met(tm,v,40,30);met(tm,S.other(tm).pl[10],40,36);porte(v);file.push(JAUNE,.99,.1);L.foul(f,v,1);file.length=0;jusque(G);ok(tm.pl.length===10&&tm.st.rc===1,N+'deuxième jaune : le jeu s\'arrête et le joueur est exclu')}
+  // fin de période : attendre le sort de l'avantage, puis jouer le coup franc rappelé
+  for(const perd of[true,false]){const r=avantage(),{G}=r;G.half=2;G.t=G.dur+G.dur*5/90;G.add1=0;G.add2=0;pas(.3);const attend=G.phase==='play';let s=null;if(perd){porte(r.tm.pl[4]);pas(h);s=jusque(G)}else{Object.assign(G.ball,{owner:null,x:52.5,y:34});G.ball.owner=r.v;pas(3)}
+    ok(attend&&(perd?rappel(r,s):G.phase==='end'),N+`fin du match pendant l'avantage, ${perd?'perdu : coup franc joué':'soldé : fin sifflée'}`,G.phase)}
+}
 //FIN
 console.log(fails?fails+' échec(s)':'Tout est bon');process.exit(fails?1:0);
