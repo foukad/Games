@@ -25,8 +25,11 @@ const libreP=(t,n)=>t.gkS!==n&&!(t.abs&n);
 const isCtrl=p=>{const t=p.team;if(!t.human)return false;const n=t.act===2?2:1;return p===t.ctrl&&libreP(t,n)||!!t.duo&&p===t.ctrl2&&libreP(t,3-n)};
 /* joueur tenu par un poste (s = 0 ou 1), gardien compris */
 const ctlP=(tm,s=0)=>tm.gkS===s+1?tm.gk:s?tm.ctrl2:tm.ctrl;
-/* un poste prend le joueur p : personne ne change si le partenaire le tient déjà ; sinon le poste du passeur (de), à défaut le plus proche */
-function donne(tm,p,de){if(!tm.duo){tm.ctrl=p;return}if(p===tm.ctrl||p===tm.ctrl2)return;const n=tm.act===2?2:1,a=libreP(tm,n),b=libreP(tm,3-n),d=q=>q?Math.hypot(q.x-p.x,q.y-p.y):1e9;
+/* un poste prend le joueur p : personne ne change si un poste actif le tient déjà ; sinon le poste du passeur (de), à défaut le plus proche */
+function donne(tm,p,de){if(!tm.duo){tm.ctrl=p;return}const n=tm.act===2?2:1,a=libreP(tm,n),b=libreP(tm,3-n);
+  // joueur déjà tenu : rien à changer, sauf si ce poste est inactif (gardien pris, manette perdue) ; le poste actif le reprend alors, par échange
+  if(p===tm.ctrl||p===tm.ctrl2){if(a!==b&&(p===tm.ctrl?b:a)){const c=tm.ctrl;tm.ctrl=tm.ctrl2;tm.ctrl2=c}return}
+  const d=q=>q?Math.hypot(q.x-p.x,q.y-p.y):1e9;
   const deux=a!==b?b:de&&de===tm.ctrl2?true:de&&de===tm.ctrl?false:d(tm.ctrl2)<d(tm.ctrl);if(deux)tm.ctrl2=p;else tm.ctrl=p}
 
 /* écritures depuis les autres modules (une liaison importée est en lecture seule) */

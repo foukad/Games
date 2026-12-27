@@ -2,7 +2,7 @@
 /* Tests déterministes du gardien pris en main (P1.7, issue 39) : déplacement, plongeon, trois niveaux d'aide, aucune décision de l'IA à la place du joueur.
    Usage : node outils/tests/test_gardien_manuel.mjs   (Node 22, sans navigateur) */
 import{L,S,I,h,PW,ok,fin,graine,appuie,lache,vide,pas,met,libre,porte,calme}from'./banc.mjs';
-const NIV=['assisté','semi-assisté','manuel'];
+const k0=t=>t==='p'?'passe':'tir',NIV=['assisté','semi-assisté','manuel'];
 function match(lv,mi=1,camp=0,prise=true){S.cfg.mode=camp?'pvp':'cpu';S.cfg.gkl=lv;graine(1);L.startGame();const G=calme(mi),tm=G.teams[camp],k=camp?{g:'KeyY',u:'ArrowUp',d:'ArrowDown',l:'ArrowLeft',r:'ArrowRight',p:'KeyK',t:'KeyL',s:'KeyJ'}:{g:'KeyG',u:'KeyW',d:'KeyS',l:'KeyA',r:'KeyD',p:'KeyC',t:'Space',s:'ShiftLeft'};
   if(prise){appuie(k.g);pas();lache(k.g);pas();tm.gk.stun=0}return{G,tm,gk:tm.gk,k,opp:S.other(tm)}}
 /* tir libre vers le but de tm, qui franchit la ligne à y m de l'axe */
@@ -14,6 +14,9 @@ for(const camp of[0,1])for(const mi of[1,2]){const N=`J${camp+1}, mi-temps ${mi}
   for(const lv of[0,1,2])for(const c of[-1,1]){const m=match(lv,mi,camp),{gk,k}=m;tir(m,{y:2*c});pas(18);appuie(c<0?k.u:k.d);pas(1);appuie(k.t);pas(1);ok(gk.dive>0&&gk.dvs===c,N+NIV[lv]+' : plongeon du côté choisi '+(c<0?'(haut)':'(bas)'),gk.dvs)}
   for(const lv of[0,1,2]){const m=match(lv,mi,camp),{gk,k}=m;tir(m,{y:2});pas(18);appuie(k.u);pas(1);appuie(k.t);pas(1);ok(gk.dive>0&&gk.dvs===-1,N+NIV[lv]+' : direction opposée au tir respectée')}
 }
+// ballon dans les pieds adverses : à la main dans sa surface seulement
+for(const camp of[0,1])for(const mi of[1,2])for(const t of['p','t'])for(const[a,y]of[[10,34],[16,34],[18,34],[40,34],[10,56]]){let n=0;for(let g=1;g<=12;g++){const m=match(2,mi,camp),{G,tm,gk,k,opp}=m;met(tm,gk,a-.4,y,{fx:tm.dir});const v=opp.pl[9];met(tm,v,a+.5,y,{fx:-tm.dir});porte(v,.5);graine(g);appuie(k[t]);pas(1);if(G.ball.owner===gk&&gk.hand)n++}
+  const dans=a<16.5&&y<54;ok(dans?n>0:!n,`J${camp+1}, mi-temps ${mi}, ${k0(t)} à ${a} m (y ${y}) : ${dans?'ballon pris à la main':'pas de main hors de la surface'}`,n+' sur 12')}
 // sans commande : aucun plongeon ; l'IA, elle, plonge sur le même tir
 {const m=match(0,1,0,false);m.gk.stun=0;tir(m,{y:2.4});let d=false;pas(120,()=>{d=d||m.gk.dive>0});ok(d,'témoin : le gardien de l’IA plonge sur ce tir')}
 for(const lv of[0,1,2]){let n=0;for(const y of[-3,-2,-1,1,2,3])for(const v of[16,24,30]){const m=match(lv);tir(m,{y,v});pas(120,()=>{if(m.gk.dive>0)n++;return m.G.phase!=='play'})}ok(!n,NIV[lv]+' : jamais de plongeon sans commande (18 tirs)',n)}

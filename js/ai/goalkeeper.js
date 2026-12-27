@@ -98,7 +98,7 @@ function gkPilote(tm,p,map,dt,first){
   const b=G.ball,lv=cfg.gkl||0,spd=1+(tm.T.s[4]-75)*.012,P=gkPoste(tm);p.faceB=1;p.ready=P.thr&&P.bA<32?1:0;
   if(!b.owner&&dist(p,b)<3&&hooks.inBox(tm,p.x,p.y))p.claim=G.time; // sortie volontaire : même protection que l'IA (protGK)
   if(first&&(edge(map.pass)||edge(map.shoot))){const o=b.owner;
-    if(o&&o.team!==tm&&gkPieds(p,o,dist(o,b)>.9))return;
+    if(o&&o.team!==tm&&hooks.inBox(tm,b.x,b.y)&&gkPieds(p,o,dist(o,b)>.9))return; // à la main : seulement si le ballon est dans sa surface
     // côté : celui du stick ; sans direction, l'aide lit la trajectoire (sauf en manuel). Hauteur, détente et durée suivent le ballon s'il arrive de ce côté.
     const X=!o&&b.vx*-tm.dir>3?gkCross(b,p.x):null,dy=X?X.y-p.y:0;let s=Math.abs(iy)>.35?Math.sign(iy):0;if(!s&&X&&lv<2&&Math.abs(dy)>.6)s=Math.sign(dy);
     if(s){const bon=X&&dy*s>0;gkPlonge(p,s*(bon?clamp(Math.abs(dy),1,5.2):2.4),bon?X.t:.45,bon?X.z:.9,spd);return}
