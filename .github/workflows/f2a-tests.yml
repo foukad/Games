@@ -107,3 +107,9 @@ jobs:
         env:
           CHROME: ${{ steps.chrome.outputs.chrome-path }}
         run: node outils/tests/test_tacle_tardif.js
+
+      - name: test_parcours_multi
+        if: ${{ !cancelled() }}
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: node outils/tests/test_parcours_multi.js

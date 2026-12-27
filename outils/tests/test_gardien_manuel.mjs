@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Tests déterministes du gardien pris en main (P1.7, issue 39) : déplacement, plongeon, trois niveaux d'aide, aucune décision de l'IA à la place du joueur.
    Usage : node outils/tests/test_gardien_manuel.mjs   (Node 22, sans navigateur) */
-import{L,S,h,PW,ok,fin,graine,appuie,lache,vide,pas,met,libre,porte,calme}from'./banc.mjs';
+import{L,S,I,h,PW,ok,fin,graine,appuie,lache,vide,pas,met,libre,porte,calme}from'./banc.mjs';
 const NIV=['assisté','semi-assisté','manuel'];
 function match(lv,mi=1,camp=0,prise=true){S.cfg.mode=camp?'pvp':'cpu';S.cfg.gkl=lv;graine(1);L.startGame();const G=calme(mi),tm=G.teams[camp],k=camp?{g:'KeyY',u:'ArrowUp',d:'ArrowDown',l:'ArrowLeft',r:'ArrowRight',p:'KeyK',t:'KeyL',s:'KeyJ'}:{g:'KeyG',u:'KeyW',d:'KeyS',l:'KeyA',r:'KeyD',p:'KeyC',t:'Space',s:'ShiftLeft'};
   if(prise){appuie(k.g);pas();lache(k.g);pas();tm.gk.stun=0}return{G,tm,gk:tm.gk,k,opp:S.other(tm)}}
@@ -47,4 +47,6 @@ for(const lv of[0,1,2]){const m=match(lv),{gk,k}=m;tir(m,{y:2.6});pas(18);const 
 // équipe rendue à l'IA : elle joue (porteur, passes) et le match va au bout
 {S.cfg.mode='cpu';S.cfg.gkl=0;S.cfg.dur=3;graine(5);L.startGame();const G=S.G;G.lu=null;vide();appuie('KeyG');pas();vide();const tm=G.A;let bloque=0,max=0,hors=0,ko=0,der='';for(let i=0;i<120*60*14&&G.phase!=='end';i++){pas();const b=G.ball,c=b.owner?b.owner.name+b.owner.team.dir:Math.round(b.x)+';'+Math.round(b.y);bloque=c===der&&G.phase==='play'?bloque+h:0;der=c;max=Math.max(max,bloque);if(!Number.isFinite(tm.gk.x))ko++;if(!tm.gkS)hors++}
   ok(G.phase==='end'&&max<15&&!ko&&!hors&&tm.st.pa>20,'match entier avec le gardien pris en main, champ joué par l’IA',`${G.A.score}-${G.B.score}, ${tm.st.pa} passes, plus longue attente ${max.toFixed(1)} s`)}
+// touches personnalisées avant l'arrivée du gardien : leur touche garde son rôle, rien en double
+{const C=await import('../../js/config/constants.js');S.cfg.kmap={L:{pass:'KeyG'}};S.cfg.pmap={att:{shoot:11}};I.kApply();ok(C.KB.L.pass[0]==='KeyG'&&!C.KB.L.gk.length&&I.PADM().g.gk===-1&&I.PADM().att.shoot===11,'réglages de touches existants conservés');delete S.cfg.kmap;delete S.cfg.pmap;I.kApply();ok(C.KB.L.gk[0]==='KeyG'&&I.PADM().g.gk===11,'touches d’origine : G et R3')}
 fin();

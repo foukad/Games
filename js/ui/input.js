@@ -68,7 +68,7 @@ function human(tm,map,dt,first,s=0){
   if(G.subRest&&G.time<G.subRest){const c=tm.ctrl;if(c){c.charge=0;c.pch=null;c.dvx=c.dvy=0}return}
   if(tm.ctrl&&tm.ctrl.locked&&tm.ctrl.spHold){const c=tm.ctrl;c.charge=0;c.pch=null;c.dvx=c.dvy=0;if(!G.skTxt||G.time-G.skTxt.t>1.5)G.skTxt={p:c,txt:'Attends : un joueur est encore dans le but',t:G.time};return}
   if(G.meP&&tm===G.meP.team&&tm.pl.includes(G.meP))tm.ctrl=G.meP;
-  if(first&&edge(map.gk))gkPrise(tm,s);
+  if(first&&map.gk&&edge(map.gk))gkPrise(tm,s);
   // gardien en possession : le joueur choisit la direction et le type de dégagement
   {const b=G.ball,gk=tm.gk;if(gk&&b.owner===gk&&(!tm.duo||gkQui(tm)===s+1)&&!G.meP&&!(G.spC&&G.spC.tm===tm)&&G.phase==='play'){gkHuman(tm,gk,map,first);return}
     if(gk&&tm.gkS===s+1){gkPilote(tm,gk,map,dt,first);return}}
@@ -249,7 +249,9 @@ setInterval(()=>{if(!(TVUA||DIAG))return;try{for(const g of navigator.getGamepad
 setInterval(()=>{if(!G)try{padDiag()}catch(e){}},1000);
 addEventListener('gamepadconnected',e=>{if(G)banner('Manette connectée',`Manette ${e.gamepad.index+1}`,1.6);else try{hooks.updIn()}catch(_){}});addEventListener('gamepaddisconnected',()=>{if(!G)try{hooks.updIn()}catch(_){}});
 requestAnimationFrame(padUI);for(const sd of['L','R'])for(const[k]of KACT)KDEF[sd][k]=(KB[sd][k]||[]).slice();
-function PADM(){const m=cfg.pmap||{};return{att:Object.assign({},PDEF.att,m.att),def:Object.assign({},PDEF.def,m.def),g:Object.assign({},PDEF.g,m.g)}}
+function PADM(){const m=cfg.pmap||{},R={att:Object.assign({},PDEF.att,m.att),def:Object.assign({},PDEF.def,m.def),g:Object.assign({},PDEF.g,m.g)};
+  // bouton du gardien (ajouté après coup) : jamais en double avec un bouton déjà personnalisé
+  if(cfg.pmap&&!(m.g&&m.g.gk!=null)&&[R.att,R.def,{...R.g,gk:-1}].some(o=>Object.values(o).includes(R.g.gk)))R.g.gk=-1;return R}
 function kApply(){const km=cfg.kmap||{};for(const sd of['L','R'])for(const[k]of KACT){const c=km[sd]&&km[sd][k];KB[sd][k]=c?[c]:KDEF[sd][k].slice();for(const x of KB[sd][k])GAMEKEYS.add(x)}
   // touche du gardien (ajoutée après coup) : jamais en double avec une touche déjà personnalisée
   for(const sd of['L','R'])if(!(km[sd]&&km[sd].gk)&&['L','R'].some(s=>KACT.some(([k])=>k!=='gk'&&KB[s][k].includes(KB[sd].gk[0]))))KB[sd].gk=[]}
@@ -258,7 +260,7 @@ let KCAP=null;
 const PACT={att:[['pass','Passe'],['shoot','Tir'],['lob','Passe lobée'],['thru','Passe en profondeur'],['skill','Geste technique']],def:[['pass','Tacle'],['lob','Presser'],['shoot','Tacle glissé'],['sw','Changer de joueur'],['skill','Geste / 2e défenseur']],g:[['sprint','Sprint'],['sw','Changer de joueur'],['gk','Prendre / rendre le gardien']]};
 function showKeys(){hooks.show1('#keyp');const M=PADM(),cap=(t,a,b)=>KCAP&&KCAP.t===t&&KCAP.a===a&&KCAP.b===b;
   const kc=(sd,nm)=>`<div class="kcol"><h3>${nm}</h3>${KACT.map(([k,l])=>`<div class="krow"><span>${l}</span><button data-kk="${sd}" data-ka="${k}" class="${cap('kb',sd,k)?'cap':''}">${cap('kb',sd,k)?'…':KB[sd][k].map(kName).join(' / ')||'—'}</button></div>`).join('')}</div>`;
-  const pc=(g,nm)=>`<div class="kcol"><h3>${nm}</h3>${PACT[g].map(([k,l])=>`<div class="krow"><span>${l}</span><button data-pg="${g}" data-pa="${k}" class="${cap('pad',g,k)?'cap':''}">${cap('pad',g,k)?'…':PBN[M[g][k]]||('B'+M[g][k])}</button></div>`).join('')}</div>`;
+  const pc=(g,nm)=>`<div class="kcol"><h3>${nm}</h3>${PACT[g].map(([k,l])=>`<div class="krow"><span>${l}</span><button data-pg="${g}" data-pa="${k}" class="${cap('pad',g,k)?'cap':''}">${cap('pad',g,k)?'…':M[g][k]<0?'—':PBN[M[g][k]]||('B'+M[g][k])}</button></div>`).join('')}</div>`;
   $('#keyc').innerHTML=`<div class="kgrid">${kc('L','⌨ Clavier · joueur 1 (ou seul)')}${kc('R','⌨ Clavier · joueur 2')}${pc('att','🎮 Manette · avec le ballon')}${pc('def','🎮 Manette · en défense')}${pc('g','🎮 Manette · toujours')}</div>
   <p class="note">Contre l'ordinateur, un joueur seul au clavier utilise les deux colonnes. Options met en pause, L2 change la tactique, le stick et la croix servent à courir.</p>
   <div class="opts"><button class="go2b" data-kr="1">Rétablir les touches d'origine</button></div>`}
