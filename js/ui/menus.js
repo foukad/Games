@@ -42,8 +42,6 @@ provideHooks({
   get updIn() { return updIn; }
 });
 
-/* compétitions ouvertes à deux joueurs */
-const DUOC=['cdf'],duoOk=()=>DUOC.includes(cfg.comp);
 const pname=(code,i)=>{if(PCV&&PCV.c===code&&PCV.i===i)return PCV.n;if(CARV&&cfg.car&&TEAMS[cfg.car.club].c===code&&cfg.car.squad[i])return cfg.car.squad[i];const c=cfg.names&&cfg.names[code];return(c&&c[i]&&c[i].trim())||(NAMES[code]||[])[i]||('n°'+FORM[i][3])};
 /* teint de peau par joueur (1 très clair … 6 très foncé), modifiable dans « Modifier les joueurs » */
 const SKT=['#f3d1b5','#e6b48a','#c99064','#a46a42','#7a4a2a','#4e2e1a'];
@@ -108,7 +106,7 @@ function help(){
   document.querySelectorAll('#d2v button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(cfg.d2||'auto')));
   document.querySelectorAll('#camv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===cfg.cam));
   const gc=$('#goC');gc.textContent='Lancer : '+COMPS[cfg.comp].run;gc.classList.toggle('hidden',MM!=='comp');$('#go').classList.toggle('hidden',MM==='comp');$('#goR').classList.add('hidden');
-  {const cp=MM==='comp';$('#modesRow').classList.toggle('hidden',cp&&!duoOk());$('#libRow').classList.toggle('hidden',!cp||cpu||!duoOk());$('#mFix').setAttribute('aria-pressed',!cfg.lib);$('#mLib').setAttribute('aria-pressed',!!cfg.lib)}$('#compRow').classList.toggle('hidden',MM==='comp');
+  {const cp=MM==='comp';$('#modesRow').classList.remove('hidden');$('#libRow').classList.toggle('hidden',!cp||cpu);$('#mFix').setAttribute('aria-pressed',!cfg.lib);$('#mLib').setAttribute('aria-pressed',!!cfg.lib)}$('#compRow').classList.toggle('hidden',MM==='comp');
   try{document.querySelectorAll('#sndv button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='1')===snd));document.querySelectorAll('#voxv button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='1')===voiceOn));document.querySelectorAll('#voxt button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='ia')===(cfg.vox!==false)));document.querySelectorAll('#introv button').forEach(b=>b.dataset.v!=='play'&&b.setAttribute('aria-pressed',(b.dataset.v==='1')===(cfg.intro!==false)))}catch(e){}
 }
 panel('a');panel('b');help();
@@ -177,7 +175,7 @@ const poisson=l=>{let L=Math.exp(-l),k=0,p=1;do{k++;p*=rnd()}while(p>L);return k
 function simMatch(a,b){const d=ovr(TEAMS[a])-ovr(TEAMS[b]);return[poisson(1.35*Math.exp(d*.07)),poisson(1.35*Math.exp(-d*.07))]}
 function shootout(a,b){const pa=.74+(TEAMS[a].s[0]-TEAMS[b].s[4])*.006,pb=.74+(TEAMS[b].s[0]-TEAMS[a].s[4])*.006;let x=0,y=0;for(let i=0;i<5;i++){if(rnd()<pa)x++;if(rnd()<pb)y++}while(x===y){if(rnd()<pa)x++;if(rnd()<pb)y++}return[x,y]}
 function startRun(){
-  const c=cfg.comp,P=pool(c),u=cfg.a,duo=cfg.mode!=='cpu'&&duoOk(),u2=duo?cfg.b:null;let teams;
+  const c=cfg.comp,P=pool(c),u=cfg.a,duo=cfg.mode!=='cpu',u2=duo?cfg.b:null;let teams;
   if(duo&&u===u2){box('<h2>Deux équipes différentes</h2><p class="keys">Dans une compétition, chaque joueur choisit sa propre équipe.</p><div class="btns"><button class="pri" data-a="okb">Choisir</button></div>');return}
   if(COMPS[c].ko){const Q=P.filter(i=>i!==u&&i!==u2).sort((i,j)=>ovr(TEAMS[j])+rnd()*6-ovr(TEAMS[i])-rnd()*6),N=Math.min(COMPS[c].max||32,P.length>=48&&COMPS[c].max===48?48:P.length>=32?32:P.length>=16?16:Math.min(8,P.length)),off=COMPS[c].mid?Math.max(0,Math.min(8,Q.length-(N-1))):0,o=Q.slice(off,off+N-1-(duo?1:0));if(duo)o.push(u2);teams=[u,...o].sort(()=>rnd()-.5)}
   else teams=P.slice();
@@ -329,6 +327,7 @@ function showCareer(){
   if(c.fired){h+=`<div class="cupres">La direction t'a remercié. Ta carrière à ${T.n} s'arrête ici.</div><div class="btns" style="justify-content:flex-start"><button class="pri" data-k="reset">Nouvelle carrière</button><button data-k="menu">Menu</button></div>`}
   else if(c.phase==='season'&&nx){const opp=nx.f[0]===c.club?nx.f[1]:nx.f[0],home=nx.f[0]===c.club;
     h+=`<div class="next"><small>${nx.cup?'Ligue des champions · '+koN(nx.run,nx.run.round):COMPS[c.lg].n+' · Journée '+(nx.run.round+1)+' sur '+nx.run.sched.length} · ${home?'à domicile':'à l\'extérieur'}</small><div>${tn(c.club)}<b>contre</b>${tn(opp)}</div>
+      <div class="opt">Joueur 2 <div class="seg">${[['','Aucun'],['adv',"L'adversaire"]].map(([v,l])=>`<button data-k="j2" data-v="${v}" aria-pressed="${(c.j2||'')===v}">${l}</button>`).join('')}</div></div>
       <div class="btns"><button class="pri" data-k="play">Jouer le match</button><button data-k="sim">Simuler le match</button><button data-k="menu">Menu</button></div></div>`}
   else if(c.phase==='off'){const hs=c.hist[c.hist.length-1];
     h+=`<div class="cupres ${hs.pos===1?'win':''}">Fin de saison : ${hs.pos}${hs.pos===1?'er':'e'} du championnat${hs.pos<=hs.obj?', objectif atteint':', objectif manqué'} · Ligue des champions : ${hs.cup} · +${hs.prize} M€</div>
@@ -344,11 +343,12 @@ function showCareer(){
   h+=`<div class="btns" style="justify-content:flex-start;margin-top:24px"><button data-k="reset">Abandonner cette carrière</button></div>`;
   $('#carc').innerHTML=h;
 }
-function playCareer(){const c=cfg.car,nx=carNext(c);if(!nx)return;const opp=nx.f[0]===c.club?nx.f[1]:nx.f[0];cfg.a=c.club;cfg.b=opp;cfg.mode='cpu';RUNM='car';RUNO=nx.run;PJ=null;$('#car').classList.add('hidden');hooks.startGame()}
+function playCareer(){const c=cfg.car,nx=carNext(c);if(!nx)return;const opp=nx.f[0]===c.club?nx.f[1]:nx.f[0];cfg.a=c.club;cfg.b=opp;cfg.mode='cpu';RUNM='car';RUNO=nx.run;PJ=c.j2==='adv'?{A:[1],B:[2]}:null;$('#car').classList.add('hidden');hooks.startGame()}
 $('#car').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,c=cfg.car;
   if(k==='pick'){const n=($('#carCoach')||{}).value||'';cfg.coachName=n;carStart(+b.dataset.i,n.trim()||'Coach')}
   else if(k==='play')playCareer();
   else if(k==='sim'){const nx=carNext(c);const opp=nx.f[0]===c.club?nx.f[1]:nx.f[0];const s=simMatch(c.club,opp);let t=null;if(nx.run.ko&&s[0]===s[1])t=shootout(c.club,opp);careerResult([s[0],s[1],t],nx.run)}
+  else if(k==='j2'){if(b.dataset.v)c.j2=b.dataset.v;else delete c.j2;save();showCareer();const q=$(`#carc [data-k="j2"][data-v="${b.dataset.v}"]`);q&&q.focus()}
   else if(k==='buy')carBuy(+b.dataset.i);
   else if(k==='next')carNewSeason();
   else if(k==='reset'){if(b.dataset.sure){carApply(false);cfg.car=null;save();showCareerSetup()}else{b.dataset.sure=1;b.textContent='Confirmer : tout effacer'}}
@@ -542,4 +542,4 @@ addEventListener('keydown',e=>{if(!homeOn()||KCAP)return;const t=e.target;if(t&&
   const D={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[c]||(KB.L.u.includes(c)?[0,-1]:KB.L.d.includes(c)?[0,1]:KB.L.l.includes(c)?[-1,0]:KB.L.r.includes(c)?[1,0]:null);
   if(D){e.preventDefault();homeNav(D[0],D[1])}});
 
-export { pname, SKT, PSK, pskin, editor, panel, SELR, updIn, upd, K1, K2, help, mcarItems, mcarRender, mcarStep, menuClick, RUNM, poisson, simMatch, shootout, startRun, grpSetup, gtable, grpToKO, simRest, table, KON, koN, userFix, recordRound, PJ, hums, duoDus, duoCamps, playDuo, duoRes, duoSim, duoOk, tn, runPh, showCup, playRun, RUNO, CARV, STK, ROLEST, carClubs, carApply, carObjective, OBJN, carSeason, carStart, carNext, carScorers, careerResult, carEndSeason, carOffers, carBuy, carNewSeason, showCareerSetup, showCareer, playCareer, mkTeam, hsh, prating, ROLEN, allPlayers, bestRating, DBF, sel, backBtn, showDB, dbTable, MYED, myIdx, showMy, mySave, myAuto, allTrophies, TROI, showTro, PCV, PCPOS, sname, pcSched, pcSeason, pcStart, pcRole, pcNext, pcRating, pcSimPerf, pcResult, pcEndSeason, pcOffers, pcNewSeason, pcSetup, showPC, playPC, show1, showHome, openMenu, showSet, goBack, syncSB, RUB, homeRub, rubTiles, rubStep, rubRender, homeNav, homeOn };
+export { pname, SKT, PSK, pskin, editor, panel, SELR, updIn, upd, K1, K2, help, mcarItems, mcarRender, mcarStep, menuClick, RUNM, poisson, simMatch, shootout, startRun, grpSetup, gtable, grpToKO, simRest, table, KON, koN, userFix, recordRound, PJ, hums, duoDus, duoCamps, playDuo, duoRes, duoSim, tn, runPh, showCup, playRun, RUNO, CARV, STK, ROLEST, carClubs, carApply, carObjective, OBJN, carSeason, carStart, carNext, carScorers, careerResult, carEndSeason, carOffers, carBuy, carNewSeason, showCareerSetup, showCareer, playCareer, mkTeam, hsh, prating, ROLEN, allPlayers, bestRating, DBF, sel, backBtn, showDB, dbTable, MYED, myIdx, showMy, mySave, myAuto, allTrophies, TROI, showTro, PCV, PCPOS, sname, pcSched, pcSeason, pcStart, pcRole, pcNext, pcRating, pcSimPerf, pcResult, pcEndSeason, pcOffers, pcNewSeason, pcSetup, showPC, playPC, show1, showHome, openMenu, showSet, goBack, syncSB, RUB, homeRub, rubTiles, rubStep, rubRender, homeNav, homeOn };

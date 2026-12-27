@@ -8,7 +8,7 @@ const{cfg}=S,hk=process.env.JS?null:hooks,relit=()=>JSON.parse(coffre.fcstar27),
 function lance(c,{lib=false,mode='pvp',g=18}={}){cfg.comp=c;cfg.runs={};cfg.run=null;cfg.troph=[];cfg.lib=lib;cfg.mode=mode;const P=pool(c);cfg.a=P[0];cfg.b=P[1];graine(g);M.startRun();return cfg.run}
 /* joue l'affiche k : vrai startGame(), score imposé, puis même enregistrement que le bouton « Continuer » */
 function joue(run,k,s,sc,tab){M.playDuo(run,k,s);const G=S.G,pj=G.pj,res={A:G.A.human,B:G.B.human,ctl:G.ctl.map(e=>[e[0]===G.A?'A':'B',e[2]]),a:cfg.a,b:cfg.b,diff:G.diff};S.setG(null);M.duoRes(run,pj.k,[sc[0],sc[1],tab||null],pj.a);return res}
-const comps=process.argv.slice(2).length?process.argv.slice(2):['cdf'];
+const comps=process.argv.slice(2).length?process.argv.slice(2):Object.keys(COMPS);
 
 for(const c of comps){const N=COMPS[c].run+' : ';
   // équipes fixes, les deux clubs vont le plus loin possible : chaque humain gagne contre l'IA, J2 gagne le duel
@@ -48,6 +48,9 @@ for(const c of comps){const N=COMPS[c].run+' : ';
     let g=0;while(!run.done&&g++<60)for(const k of M.duoDus(run))M.duoSim(run,k);ok(run.done&&!run.out&&run.res.length===run.sched.length&&!cfg.troph.length,N+'équipes libres : tout simuler mène au bout, sans trophée pour les joueurs');
     if(COMPS[c].ko){const r2=lance(c,{lib:true});while(r2.sched[r2.round].length>1||!r2.ko)for(const k of M.duoDus(r2))M.duoSim(r2,k);joue(r2,0,[0,1],[2,1]);ok(r2.done&&cfg.troph.length===1&&cfg.troph[0].team===TEAMS[r2.champ].n,N+'équipes libres : finale jouée et gagnée, un trophée')}}
 }
+/* ---------- carrière entraîneur : le deuxième joueur prend l'adversaire du jour, la carrière reste à J1 ---------- */
+{const saison=j2=>{graine(77);cfg.car=null;M.carStart(pool('l1')[0],'Test');const c=cfg.car;if(j2)c.j2=j2;let n=0,faux=0;while(c.phase==='season'&&n<60){n++;const nx=M.carNext(c);if(!nx)break;M.playCareer();const G=S.G;if(G.A.human!==1||G.B.human!==(j2?2:0)||G.run!=='car'||cfg.a!==c.club||cfg.mode!=='cpu')faux++;S.setG(null);graine(n);M.careerResult(n%3?[2,1,null]:[0,0,nx.run.ko?[4,5]:null],nx.run,null)}delete c.j2;return{n,faux,c:JSON.stringify(c)}};
+  const club=JSON.stringify(TEAMS[pool('l1')[0]].s),a=saison(null);M.carApply(false);const b=saison('adv');M.carApply(false);ok(!a.faux&&!b.faux&&a.n>20&&a.c===b.c&&JSON.stringify(TEAMS[pool('l1')[0]].s)===club,'carrière entraîneur : une saison à deux donne le même classement, la même confiance et les mêmes buteurs qu’en solo',a.n+' matchs');cfg.car=null}
 /* ---------- commandes ---------- */
 const pad=(i,...b)=>({index:i,id:'pad'+i,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},(_,j)=>({pressed:b.includes(j),value:b.includes(j)?1:0}))});
 const branche=(...L)=>{pads.length=0;pads.push(...L)},x0=(q,f)=>{const x=q.x;f();return q.x-x};
