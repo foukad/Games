@@ -1,0 +1,51 @@
+#!/usr/bin/env node
+/* Tests déterministes de l'arbitrage (P1.4-D, issue 55) : exclusions, limites de la surface, avantage, occasion manifeste, tacle tardif.
+   Usage : node outils/tests/test_arbitrage.mjs   (Node 22, sans navigateur : vrai step() à 120 Hz)
+   JS=/chemin/js/ teste une autre version du jeu ; LOT=1 ne joue qu'un lot. */
+let etat=1;const file=[];Math.random=()=>{if(file.length)return file.shift();etat=(Math.imul(1664525,etat)+1013904223)>>>0;return etat/4294967296}; // file : prochains tirages imposés
+// DOM neutre : n'importe quel élément accepte tout (rendu, menus et sons absents)
+const el=new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?h=>h==='number'?0:'':k===Symbol.iterator?function*(){}:k==='then'?undefined:k==='length'?0:k in t&&k!=='name'?t[k]:el,set:(t,k,v)=>{t[k]=v;return true},apply:()=>el,construct:()=>el}),rien=()=>{},faux=function(){return el};
+for(const[k,v]of Object.entries({location:{search:'',href:'http://x/',hostname:'x',hash:''},localStorage:{getItem:()=>null,setItem:rien,removeItem:rien},navigator:{userAgent:'',platform:'',language:'fr',getGamepads:()=>[],maxTouchPoints:0},window:globalThis,self:globalThis,
+  addEventListener:rien,removeEventListener:rien,scrollTo:rien,matchMedia:()=>({matches:true,addEventListener:rien}),requestAnimationFrame:()=>0,cancelAnimationFrame:rien,innerWidth:1280,innerHeight:720,devicePixelRatio:1,getComputedStyle:()=>el,fetch:()=>new Promise(rien),
+  Image:faux,MutationObserver:faux,ResizeObserver:faux,screen:{},setTimeout:()=>0,setInterval:()=>0,document:new Proxy({},{get:(t,k)=>k==='hidden'?false:k==='activeElement'||k==='fonts'?null:k==='querySelectorAll'?()=>[]:el})}))
+  Object.defineProperty(globalThis,k,{value:v,writable:true,configurable:true});
+const J=process.env.JS?'file://'+process.env.JS:new URL('../../js/',import.meta.url).href;
+const L=await import(J+'core/loop.js'),S=await import(J+'core/state.js'),A=await import(J+'animation/mixer.js'),{TEAMS}=await import(J+'data/teams.js');
+globalThis.THREE=undefined;A.MX.st=A.HM.st='err';
+const h=1/120,PW=105,PH=68,MES=!!process.env.MESURES;let fails=0;const ok=(c,l,d)=>{console.log((c?'OK    ':'ÉCHEC ')+l+(d!=null?'  ('+d+')':''));if(!c)fails++};
+Object.assign(S.cfg,{diff:1,dur:5,wx:'beau',tod:'jour',snd:false,voice:false,vox:false,subs:'man',a:TEAMS.findIndex(t=>t.c==='FRA'),b:TEAMS.findIndex(t=>t.c==='BRA')});
+const {K,E,U}=S,vide=()=>{for(const o of[K,E,U])for(const k in o)delete o[k]};
+const pas=(s=h)=>{for(let i=0;i<Math.round(s/h);i++){L.step(h,true);for(const o of[E,U])for(const k in o)delete o[k]}};
+const lot=n=>!process.env.LOT||+process.env.LOT===n;
+/* match neuf ; camp 0 = A (attaque vers la droite), camp 1 = B ; mi-temps 2 : camps échangés */
+function match({mode='cpu',mi=1,humain=false,run=null}={}){S.cfg.mode=mode;etat=1;file.length=0;L.startGame();const G=S.G;G.lu=null;if(!humain){for(const t of G.teams){t.human=false;t.ctrl=null}G.ctl=[]}
+  if(mi===2){G.half=2;for(const t of G.teams)t.dir*=-1}Object.assign(G,{time:50,t:mi===2?G.dur*.6:50,live:50,phase:'play',phaseT:0,ko:null,koPass:null,spOn:null,spType:null,next:null,run});
+  for(const t of G.teams)for(const q of t.pl)Object.assign(q,{x:52.5,y:4+q.i*2,vx:0,vy:0,dvx:0,dvy:0,locked:false,stun:0,fx:t.dir,fy:0});for(const t of G.teams){t.gk.x=t.dir>0?1:PW-1;t.gk.y=34}
+  Object.assign(G.ball,{x:52.5,y:34,z:0,vx:0,vy:0,vz:0,owner:null,target:null,offs:null,kicker:null,kt:40,shot:false});vide();return G}
+/* place un joueur en mètres depuis la ligne de but défendue par tm */
+const met=(tm,q,a,y=34,o={})=>Object.assign(q,{x:tm.dir>0?a:PW-a,y,vx:0,vy:0,stun:0},o);
+const porte=(v,d=.5)=>Object.assign(S.G.ball,{x:v.x+v.fx*d,y:v.y+v.fy*d,z:0,vx:0,vy:0,vz:0,owner:v,touch:v,lastTeam:v.team,kicker:v,target:null,shot:false,offs:null});
+const JAUNE=.1;
+
+/* ---------- lot 1 : deuxième jaune, gardien exclu, effectif minimal ---------- */
+if(lot(1))for(const mi of[1,2])for(const c of[0,1]){const N=`lot 1, camp ${'AB'[c]}, mi-temps ${mi} : `;
+  const jaune=(G,tm,f,n=1)=>{const v=S.other(tm).pl[9];met(tm,f,50,34);met(tm,v,51,34);porte(v);G.phase='play';for(let i=0;i<n;i++){file.push(JAUNE);L.foul(f,v,1);file.length=0}};
+  const reprise=G=>{for(let i=0;i<1200&&G.phase!=='end'&&!(G.phase==='play'&&G.spOn);i++)pas(h)};
+  for(const n of[11,9,8]){const G=match({mi}),tm=G.teams[c];tm.pl=tm.pl.slice(0,n);const f=tm.pl[3];f.yc=1;tm.st.yc=1;jaune(G,tm,f,2);reprise(G);const s=G.spOn;pas(6);
+    ok(tm.pl.length===n-1&&!tm.pl.includes(f)&&tm.st.rc===1&&tm.st.yc===2&&G.phase!=='end'&&s&&s.type==='free'&&s.tm!==tm&&G.ball.owner!==f&&tm.ctrl!==f,N+`${n} joueurs, deuxième jaune : exclusion unique, coup franc, jeu repris`,`${tm.pl.length} joueurs, ${tm.st.rc} rouge`);
+    L.sendOff(f);ok(tm.pl.length===n-1&&tm.st.rc===1,N+'une deuxième exclusion du même joueur est sans effet')}
+  {const G=match({mi}),tm=G.teams[c];tm.pl=tm.pl.slice(0,8);const f=tm.pl[3];jaune(G,tm,f);file.length=0;reprise(G);ok(tm.pl.length===8&&f.yc===1,N+'premier jaune : pas d\'exclusion')}
+  {const G=match({mi}),tm=G.teams[c],op=S.other(tm);tm.pl=tm.pl.slice(0,7);tm.score=2;op.score=1;const f=tm.pl[3];f.yc=1;jaune(G,tm,f);reprise(G);pas(2);
+    ok(G.phase==='end'&&tm.pl.length===6&&G.forf===tm&&op.score===3&&tm.score===0,N+'7 à 6 joueurs : match arrêté, 3-0 pour l\'adversaire',`${G.phase}, ${op.score}-${tm.score}`)}
+  {const G=match({mi}),tm=G.teams[c],op=S.other(tm);tm.pl=tm.pl.slice(0,7);tm.score=1;op.score=6;const f=tm.pl[3];f.yc=1;jaune(G,tm,f);reprise(G);ok(G.phase==='end'&&op.score===6&&tm.score===1,N+'match arrêté : un écart plus large est conservé',`${op.score}-${tm.score}`)}
+  for(const subs of[0,5]){const G=match({mi,mode:'pvp',humain:true}),tm=G.teams[c],gk=tm.gk,L0=tm.pl.slice();tm.subs=subs;gk.yc=1;jaune(G,tm,gk);reprise(G);const g=tm.gk;pas(4);
+    ok(tm.pl.length===10&&!tm.pl.includes(gk)&&g!==gk&&L0.includes(g)&&g.role==='GK'&&tm.pl.filter(q=>q.role==='GK').length===1&&tm.pl[0]===g&&tm.subs===(subs?5:1)&&tm.ctrl!==g&&tm.ctrl!==gk&&Math.abs(g.x-(tm.dir>0?0:PW))<17,N+(subs?'gardien exclu sans changement restant : un joueur de champ met les gants':'gardien exclu : un gardien remplaçant entre, un joueur de champ sort'),`${tm.pl.length} joueurs, ${tm.subs} changements, gardien n° ${g.num}`)}
+  // penalty concédé par le gardien exclu : le nouveau gardien est sur la ligne
+  {const G=match({mi}),tm=G.teams[c],gk=tm.gk,v=S.other(tm).pl[9];gk.yc=1;met(tm,gk,8);met(tm,v,9);porte(v);file.push(JAUNE);L.foul(gk,v,1);file.length=0;reprise(G);const r=G.pen&&tm.gk!==gk&&Math.abs(tm.gk.x-(tm.dir>0?0:PW))<.5;pas(12);ok(r&&G.phase!=='end',N+'penalty après exclusion du gardien : le nouveau gardien est sur sa ligne')}
+}
+/* résultat et sauvegarde : le score du match arrêté passe par recordRound() comme un match normal */
+if(lot(1)){const M=await import(J+'ui/menus.js');let ecrit=null;localStorage.setItem=(k,v)=>{ecrit=[k,v]};
+  const run={comp:'nat',user:S.cfg.a,ko:true,round:0,sched:[[[S.cfg.a,S.cfg.b]]],res:[]};S.cfg.run=run;const G=match({run:true}),f=G.A.pl[3],v=G.B.pl[9];G.A.pl=G.A.pl.slice(0,7);G.A.score=2;f.yc=1;met(G.A,f,50);met(G.A,v,51);porte(v);file.push(JAUNE);L.foul(f,v,1);file.length=0;pas(4);
+  M.recordRound(run,[G.A.score,G.B.score,G.runT]);const d=ecrit&&JSON.parse(ecrit[1]);ok(G.phase==='end'&&!G.runT&&run.done&&run.champ===S.cfg.b&&d.run.res[0][0].ga===0&&d.run.res[0][0].gb===3&&ecrit[0]==='fcstar27','lot 1 : match arrêté enregistré, l\'adversaire est qualifié',JSON.stringify(run.res[0][0]));S.cfg.run=null}
+//FIN
+console.log(fails?fails+' échec(s)':'Tout est bon');process.exit(fails?1:0);

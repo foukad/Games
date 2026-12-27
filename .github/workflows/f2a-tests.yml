@@ -68,6 +68,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node outils/tests/test_degagements.mjs
 
+      - name: test_arbitrage
+        if: ${{ !cancelled() }}
+        run: node outils/tests/test_arbitrage.mjs
+
       - name: test_ballon
         if: ${{ !cancelled() }}
         env:

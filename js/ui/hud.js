@@ -119,7 +119,8 @@ function showEnd(){
   const row=(l,a,b)=>`<tr><td>${a}</td><td>${l}</td><td>${b}</td></tr>`;
   let res=A.score===B.score?'Match nul':`Victoire ${A.score>B.score?A.T.n==='France'?'de la France':'de '+A.T.n:'de '+B.T.n}`;
   const ro=G.runObj||cfg.run;G.runT=null;if(G.run&&ro&&ro.ko&&A.score===B.score){G.runT=hooks.shootout(cfg.a,cfg.b);res=`Tirs au but : ${A.T.n} ${G.runT[0]} - ${G.runT[1]} ${B.T.n}`}
-  box(`<h2>Fin du match</h2><div class="fs">${flag(A.T)}<span>${A.score} - ${B.score}</span>${flag(B.T)}</div><p class="keys">${res}</p>${motm()}
+  if(G.forf)res=`${G.forf.T.n} n'a plus que ${G.forf.pl.length} joueurs : match arrêté, défaite sur tapis vert`;
+  box(`<h2>${G.forf?'Match arrêté':'Fin du match'}</h2><div class="fs">${flag(A.T)}<span>${A.score} - ${B.score}</span>${flag(B.T)}</div><p class="keys">${res}</p>${motm()}
   <table class="st">${row('Tirs',A.st.sh,B.st.sh)}${row('Tirs cadrés',A.st.on,B.st.on)}${row('Passes',A.st.pa,B.st.pa)}${row('Possession',pa+' %',(100-pa)+' %')}${row('Fautes',A.st.fo,B.st.fo)}${row('Cartons jaunes',A.st.yc,B.st.yc)}${row('Cartons rouges',A.st.rc,B.st.rc)}${row('Remplacements',A.subs,B.subs)}</table>
   ${G.ref?refSummary():''}
   ${G.meP?(()=>{const m=hooks.MS(G.meP),r=hooks.pcRating(m,A.score,B.score,hooks.pcRole(cfg.pc||{pos:'FW'}));return`<p class="keys"><b>${G.meP.name}</b> · note ${r} · ${m.g} but${m.g>1?'s':''} · ${m.a} passe${m.a>1?'s':''} déc. · ${m.sh} tir${m.sh>1?'s':''} · ${m.pa} passes</p>`})():''}

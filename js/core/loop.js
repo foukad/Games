@@ -213,7 +213,7 @@ function foul(f,v,sev){
   let between=0;for(const o of tm.pl){if(o===f||o.role==='GK')continue;if((att.dir>0?o.x:PW-o.x)>va)between++}
   let card=null;const r=rnd();
   if(!pen&&dG<30&&between===0&&sev>=1&&rnd()<.5)card='red';else if(sev>=2&&r<.12)card='red';else if(r<[.04,.25,.5][sev])card='yellow';
-  if(G.ref&&G.ref.apply)card=G.ref.apply.card;if(card==='red'&&(f.role==='GK'||tm.pl.length<=8))card='yellow';if(card==='yellow'){f.yc=(f.yc||0)+1;tm.st.yc++;if(f.yc>=2&&f.role!=='GK'&&tm.pl.length>8)card='red'}
+  if(G.ref&&G.ref.apply)card=G.ref.apply.card;if(card==='yellow'){f.yc=(f.yc||0)+1;tm.st.yc++;if(f.yc>=2)card='red'}
   G.stop+=card?.45:.2;if(sev>=2&&rnd()<.22)injure(v,rnd()<.4?2:1,'faute');else if(sev>=1&&rnd()<.04)injure(v,1,'faute')
   {const b0=G.ball;if(!(G.ref&&(G.ref.apply||G.ref.role==='main'))&&!pen&&card!=='red'&&va>58&&sev<2&&!(b0.owner&&b0.owner.team===tm)&&rnd()<.65&&att.pl.some(q=>q!==v&&dist(q,v)<16)){
     v.stun=0;for(const q of[f,v])q.slide=0;G.advT=G.time;whistle(1,.08);if(card){G.cardShow={c:'#ffd400',t:G.time};banner('Avantage',`Carton jaune pour ${f.name} · ${tm.T.n}`,1.8)}else banner('Avantage',`Pour ${att.T.n}`,1.3);com('adv',{tm:att,p:f});return}}
@@ -225,10 +225,21 @@ function foul(f,v,sev){
   banner(pen?'Penalty !':card==='yellow'?'Carton jaune':card?'Carton rouge':'Faute',card?`${f.name} · ${tm.T.n}${f.yc>=2?' (2e jaune)':''}`:pen?`Pour ${att.T.n}`:`Coup franc pour ${att.T.n}`,card?2.4:1.4);
   com(card==='red'?'red':pen?'pen':card?'yellow':'foul',{tm:att,p:f,ft:tm});
   v.anim={n:'fallen',t:G.time,hold:()=>G.phase==='dead'};
-  G.next=()=>{if(card==='red')sendOff(f);setPiece(att,pen?'pen':'free',clamp(pt.x,.5,PW-.5),clamp(pt.y,.5,PH-.5))};refReact(tm,card==='red'||pen?3:card?2:1);
+  G.next=()=>{if(card==='red'&&sendOff(f))return;setPiece(att,pen?'pen':'free',clamp(pt.x,.5,PW-.5),clamp(pt.y,.5,PH-.5))};refReact(tm,card==='red'||pen?3:card?2:1);
   if(pen&&G.ref&&G.ref.role==='var'){const nx=G.next,tr=G.ref.fake?'cancel':'confirm',t0=G.time;G.next=()=>refVarPen(tr,t0,att,tm,x,y,nx,card,f)}
 }
-function sendOff(p){const tm=p.team;tm.pl=tm.pl.filter(q=>q!==p);tm.st.rc++;if(p.m3)p.m3.g.visible=false;if(G.ball.owner===p)G.ball.owner=null;if(tm.ctrl===p){tm.ctrl=null;switchCtrl(tm,false)}updCards()}
+/* exclusion : le joueur quitte l'effectif une seule fois. Gardien exclu : un joueur de champ sort pour le gardien remplaçant, ou met les gants
+   s'il n'y a plus de changement. Moins de sept joueurs (Loi 3) : match arrêté ; rend true quand il n'y a plus de reprise à jouer. */
+const PLMIN=7;
+function sendOff(p){const tm=p.team;if(!tm.pl.includes(p))return G.phase==='end';tm.pl=tm.pl.filter(q=>q!==p);tm.st.rc++;if(p.m3)p.m3.g.visible=false;if(G.ball.owner===p)G.ball.owner=null;if(tm.subReq===p)tm.subReq=null;if(tm.ctrl===p){tm.ctrl=null;switchCtrl(tm,false)}updCards();
+  if(tm.pl.length<PLMIN){abandon(tm);return true}if(p===tm.gk)newGK(tm,p);return false}
+function newGK(tm,old){const L=tm.pl.filter(q=>q!==G.meP),c=(tm.subReq&&L.includes(tm.subReq)&&tm.subReq)||L.sort((a,b)=>b.bx-a.bx)[0],nm=c.name,on=c.num,sub=tm.subs<5&&tm.bench.length>0; // l'attaquant le plus avancé
+  Object.assign(c,{role:'GK',bx:old.bx,by:old.by,x:tm.dir>0?1:PW-1,y:34,vx:0,vy:0,fx:tm.dir,fy:0,wall:null,hand:false,stun:0,slide:0,skill:null,thrT:null,wgo:null});tm.gk=c;tm.pl=[c,...tm.pl.filter(q=>q!==c)];
+  if(sub){const r=subApply(tm,c);banner('Remplacement',`${nm} sort, le gardien ${c.name} entre · ${tm.T.n} (${tm.subs}/5)`,2.2);try{tkSub(tm,nm,on,c.name,r.num)}catch(_){}}
+  else{if(R3.ok&&R3.rebuild)R3.rebuild(c);banner('Gardien exclu',`${nm} met les gants · ${tm.T.n}`,2.2)}
+  if(tm.ctrl===c){tm.ctrl=null;switchCtrl(tm,false)}}
+/* match arrêté : défaite sur tapis vert 3-0, sauf écart déjà supérieur en faveur de l'adversaire */
+function abandon(tm){const o=other(tm),b=G.ball;if(o.score-tm.score<3){o.score=3;tm.score=0}G.forf=tm;b.owner=null;b.vx=b.vy=b.vz=0;clearPen();G.next=null;G.phase='end';whistle(3,.35);com('end');showEnd()}
 function offsideSet(p){const tm=p.team,opp=other(tm),d=tm.dir,b=G.ball,xs=opp.pl.map(o=>d>0?o.x:PW-o.x).sort((a,c)=>c-a),line=xs.length>1?xs[1]:0,bA=d>0?b.x:PW-b.x;
   return tm.pl.filter(m=>{if(m===p)return false;const a=d>0?m.x:PW-m.x;return a>52.5&&a>bA+.3&&a>line+.3})}
 function offside(p){{const R=G.ref;if(R&&!R.apply){if(R.role==='line'&&R.kk&&refAskOff(p,true))return;if((R.role==='var'&&rnd()<.45||R.role==='main'&&rnd()<.3)&&R.kk){const m=R.kk.mg.get(p);if(m!=null&&m<1.6){R.miss.push({type:'off',t:R.kk.t,tm:p.team,p,mg:m,line:R.kk.line,x:p.x,y:p.y});R.kk=null;G.ball.offs=null;return'go'}}}}
@@ -316,4 +327,4 @@ try{logoIcon();document.fonts&&document.fonts.ready.then(logoIcon)}catch(e){}
 showHome();introStart();
 export const FC_API={get G(){return G},startGame,cfg};
 
-export { startGame, toMenu, maxSpd, nearestOut, switchCtrl, subCand, subApply, autoSub, subHook, subStep, subPl, timeUp, canEnd, endPeriod, addT, clkS, clk, wxLabel, koSpot, walkBack, walkStep, kickoff, setPiece, dead, crowdMood, crowdTick, goal, inBox, foulPt, foulPen, updCards, clearPen, injure, injTick, foul, sendOff, offsideSet, offside, startSlide, slideStep, MS, CELS, CELPOSE, celSig, celStep, step, loop };
+export { startGame, toMenu, maxSpd, nearestOut, switchCtrl, subCand, subApply, autoSub, subHook, subStep, subPl, timeUp, canEnd, endPeriod, addT, clkS, clk, wxLabel, koSpot, walkBack, walkStep, kickoff, setPiece, dead, crowdMood, crowdTick, goal, inBox, foulPt, foulPen, updCards, clearPen, injure, injTick, foul, sendOff, abandon, offsideSet, offside, startSlide, slideStep, MS, CELS, CELPOSE, celSig, celStep, step, loop };
