@@ -130,7 +130,7 @@ const COMLAST={};
 function pickN(ev,a){if(a.length<2)return a[0];let i;do{i=(rnd()*a.length)|0}while(i===COMLAST[ev]&&a.length>1);COMLAST[ev]=i;return a[i]}
 const NUMW=['zéro','un','deux','trois','quatre','cinq','six','sept','huit','neuf','dix'];
 function scoreLine(){const A=G.A,B=G.B,a=A.score,b=B.score,n=x=>NUMW[x]||x;if(a===b)return a?`${n(a)} partout`:'toujours zéro à zéro';const L=a>b?A:B,W=a>b?B:A;return `${L.T.n} mène ${n(Math.max(a,b))} à ${n(Math.min(a,b))}`}
-function minute(){const m=Math.min(90,Math.floor(G.t/G.dur*90));return m<1?'tout début de match':m+'e minute'}
+function minute(){if(G.half>2)return'prolongation';const m=Math.min(90,Math.floor(G.t/G.dur*90));return m<1?'tout début de match':m+'e minute'}
 function consult(ev,o,d){if(!G)return;const T=o.tm?o.tm.T.n:'',n=o.p?o.p.name:'';const st=G.lastShotK||'';
   const L={
     goal:{place:[`Quelle finition ! Il ne frappe pas fort, il place, le gardien est battu.`,`C'est tout en justesse, en plaçant le ballon, il prend le gardien à contre-pied.`],

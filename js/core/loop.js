@@ -115,8 +115,11 @@ function subPl(p){const S=G.subS;if(!S)return;const e=S.L.find(q=>q.c===p);if(!e
   else if(e.st===1){if(G.time-e.t1<1.3)steer(c,c.x,c.y,.05);else if(e.oy<0)steer(c,e.bx,-3,.3);else steer(c,c.x,PH+4,.3)}
   else if(e.st===2&&G.time-e.t2>.5){const h=homePos(c);steer(c,e.ex+(h[0]-e.ex)*.25,Math.min(9,Math.max(4,h[1]*.3)),.85)}}
 // fin de période : l'arbitre ne siffle jamais en pleine action (corner, coup franc, penalty, attaque en cours)
-function timeUp(){return G.half===1?G.add1!=null&&G.t>=G.dur/2+G.add1*G.dur/90:G.add2!=null&&G.t>=G.dur+G.add2*G.dur/90}
-function canEnd(){const b=G.ball,o=b.owner,lim=G.half===1?G.dur/2+G.add1*G.dur/90:G.dur+G.add2*G.dur/90,over=G.t-lim;
+// périodes 3 et 4 : prolongation de 2 x 15 minutes, seulement en élimination directe à deux joueurs (les parcours solo gardent leur fin de match)
+const finP=()=>G.dur*[0,.5,1,7/6,4/3][G.half],addP=()=>G['add'+G.half];
+const prolong=()=>{const R=G.runObj||cfg.run;return G.half<4&&!!G.pj&&!!G.run&&!!R&&!!R.ko&&G.A.score===G.B.score};
+function timeUp(){return addP()!=null&&G.t>=finP()+addP()*G.dur/90}
+function canEnd(){const b=G.ball,o=b.owner,lim=finP()+addP()*G.dur/90,over=G.t-lim;
   if(G.pen||G.adv||(o&&o.locked))return false;if(over>G.dur*4/90)return true;
   if(G.time-(G.lastSP||-99)<7||G.time-(G.lastShot||-99)<2.5||b.z>1.2)return false;
   if(o&&o.role==='GK'&&o.hand)return true;const dG=Math.min(b.x,PW-b.x);if(dG<32)return false;
@@ -125,10 +128,12 @@ function canEnd(){const b=G.ball,o=b.owner,lim=G.half===1?G.dur/2+G.add1*G.dur/9
 function endPeriod(){const b=G.ball;b.owner=null;G.pen=null;G.waitSaid=0;
   if(G.half===1){G.t=G.dur/2;G.half=2;G.phase='half';G.phaseT=3;banner('Mi-temps',`${G.A.T.n} ${G.A.score} - ${G.B.score} ${G.B.T.n}`,2.8);whistle(2,.3);G.goalsAtHalf=G.A.score+G.B.score;com('half');
     G.next=()=>{for(const t of G.teams)t.dir*=-1;kickoff(other(G.first))}}
+  else if(G.half===3||prolong()){const d=G.half===2;G.t=finP();G.half++;G.phase='half';G.phaseT=3;const sc=`${G.A.T.n} ${G.A.score} - ${G.B.score} ${G.B.T.n}`;banner(d?'Prolongation':'Mi-temps de la prolongation',sc,2.8);whistle(2,.3);say(d?'Égalité à la fin du temps réglementaire, on va jouer la prolongation !':'On change de côté pour les quinze dernières minutes.',1,1);
+    G.next=()=>{for(const t of G.teams)t.dir*=-1;kickoff(d?G.first:other(G.first))}}
   else{G.phase='end';whistle(3,.35);com('end');G.ex=.8;showEnd()}}
 function addT(){const n=clamp(Math.round(1+G.stop+rnd()*1.2),1,6);G.stop=0;banner('Temps additionnel',`+${n} min`,2);return n}
-function clkS(){const m=G.t/G.dur*90,f=x=>{const s=Math.floor(x*60);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};if(G.half===1&&m>=45)return '45:00 +'+f(m-45).replace(/^0/,'');if(m>=90)return '90:00 +'+f(m-90).replace(/^0/,'');return f(m)}
-function clk(){const m=G.t/G.dur*90;if(G.half===1&&m>=45)return "45'+"+(Math.floor(m-45)+1);if(m>=90)return "90'+"+(Math.floor(m-90)+1);return Math.floor(m)+"'"}
+function clkS(){const m=G.t/G.dur*90,f=x=>{const s=Math.floor(x*60);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};if(G.half===1&&m>=45)return '45:00 +'+f(m-45).replace(/^0/,'');if(G.half>2){const e=finP()/G.dur*90;return m>=e?Math.round(e)+':00 +'+f(m-e).replace(/^0/,''):f(m)}if(m>=90)return '90:00 +'+f(m-90).replace(/^0/,'');return f(m)}
+function clk(){const m=G.t/G.dur*90;if(G.half===1&&m>=45)return "45'+"+(Math.floor(m-45)+1);if(G.half>2){const e=finP()/G.dur*90;return m>=e?Math.round(e)+"'+"+(Math.floor(m-e)+1):Math.floor(m)+"'"}if(m>=90)return "90'+"+(Math.floor(m-90)+1);return Math.floor(m)+"'"}
 const wxLabel=()=>{const w=G.wx;return `${{beau:'Beau temps',pluie:'Pluie',chaud:'Forte chaleur',froid:'Froid, neige légère'}[w.w]} · ${w.tod==='crep'?'Crépuscule':w.night?'Nuit':'Jour'} · ${w.temp} °C`};
 function koSpot(t,tm,p){const ax=p.role==='GK'?4:Math.min(p.bx*.8,49);let x=t.dir>0?ax:PW-ax,y=p.by;if(t!==tm&&p.role!=='GK'){const d=Math.hypot(x-52.5,y-34);if(d<9.6){const k=9.6/(d||1);x=52.5+(x-52.5)*k;y=34+(y-34)*k}}return{x,y}}
 function walkBack(tm){const b=G.ball;G.phase='walk';G.phaseT=4.5;G.walkT=G.time;G.celP=null;Object.assign(b,{owner:null,x:52.5,y:34,z:0,vx:0,vy:0,vz:0,target:null,shot:false});
@@ -334,7 +339,7 @@ function step(dt,first){
 if(b.owner)b.owner.team.st.po+=dt;
   if(G.half===1&&G.t>=G.dur/2&&G.add1==null)G.add1=addT();
   if(timeUp()){if(canEnd()){endPeriod();return}if(!G.waitSaid){G.waitSaid=1;say(pick([`Le temps est écoulé, mais l'arbitre laisse aller l'action jusqu'au bout.`,`On joue les dernières secondes, l'arbitre attend la fin de l'action.`,`L'arbitre a le sifflet à la bouche, mais il laisse jouer.`]),1,1)}}
-  if(G.half===2&&G.t>=G.dur&&G.add2==null)G.add2=addT();
+  if(G.half===2&&G.t>=G.dur&&G.add2==null)G.add2=addT();else if(G.half>2&&G.t>=finP()&&addP()==null)G['add'+G.half]=addT();
 
   crowdTick();G.ex*=Math.exp(-dt*.35);if(Math.min(b.x,PW-b.x)<22&&Math.abs(b.y-34)<25)G.ex=Math.max(G.ex,.4);
   attackSwell(dt);

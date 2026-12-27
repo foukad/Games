@@ -725,11 +725,11 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
       const key=i+(on?'s':'');if(g.userData.n!==key){g.userData.n=key;const c2=g.userData.cv.getContext('2d');c2.clearRect(0,0,64,64);c2.fillStyle=on?'#ffe14d':'rgba(255,255,255,.85)';c2.beginPath();c2.arc(32,32,26,0,7);c2.fill();c2.fillStyle='#14213d';c2.font='800 34px sans-serif';c2.textAlign='center';c2.textBaseline='middle';c2.fillText(String(i+1),32,34);g.userData.sp.material.map.needsUpdate=true}})}
     for(const c of ctrlM){const hp=c.s?c.tm.p2.hint:c.tm.hint,bo=G.ball.owner;c.h.visible=!!hp&&!!bo&&bo.team===c.tm&&G.phase==='play'&&hp!==bo;if(c.h.visible){c.h.position.copy(W(hp.x,hp.y,.035));c.h.scale.setScalar(1+.12*Math.sin(t*8));c.h.material.opacity=.55+.3*Math.sin(t*8)}const p=ctlP(c.tm,c.s);c.r.visible=c.c.visible=!!p&&G.phase!=='goal';if(!p)continue;c.r.position.copy(W(p.x,p.y,.03));c.c.position.copy(W(p.x,p.y,2.35+Math.sin(t*5)*.06))}
     // écran géant
-    const key=`${G.A.score}-${G.B.score}-${Math.min(90,Math.floor(G.t/G.dur*90))}-${G.phase==='goal'}`;
+    const key=`${G.A.score}-${G.B.score}-${Math.min(G.half>2?120:90,Math.floor(G.t/G.dur*90))}-${G.phase==='goal'}`;
     if(key!==scrKey){scrKey=key;const c=scr.canvas.getContext('2d');c.fillStyle='#05070d';c.fillRect(0,0,512,256);
       if(G.phase==='goal'){c.fillStyle='#ffd23f';c.font='800 120px "Saira Condensed",Impact,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('BUT !',256,128)}
       else{c.textAlign='center';c.textBaseline='middle';c.font='800 64px "Saira Condensed",Impact,sans-serif';c.fillStyle='#fff';c.fillText(G.A.T.c,100,95);c.fillText(G.B.T.c,412,95);c.fillStyle='#ffd23f';c.font='800 96px "Saira Condensed",Impact,sans-serif';c.fillText(`${G.A.score} - ${G.B.score}`,256,100);
-        c.fillStyle=G.A.sh;c.fillRect(40,150,120,14);c.fillStyle=G.B.sh;c.fillRect(352,150,120,14);c.fillStyle='#9fb8a7';c.font='600 44px Barlow,sans-serif';c.fillText(Math.min(90,Math.floor(G.t/G.dur*90))+"'",256,200)}
+        c.fillStyle=G.A.sh;c.fillRect(40,150,120,14);c.fillStyle=G.B.sh;c.fillRect(352,150,120,14);c.fillStyle='#9fb8a7';c.font='600 44px Barlow,sans-serif';c.fillText(Math.min(G.half>2?120:90,Math.floor(G.t/G.dur*90))+"'",256,200)}
       scr.needsUpdate=true}
     if(!R3.noGL){if(G&&G.teams)shakeWatch();applyShake(cam,dt);if(fx)fx.render(dt);else rd.render(sc,cam);restoreShake(cam)}
   };

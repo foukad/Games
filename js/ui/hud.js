@@ -120,7 +120,7 @@ function showEnd(){
   let res=A.score===B.score?'Match nul':`Victoire ${A.score>B.score?A.T.n==='France'?'de la France':'de '+A.T.n:'de '+B.T.n}`;
   const ro=G.runObj||cfg.run;G.runT=null;if(G.run&&ro&&ro.ko&&A.score===B.score){G.runT=hooks.shootout(cfg.a,cfg.b);res=`Tirs au but : ${A.T.n} ${G.runT[0]} - ${G.runT[1]} ${B.T.n}`}
   if(G.forf)res=`${G.forf.T.n} n'a plus que ${G.forf.pl.length} joueurs : match arrêté, défaite sur tapis vert`;
-  box(`<h2>${G.forf?'Match arrêté':'Fin du match'}</h2><div class="fs">${flag(A.T)}<span>${A.score} - ${B.score}</span>${flag(B.T)}</div><p class="keys">${res}</p>${motm()}
+  box(`<h2>${G.forf?'Match arrêté':G.half>2?'Fin de la prolongation':'Fin du match'}</h2><div class="fs">${flag(A.T)}<span>${A.score} - ${B.score}</span>${flag(B.T)}</div><p class="keys">${res}</p>${motm()}
   <table class="st">${row('Tirs',A.st.sh,B.st.sh)}${row('Tirs cadrés',A.st.on,B.st.on)}${row('Passes',A.st.pa,B.st.pa)}${row('Possession',pa+' %',(100-pa)+' %')}${row('Fautes',A.st.fo,B.st.fo)}${row('Cartons jaunes',A.st.yc,B.st.yc)}${row('Cartons rouges',A.st.rc,B.st.rc)}${row('Remplacements',A.subs,B.subs)}</table>
   ${G.ref?refSummary():''}
   ${G.meP?(()=>{const m=hooks.MS(G.meP),r=hooks.pcRating(m,A.score,B.score,hooks.pcRole(cfg.pc||{pos:'FW'}));return`<p class="keys"><b>${G.meP.name}</b> · note ${r} · ${m.g} but${m.g>1?'s':''} · ${m.a} passe${m.a>1?'s':''} déc. · ${m.sh} tir${m.sh>1?'s':''} · ${m.pa} passes</p>`})():''}
@@ -138,7 +138,7 @@ $('#box').addEventListener('click',e=>{const bt=e.target.closest('button'),a=bt?
   if(a==='pback'&&G){G.paused=false;togglePause();return}
   if(a==='resume')togglePause();else if(a==='restart'){hooks.RUNM=G&&G.run;hooks.RUNO=G&&G.runObj;hooks.PJ=G&&G.pj;hooks.startGame()}else if(a==='teams')hooks.toMenu('menu');else if(a==='menu'){const r=G&&G.run;if(r){hush();setG(null);cancelAnimationFrame(raf);crowdOn(false);r==='car'?hooks.showCareer():r==='pc'?hooks.showPC():hooks.showCup()}else hooks.toMenu()}
   else if(a==='cont'&&G.run==='pc'){const sc=[G.A.score,G.B.score],ro=G.runObj,m=G.meP?Object.assign({},hooks.MS(G.meP)):{g:0,a:0,sh:0,pa:0,tk:0};hush();setG(null);cancelAnimationFrame(raf);crowdOn(false);hooks.pcResult(cfg.pc,ro,sc,m);hooks.showPC()}
-  else if(a==='cont'){const sc=[G.A.score,G.B.score,G.runT],car=G.run==='car',ro=G.runObj,pj=G.pj,nm=Object.entries(G.sc||{}).flatMap(([n,k])=>Array(k).fill(n));hush();setG(null);cancelAnimationFrame(raf);crowdOn(false);if(car)hooks.careerResult(sc,ro,nm);else if(pj){hooks.duoRes(cfg.run,pj.k,sc,pj.a);hooks.showCup()}else{hooks.recordRound(cfg.run,sc);hooks.showCup()}}});
+  else if(a==='cont'){const sc=[G.A.score,G.B.score,G.runT,G.half>2],car=G.run==='car',ro=G.runObj,pj=G.pj,nm=Object.entries(G.sc||{}).flatMap(([n,k])=>Array(k).fill(n));hush();setG(null);cancelAnimationFrame(raf);crowdOn(false);if(car)hooks.careerResult(sc,ro,nm);else if(pj){hooks.duoRes(cfg.run,pj.k,sc,pj.a);hooks.showCup()}else{hooks.recordRound(cfg.run,sc);hooks.showCup()}}});
 $('#pauseBtn').addEventListener('click',e=>{e.currentTarget.blur();togglePause()});
 function toggleFS(){const d=document,el=d.documentElement;try{if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}else{const r=(el.requestFullscreen||el.webkitRequestFullscreen);if(r){const pr=r.call(el);if(pr&&pr.catch)pr.catch(()=>{})}}}catch(e){}}
 $('#fsBtn').addEventListener('click',e=>{e.currentTarget.blur();toggleFS()});

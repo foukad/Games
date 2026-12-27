@@ -80,6 +80,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node outils/tests/test_multi_competition.mjs
 
+      - name: test_opposition
+        if: ${{ !cancelled() }}
+        run: node outils/tests/test_opposition.mjs
+
       - name: test_cooperation
         if: ${{ !cancelled() }}
         run: node outils/tests/test_cooperation.mjs
