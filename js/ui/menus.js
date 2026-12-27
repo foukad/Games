@@ -120,7 +120,7 @@ document.querySelectorAll('#menu .mrub .rtile').forEach(rt=>{let x0=null,y0=0;rt
 addEventListener('resize',()=>{try{mcarRender()}catch(e){}});
 const menuClick=e=>{
   const b=e.target.closest('button');if(!b)return;if(b.dataset.mc){mcarStep(b.closest('.mrub'),+b.dataset.mc);return}
-  if(b.dataset.in){const sd=b.dataset.s,o=sd==='a'?'b':'a';cfg['in'+sd.toUpperCase()]=b.dataset.in;if(b.dataset.in==='pad'&&cfg.mode!=='cpu'&&padList().length<2)cfg['in'+o.toUpperCase()]='kb';save();updIn();return}
+  if(b.dataset.in){choixCmd(b.dataset.s,b.dataset.in,cfg.mode!=='cpu');updIn();return}
   if(b.id==='mCpu'||b.id==='mPvp'||b.id==='mCoop'){cfg.mode={mCpu:'cpu',mPvp:'pvp',mCoop:'coop'}[b.id];SELR.a=SELR.b=false;help();updIn()}
   else if(b.id==='mFix'||b.id==='mLib'){cfg.lib=b.id==='mLib';help()}
   else if(b.dataset.d){const s=b.dataset.s,P=pool();let k=P.indexOf(cfg[s]);k=(k+ +b.dataset.d+P.length)%P.length;cfg[s]=P[k];upd(s)}
@@ -162,8 +162,16 @@ const hums=run=>run.u2==null?[run.user]:[run.user,run.u2];
 const duoDus=run=>run.done||run.out?[]:(run.sched[run.round]||[]).map((p,k)=>k).filter(k=>!(run.pre&&run.pre[k])&&(run.lib||run.sched[run.round][k].some(t=>hums(run).includes(t))));
 /* postes par défaut d'une affiche : [camp de J1, camp de J2], 0 ou 1 = équipe de la paire, null = ne joue pas */
 function duoCamps(run,k){const p=run.sched[run.round][k],c=t=>{const i=p.indexOf(t);return i<0?null:i};let a=c(run.user);if(run.co){if(a==null&&run.lib)a=0;return[a,a]}let b=c(run.u2);if(run.lib&&(a==null||b==null)){if(a==null)a=b==null?0:1-b;if(b==null)b=1-a}return[a,b]}
-function playDuo(run,k,s){const p=run.sched[run.round][k],t=s[0]!=null?s[0]:s[1];if(t==null)return;const po=c=>[1,2].filter(j=>s[j-1]===c);
-  cfg.a=p[t];cfg.b=p[1-t];cfg.mode='cpu';RUNM=true;RUNO=null;PJ={A:po(t),B:po(1-t),k,a:p[t]};$('#cup').classList.add('hidden');hooks.startGame()}
+/* configuration multijoueur commune à toutes les compétitions et à la carrière : a et b = équipes A et B du match, s = [équipe de J1, équipe de J2] (null : ne joue pas),
+   o = données à rendre avec le résultat. startGame() lit PJ ; le résultat revient toujours dans l'ordre A, B, donc jamais selon le côté du terrain ou l'appareil */
+function confDuo(a,b,s,o){const po=t=>[1,2].filter(j=>s[j-1]===t);cfg.a=a;cfg.b=b;cfg.mode='cpu';return PJ={A:po(a),B:po(b),...o}}
+/* appareil de chaque joueur avant le match (cfg.inA, cfg.inB, comme au menu) ; une seule manette : celui qui la prend laisse le clavier à l'autre */
+function cmdDuo(){const P=ctlPlan(true);if(!KBOK||!P.np)return'';return[['a',1],['b',2]].map(([sd,j])=>`<div class="opt">Commandes de J${j} <div class="seg">${[['kb','⌨ Clavier'],['pad','🎮 Manette']].map(([d,l])=>`<button data-cmd="${sd}" data-v="${d}" aria-pressed="${P[sd].dev===d}">${l}${d==='pad'&&P[sd].dev===d?' '+(P[sd].pad+1):''}</button>`).join('')}</div></div>`).join('')}
+function choixCmd(sd,v,deux){cfg['in'+sd.toUpperCase()]=v;if(v==='pad'&&deux&&padList().length<2)cfg[sd==='a'?'inB':'inA']='kb';save()}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-cmd]');if(!b)return;const sd=b.dataset.cmd,v=b.dataset.v;choixCmd(sd,v,true);
+  const car=!!b.closest('#car');car?showCareer():showCup();const n=document.querySelector(`${car?'#carc':'#cupc'} [data-cmd="${sd}"][data-v="${v}"]`);n&&n.focus()});
+function playDuo(run,k,s){const p=run.sched[run.round][k],t=s[0]!=null?s[0]:s[1];if(t==null)return;
+  confDuo(p[t],p[1-t],s.map(c=>c==null?null:p[c]),{k,a:p[t]});RUNM=true;RUNO=null;$('#cup').classList.add('hidden');hooks.startGame()}
 /* résultat de l'affiche k, sc = [buts de l'équipe a, buts de l'autre, tirs au but] ; h : équipes tenues par un humain */
 function duoRes(run,k,sc,a,h){if(run.pre&&run.pre[k])return;const p=run.sched[run.round][k],o=p[0]===a?0:1,m={a:p[0],b:p[1],ga:sc[o],gb:sc[1-o]};if(sc[2]){m.pa=sc[2][o];m.pb=sc[2][1-o]}
   if(run.lib&&h!==0&&PJ)m.h=p.filter((t,i)=>(t===a?PJ.A:PJ.B).length);(run.pre=run.pre||{})[k]=m;if(duoDus(run).length)save();else recordRound(run,null)}
@@ -252,7 +260,7 @@ function duoNext(run){const D=duoDus(run);if(!LIB||LIB.run!==run||LIB.round!==ru
   return`<div class="next duo"><small>${run.ko?koN(run,run.round)||'Match':run.grp?'Phase de groupes · journée '+(run.round+1)+' sur 3':'Journée '+(run.round+1)+' sur '+run.sched.length}${D.length>1?` · ${D.length} matchs à ${run.lib?'jouer ou simuler':'jouer'}`:''}</small><div>${qui(0)}${tn(p[0])}<b>contre</b>${tn(p[1])}${qui(1)}</div>
     ${hors.map(([t,j])=>`<p class="keys">J${j} : ${TEAMS[t].n} est éliminé, il est spectateur.</p>`).join('')}
     ${run.lib?`<div class="btns"><button data-c="lk" data-d="-1">‹ Affiche précédente</button><button data-c="lk" data-d="1">Affiche suivante ›</button></div>${[0,1].map(j=>`<div class="opt">Joueur ${j+1} <div class="seg">${[0,1,null].map(c=>`<button data-c="ls" data-j="${j}" data-v="${c}" aria-pressed="${s[j]===c}">${c==null?'Ne joue pas':TEAMS[p[c]].n}</button>`).join('')}</div></div>`).join('')}`:''}
-    <div class="btns">${joue?'<button class="pri" data-c="dplay">Jouer le match</button>':''}<button data-c="dsim">Simuler le match</button>${run.lib&&D.length>1?'<button data-c="dtour">Simuler le reste du tour</button>':''}<button data-c="menu">Menu</button></div></div>`}
+    ${joue?cmdDuo():''}<div class="btns">${joue?'<button class="pri" data-c="dplay">Jouer le match</button>':''}<button data-c="dsim">Simuler le match</button>${run.lib&&D.length>1?'<button data-c="dtour">Simuler le reste du tour</button>':''}<button data-c="menu">Menu</button></div></div>`}
 function playRun(){RUNO=PJ=null;const run=cfg.run,fx=userFix(run);if(!fx)return;const opp=fx[0]===run.user?fx[1]:fx[0];cfg.a=run.user;cfg.b=opp;cfg.mode='cpu';RUNM=true;$('#cup').classList.add('hidden');hooks.startGame()}
 const refoc=q=>{const b=$('#cupc '+q);b&&b.focus()};
 $('#cup').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.c,run=cfg.run;
@@ -326,7 +334,7 @@ function showCareer(){
   if(c.fired){h+=`<div class="cupres">La direction t'a remercié. Ta carrière à ${T.n} s'arrête ici.</div><div class="btns" style="justify-content:flex-start"><button class="pri" data-k="reset">Nouvelle carrière</button><button data-k="menu">Menu</button></div>`}
   else if(c.phase==='season'&&nx){const opp=nx.f[0]===c.club?nx.f[1]:nx.f[0],home=nx.f[0]===c.club;
     h+=`<div class="next"><small>${nx.cup?'Ligue des champions · '+koN(nx.run,nx.run.round):COMPS[c.lg].n+' · Journée '+(nx.run.round+1)+' sur '+nx.run.sched.length} · ${home?'à domicile':'à l\'extérieur'}</small><div>${tn(c.club)}<b>contre</b>${tn(opp)}</div>
-      <div class="opt">Joueur 2 <div class="seg">${[['','Aucun'],['adv',"L'adversaire"],['coop','Avec toi']].map(([v,l])=>`<button data-k="j2" data-v="${v}" aria-pressed="${(c.j2||'')===v}">${l}</button>`).join('')}</div></div>
+      <div class="opt">Joueur 2 <div class="seg">${[['','Aucun'],['adv',"L'adversaire"],['coop','Avec toi']].map(([v,l])=>`<button data-k="j2" data-v="${v}" aria-pressed="${(c.j2||'')===v}">${l}</button>`).join('')}</div></div>${c.j2?cmdDuo():''}
       <div class="btns"><button class="pri" data-k="play">Jouer le match</button><button data-k="sim">Simuler le match</button><button data-k="menu">Menu</button></div></div>`}
   else if(c.phase==='off'){const hs=c.hist[c.hist.length-1];
     h+=`<div class="cupres ${hs.pos===1?'win':''}">Fin de saison : ${hs.pos}${hs.pos===1?'er':'e'} du championnat${hs.pos<=hs.obj?', objectif atteint':', objectif manqué'} · Ligue des champions : ${hs.cup} · +${hs.prize} M€</div>
@@ -342,7 +350,7 @@ function showCareer(){
   h+=`<div class="btns" style="justify-content:flex-start;margin-top:24px"><button data-k="reset">Abandonner cette carrière</button></div>`;
   $('#carc').innerHTML=h;
 }
-function playCareer(){const c=cfg.car,nx=carNext(c);if(!nx)return;const opp=nx.f[0]===c.club?nx.f[1]:nx.f[0];cfg.a=c.club;cfg.b=opp;cfg.mode='cpu';RUNM='car';RUNO=nx.run;PJ=c.j2==='adv'?{A:[1],B:[2]}:c.j2==='coop'?{A:[1,2],B:[]}:null;$('#car').classList.add('hidden');hooks.startGame()}
+function playCareer(){const c=cfg.car,nx=carNext(c);if(!nx)return;const opp=nx.f[0]===c.club?nx.f[1]:nx.f[0];if(c.j2)confDuo(c.club,opp,[c.club,c.j2==='coop'?c.club:opp]);else{cfg.a=c.club;cfg.b=opp;cfg.mode='cpu';PJ=null}RUNM='car';RUNO=nx.run;$('#car').classList.add('hidden');hooks.startGame()}
 $('#car').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,c=cfg.car;
   if(k==='pick'){const n=($('#carCoach')||{}).value||'';cfg.coachName=n;carStart(+b.dataset.i,n.trim()||'Coach')}
   else if(k==='play')playCareer();
@@ -541,4 +549,4 @@ addEventListener('keydown',e=>{if(!homeOn()||KCAP)return;const t=e.target;if(t&&
   const D={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[c]||(KB.L.u.includes(c)?[0,-1]:KB.L.d.includes(c)?[0,1]:KB.L.l.includes(c)?[-1,0]:KB.L.r.includes(c)?[1,0]:null);
   if(D){e.preventDefault();homeNav(D[0],D[1])}});
 
-export { pname, SKT, PSK, pskin, editor, panel, SELR, updIn, upd, K1, K2, help, mcarItems, mcarRender, mcarStep, menuClick, RUNM, poisson, simMatch, shootout, startRun, grpSetup, gtable, grpToKO, simRest, table, KON, koN, userFix, recordRound, PJ, hums, duoDus, duoCamps, playDuo, duoRes, duoSim, tn, runPh, showCup, playRun, RUNO, CARV, STK, ROLEST, carClubs, carApply, carObjective, OBJN, carSeason, carStart, carNext, carScorers, careerResult, carEndSeason, carOffers, carBuy, carNewSeason, showCareerSetup, showCareer, playCareer, mkTeam, hsh, prating, ROLEN, allPlayers, bestRating, DBF, sel, backBtn, showDB, dbTable, MYED, myIdx, showMy, mySave, myAuto, allTrophies, TROI, showTro, PCV, PCPOS, sname, pcSched, pcSeason, pcStart, pcRole, pcNext, pcRating, pcSimPerf, pcResult, pcEndSeason, pcOffers, pcNewSeason, pcSetup, showPC, playPC, show1, showHome, openMenu, showSet, goBack, syncSB, RUB, homeRub, rubTiles, rubStep, rubRender, homeNav, homeOn };
+export { pname, SKT, PSK, pskin, editor, panel, SELR, updIn, upd, K1, K2, help, mcarItems, mcarRender, mcarStep, menuClick, RUNM, poisson, simMatch, shootout, startRun, grpSetup, gtable, grpToKO, simRest, table, KON, koN, userFix, recordRound, PJ, hums, duoDus, duoCamps, confDuo, choixCmd, playDuo, duoRes, duoSim, tn, runPh, showCup, playRun, RUNO, CARV, STK, ROLEST, carClubs, carApply, carObjective, OBJN, carSeason, carStart, carNext, carScorers, careerResult, carEndSeason, carOffers, carBuy, carNewSeason, showCareerSetup, showCareer, playCareer, mkTeam, hsh, prating, ROLEN, allPlayers, bestRating, DBF, sel, backBtn, showDB, dbTable, MYED, myIdx, showMy, mySave, myAuto, allTrophies, TROI, showTro, PCV, PCPOS, sname, pcSched, pcSeason, pcStart, pcRole, pcNext, pcRating, pcSimPerf, pcResult, pcEndSeason, pcOffers, pcNewSeason, pcSetup, showPC, playPC, show1, showHome, openMenu, showSet, goBack, syncSB, RUB, homeRub, rubTiles, rubStep, rubRender, homeNav, homeOn };
