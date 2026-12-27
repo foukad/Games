@@ -81,5 +81,25 @@ if(lot(3))for(const mi of[1,2])for(const c of[0,1]){const N=`lot 3, camp ${'AB'[
   for(const perd of[true,false]){const r=avantage(),{G}=r;G.half=2;G.t=G.dur+G.dur*5/90;G.add1=0;G.add2=0;pas(.3);const attend=G.phase==='play';let s=null;if(perd){porte(r.tm.pl[4]);pas(h);s=jusque(G)}else{Object.assign(G.ball,{owner:null,x:52.5,y:34});G.ball.owner=r.v;pas(3)}
     ok(attend&&(perd?rappel(r,s):G.phase==='end'),N+`fin du match pendant l'avantage, ${perd?'perdu : coup franc joué':'soldé : fin sifflée'}`,G.phase)}
 }
+/* ---------- lot 4 : occasion de but manifeste ---------- */
+if(lot(4))for(const mi of[1,2])for(const c of[0,1]){const N=`lot 4, camp ${'AB'[c]}, mi-temps ${mi} : `;
+  /* porteur à a mètres du but, lancé à 5 m/s dans la direction (av vers le but, lat) ; fautif 1 m derrière lui ; carton tiré quand l'occasion est reconnue */
+  const juge=({a=23,y=34,av=1,lat=0,ballon=.6,defs=[],gk=[1,34],fd=1,carton=.99}={})=>{const G=match({mi}),tm=G.teams[c],att=S.other(tm),f=tm.pl[3],v=att.pl[9],d=tm.dir;
+    for(const q of tm.pl)met(tm,q,70,4+q.i*5);met(tm,tm.gk,...gk);const m=Math.hypot(av,lat),hx=-d*av/m,hy=lat/m;met(tm,v,a,y,{vx:hx*5,vy:hy*5,fx:hx,fy:hy});met(tm,f,0,0);f.x=v.x-hx*fd;f.y=v.y-hy*fd;defs.forEach((p,i)=>met(tm,tm.pl[5+i],...p));porte(v,ballon);
+    file.push(carton,.1,.99,.99);L.foul(f,v,1);file.length=0;const jv=f.yc||0;for(let i=0;i<600&&!(G.phase==='play'&&G.spOn);i++)pas(h);return(G.spOn?G.spOn.type:'rien')+(tm.st.rc?' rouge':jv?' jaune':' sans carton')};
+  const cas=(l,o,att)=>{const r=juge(o);ok(r===att,N+l,r)};
+  cas('attaquant seul vers le but : rouge',{},'free rouge');
+  cas('attaquant vers son camp : pas d\'occasion manifeste',{av:-1},'free sans carton');
+  cas('course parallèle à la ligne de but : pas d\'occasion manifeste',{av:0,lat:1},'free sans carton');
+  cas('ballon hors de contrôle (2,5 m) : pas d\'occasion manifeste',{ballon:2.5},'free sans carton');
+  cas('à 31 m du but : pas d\'occasion manifeste',{a:31},'free sans carton');
+  cas('défenseur dans l\'axe : il peut intervenir',{defs:[[17,35]]},'free sans carton');
+  cas('défenseur à la hauteur du porteur, à 1,5 m : il peut intervenir',{defs:[[22.5,35.5]]},'free sans carton');
+  cas('défenseur plus profond mais excentré de 30 m : il ne peut pas intervenir',{defs:[[18,64]]},'free rouge');
+  cas('gardien sorti, plus près du ballon : pas d\'occasion manifeste',{gk:[20.5,34]},'free sans carton');
+  cas('gardien battu, but vide : rouge',{gk:[30,50]},'free rouge');
+  cas('dans la surface, ballon jouable : penalty et jaune',{a:11},'pen jaune');
+  cas('dans la surface, ballon hors de portée du fautif : penalty et rouge',{a:11,fd:1.3,ballon:1},'pen rouge');
+  cas('dans la surface, sans occasion manifeste : penalty sans carton',{a:11,av:-1},'pen sans carton')}
 //FIN
 console.log(fails?fails+' échec(s)':'Tout est bon');process.exit(fails?1:0);

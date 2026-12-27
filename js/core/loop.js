@@ -25,6 +25,7 @@ provideHooks({
   get clkS() { return clkS; },
   get crowdMood() { return crowdMood; },
   get dead() { return dead; },
+  get dogso() { return dogso; },
   get foul() { return foul; },
   get foulPen() { return foulPen; },
   get goal() { return goal; },
@@ -206,6 +207,15 @@ function injTick(dt){const p=G.injP,b=G.ball;if(!p)return;if(!p.team.pl.includes
     G.injP=null;if(G.adv){advBack();return}whistle(1,.2);G.phase='dead';G.phaseT=3.2;G.thrW=null;clearPen();b.offs=null;Object.assign(b,{owner:null,vx:0,vy:0,vz:0,z:0,shot:false,target:null});
     banner('Arrêt de jeu',`Blessure de ${p.name} · ${p.team.T.n}`,2.6);G.next=()=>setPiece(tm,'ifree',x,y)}
   else if(G.phase!=='play'&&G.phase!=='dead')G.injP=null}
+/* occasion de but manifeste (Loi 12) : à moins de 30 m du but, ballon contrôlé ou à portée (2 m), progression vers le but (moins de 60°),
+   gardien pas en mesure de prendre le ballon dans les 3 premiers mètres, et aucun défenseur capable de couper la course avant la zone de tir.
+   joue : le fautif pouvait jouer le ballon (à 2 m au plus), ce qui réduit la sanction à un jaune dans la surface. */
+function dogso(f,v){const b=G.ball,tm=f.team,att=v.team,gx=att.dir>0?PW:0,dx=gx-v.x,dy=34-v.y,dG=Math.hypot(dx,dy)||1,ux=dx/dG,uy=dy/dG,joue=dist(f,b)<=2;
+  if(dG>=30||(b.owner&&b.owner!==v&&b.owner.team===att)||dist(v,b)>2)return{ok:false,joue};
+  const sp=Math.hypot(v.vx,v.vy),hx=sp>1?v.vx/sp:v.fx,hy=sp>1?v.vy/sp:v.fy;if(hx*ux+hy*uy<.5)return{ok:false,joue};
+  const va=Math.max(sp,maxSpd(v)*.95),coupe=(o,S)=>{const vo=maxSpd(o);for(let s=2;s<=S;s+=.5)if(Math.hypot(v.x+ux*s-o.x,v.y+uy*s-o.y)-.8<=vo*s/va)return true;return false};
+  for(const o of tm.pl)if(o!==f&&!(o.stun>0)&&coupe(o,o.role==='GK'?3:Math.max(2,dG-11)))return{ok:false,joue};
+  return{ok:true,joue}}
 /* avantage (Loi 5) : la faute reste en mémoire quelques secondes. L'équipe lésée la solde en gardant le ballon ADVC s ou en tirant ;
    si elle le perd avant (adversaire, sortie, hors-jeu, blessure), le jeu revient au lieu de la faute, sans nouvelle faute ni nouveau carton.
    Le carton jaune compte tout de suite (deuxième jaune) mais se montre au premier arrêt de jeu. */
@@ -224,10 +234,9 @@ function foul(f,v,sev){
   {const R=G.ref;if(R&&!R.apply){if(R.role==='main'){const dp=dist(f,v),bh=(v.fx*(f.x-v.x)+v.fy*(f.y-v.y))/(dp||1)<-.3;if(refInc(f,v,{type:v.role==='GK'?'gk':f.slide>0||f.slideHit?'slide':'stand',ball:false,behind:bh},true))return}
     else if(R.role==='var'&&!R.fake&&foulPen(f,v)&&rnd()<.35){R.miss.push({type:'pen',t:G.time,tm:v.team,f,v});v.stun=.5;v.anim={n:'fallen',t:G.time};G.skTxt={p:v,txt:'L\'arbitre laisse jouer',t:G.time};return}}}
   const tm=f.team,att=v.team,x=clamp(v.x,.5,PW-.5),y=clamp(v.y,.5,PH-.5);tm.st.fo++;G.adv=null;
-  const pen=foulPen(f,v),pt=foulPt(f,v),gx=att.dir>0?PW:0,dG=Math.hypot(gx-x,34-y),va=att.dir>0?x:PW-x;
-  let between=0;for(const o of tm.pl){if(o===f||o.role==='GK')continue;if((att.dir>0?o.x:PW-o.x)>va)between++}
-  let card=null;const r=rnd();
-  if(!pen&&dG<30&&between===0&&sev>=1&&rnd()<.5)card='red';else if(sev>=2&&r<.12)card='red';else if(r<[.04,.25,.5][sev])card='yellow';
+  const pen=foulPen(f,v),pt=foulPt(f,v),va=att.dir>0?x:PW-x;
+  let card=null;const r=rnd(),D=dogso(f,v);
+  if(sev>=1&&D.ok&&rnd()<.5)card=pen&&D.joue?'yellow':'red';else if(sev>=2&&r<.12)card='red';else if(r<[.04,.25,.5][sev])card='yellow';
   if(G.ref&&G.ref.apply)card=G.ref.apply.card;if(card==='yellow'){f.yc=(f.yc||0)+1;tm.st.yc++;if(f.yc>=2)card='red'}
   G.stop+=card?.45:.2;if(sev>=2&&rnd()<.22)injure(v,rnd()<.4?2:1,'faute');else if(sev>=1&&rnd()<.04)injure(v,1,'faute')
   {const b0=G.ball;if(!(G.ref&&(G.ref.apply||G.ref.role==='main'))&&!pen&&card!=='red'&&va>58&&sev<2&&!(b0.owner&&b0.owner.team===tm)&&rnd()<.65&&att.pl.some(q=>q!==v&&dist(q,v)<16)){
@@ -344,4 +353,4 @@ try{logoIcon();document.fonts&&document.fonts.ready.then(logoIcon)}catch(e){}
 showHome();introStart();
 export const FC_API={get G(){return G},startGame,cfg};
 
-export { startGame, toMenu, maxSpd, nearestOut, switchCtrl, subCand, subApply, autoSub, subHook, subStep, subPl, timeUp, canEnd, endPeriod, addT, clkS, clk, wxLabel, koSpot, walkBack, walkStep, kickoff, setPiece, dead, crowdMood, crowdTick, goal, inBox, foulPt, foulPen, updCards, clearPen, injure, injTick, foul, sendOff, abandon, offsideSet, offside, startSlide, slideStep, MS, CELS, CELPOSE, celSig, celStep, step, loop };
+export { startGame, toMenu, maxSpd, nearestOut, switchCtrl, subCand, subApply, autoSub, subHook, subStep, subPl, timeUp, canEnd, endPeriod, addT, clkS, clk, wxLabel, koSpot, walkBack, walkStep, kickoff, setPiece, dead, crowdMood, crowdTick, goal, inBox, foulPt, foulPen, updCards, clearPen, injure, injTick, dogso, foul, sendOff, abandon, offsideSet, offside, startSlide, slideStep, MS, CELS, CELPOSE, celSig, celStep, step, loop };
