@@ -188,7 +188,9 @@ function inBox(tm,x,y){const ax=tm.dir>0?x:PW-x;return ax<16.5&&Math.abs(y-34)<2
 /* lieu de l'infraction : point de contact, au bord du corps de la victime (0,35 m) côté fautif, et non le centre de la victime ni le ballon.
    Les lignes tracées (12 cm, axe à 16,5 m) font partie de la surface. */
 function foulPt(f,v){const d=dist(f,v),k=d?Math.min(.35,d)/d:0;return{x:v.x+(f.x-v.x)*k,y:v.y+(f.y-v.y)*k}}
-function foulPen(f,v){const c=foulPt(f,v),ax=f.team.dir>0?c.x:PW-c.x;return ax<=16.56&&Math.abs(c.y-34)<=20.22}
+/* PEPS (un millionième de millimètre) absorbe l'arrondi flottant de PW-x et y-34 : même décision dans les deux camps, surface inchangée */
+const PEPS=1e-9;
+function foulPen(f,v){const c=foulPt(f,v),ax=f.team.dir>0?c.x:PW-c.x;return ax<=16.56+PEPS&&Math.abs(c.y-34)<=20.22+PEPS}
 function updCards(){for(const[tm,id]of[[G.A,'#cA'],[G.B,'#cB']]){$(id).innerHTML='<i class="rc"></i>'.repeat(tm.st.rc)}}
 function clearPen(){G.pen=null;G.penDive=null;G.penSel=null}
 /* blessures : 1 = légère (le joueur boite), 2 = grave (il reste au sol, arrêt de jeu, changement obligatoire) */

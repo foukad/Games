@@ -47,5 +47,17 @@ if(lot(1))for(const mi of[1,2])for(const c of[0,1]){const N=`lot 1, camp ${'AB'[
 if(lot(1)){const M=await import(J+'ui/menus.js');let ecrit=null;localStorage.setItem=(k,v)=>{ecrit=[k,v]};
   const run={comp:'nat',user:S.cfg.a,ko:true,round:0,sched:[[[S.cfg.a,S.cfg.b]]],res:[]};S.cfg.run=run;const G=match({run:true}),f=G.A.pl[3],v=G.B.pl[9];G.A.pl=G.A.pl.slice(0,7);G.A.score=2;f.yc=1;met(G.A,f,50);met(G.A,v,51);porte(v);file.push(JAUNE);L.foul(f,v,1);file.length=0;pas(4);
   M.recordRound(run,[G.A.score,G.B.score,G.runT]);const d=ecrit&&JSON.parse(ecrit[1]);ok(G.phase==='end'&&!G.runT&&run.done&&run.champ===S.cfg.b&&d.run.res[0][0].ga===0&&d.run.res[0][0].gb===3&&ecrit[0]==='fcstar27','lot 1 : match arrêté enregistré, l\'adversaire est qualifié',JSON.stringify(run.res[0][0]));S.cfg.run=null}
+/* ---------- lot 2 : même décision dans les deux camps aux limites de la surface ---------- */
+if(lot(2)){const G=match(),bord=16.56,large=20.22;let n=0,ecart=0,mal=0,ex='';
+  /* contact voulu (a depuis la ligne de but, e depuis l'axe) ; le fautif est à 1 m de la victime dans la direction (ux, uy) */
+  const juge=(c,a,e,ux,uy)=>{const tm=G.teams[c],f=tm.pl[3],v=S.other(tm).pl[9],va=a-ux*.35,ve=e-uy*.35;met(tm,v,va,34+ve);met(tm,f,va+ux,34+ve+uy);return L.foulPen(f,v)};
+  for(const mi of[1,2]){if(mi===2)for(const t of G.teams)t.dir*=-1;
+    for(const[a,e]of[[bord,0],[bord,7.3],[bord,-13.37],[8,large],[8,-large],[2.5,large],[bord,large],[bord,-large]])for(const d of[-.01,0,.01])for(let k=0;k<16;k++){
+      const t=k*Math.PI/8,ux=Math.cos(t),uy=Math.sin(t),A=a+(a===bord?d:0),B=e+(Math.abs(e)===large?Math.sign(e)*d:0),att=d<=0,r=[0,1].map(c=>juge(c,A,B,ux,uy));n++;
+      if(r[0]!==r[1])ecart++;if(r[0]!==att||r[1]!==att){mal++;ex=ex||`${A.toFixed(2)} ; ${B.toFixed(2)}`}}}
+  ok(ecart===0&&mal===0,'lot 2 : lignes, angles, positions miroir et ±1 cm, même décision et bonne décision',`${n} contacts par camp, ${ecart} écarts entre camps, ${mal} erreurs${ex?', ex. '+ex:''}`);
+  // cas de l'issue 55 : victime à 16,91 m, fautif 1 m plus près du but ; reprise jouée par le moteur
+  for(const c of[0,1])for(const[a,t]of[[16.90,'pen'],[16.91,'pen'],[16.92,'free']]){const G=match(),tm=G.teams[c],f=tm.pl[3],v=S.other(tm).pl[9];met(tm,v,a);met(tm,f,a-1);porte(v);file.push(.99,.99,.99,.99);L.foul(f,v,1);file.length=0;for(let i=0;i<600&&!G.spOn;i++)pas(h);
+    ok(G.spOn&&G.spOn.type===t&&G.spOn.tm===v.team,`lot 2, camp ${'AB'[c]} : victime à ${a.toFixed(2)} m, ${t==='pen'?'penalty':'coup franc'} pour l'attaque`,G.spOn&&G.spOn.type)}}
 //FIN
 console.log(fails?fails+' échec(s)':'Tout est bon');process.exit(fails?1:0);
