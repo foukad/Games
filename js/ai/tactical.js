@@ -140,7 +140,7 @@ function think(){
     else if(b.owner.team!==tm){
       const o=b.owner,tc=tm.tac||'eq',bA=tm.dir>0?o.x:PW-o.x,s=out.filter(p=>dispo(p)&&!isCtrl(p)).sort((a,c)=>dist(a,o)-dist(c,o));
       const near=tm.human&&out.some(p=>isCtrl(p)&&dispo(p)&&dist(p,o)<7);
-      const want2=G.time>(G.calmT||0)&&!o.locked&&(tm.human?(tm.sec||(cfg.d2!=='man'&&bA<42&&near)):(bA<{off:40,eq:28,def:24}[tc]&&s[0]&&dist(s[0],o)<3.5));
+      const want2=G.time>(G.calmT||0)&&!o.locked&&(tm.human?(tm.sec||tm.duo&&tm.p2.sec||(cfg.d2!=='man'&&bA<42&&near)):(bA<{off:40,eq:28,def:24}[tc]&&s[0]&&dist(s[0],o)<3.5));
       if(near){if(want2){tm.presser=tm.d2=s[0]||null;tm.cover=s[1]||null}else tm.cover=s[0]||null}
       else{tm.presser=s[0]||null;if(want2&&s[1]&&dist(s[1],o)<15){tm.d2=s[1];tm.cover=s[2]||null}else tm.cover=s[1]||null}
       // marquage individuel des attaquants dans notre moitié

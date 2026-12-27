@@ -86,8 +86,9 @@ function gkPoste(tm){const b=G.ball,gx=tm.dir>0?0:PW,bA=tm.dir>0?b.x:PW-b.x;
 const gkSol=p=>{const mo=p.m3&&p.m3.one;return !!mo&&/^(dive[LR]|gkblock|gkDiveJ|gkLow|gkmiss)$/.test(mo.n)&&G.time<mo.end-.2};
 /* gardien pris en main (P1.7) : le joueur décide du placement, du moment et du côté du plongeon ; l'IA ne déclenche plus rien.
    Elle garde les gestes déjà lancés, le relevé, la relance au bout de 6 s et les penalties (chemin existant, penSel). */
-function gkPrise(tm){if(G.meP){G.skTxt={p:G.meP,txt:'Gardien indisponible en carrière joueur',t:G.time};return}
-  tm.gkS=tm.gkS?0:1;tm.sec=false;tm.secT=null;tm.hint=tm.thru=null;if(G.spC&&G.spC.tm===tm)G.spC=null;if(G.fkA&&G.fkA.tm===tm)G.fkA=null;
+function gkPrise(tm,s=0){if(G.meP){G.skTxt={p:G.meP,txt:'Gardien indisponible en carrière joueur',t:G.time};return}
+  if(tm.gkS&&tm.gkS!==s+1){G.skTxt={p:tm.gk,txt:'Gardien déjà pris par ton partenaire',t:G.time};return}
+  tm.gkS=tm.gkS?0:s+1;tm.sec=false;tm.secT=null;tm.hint=tm.thru=null;if(G.spC&&G.spC.tm===tm)G.spC=null;if(G.fkA&&G.fkA.tm===tm)G.fkA=null;
   if(tm.ctrl){tm.ctrl.charge=0;tm.ctrl.pch=null}if(!tm.gkS)hooks.switchCtrl(tm,false);
   G.skTxt={p:tm.gk,txt:tm.gkS?'Gardien pris en main ('+['assisté','semi-assisté','manuel'][cfg.gkl||0]+')':'Gardien rendu à l’IA',t:G.time}}
 function gkPilote(tm,p,map,dt,first){

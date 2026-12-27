@@ -27,11 +27,11 @@ function ctlPlan(pv=cfg.mode!=='cpu'){const np=Math.min(2,padList().length),want
   if(pv&&R.a.dev==='kb'&&R.b.dev==='kb'){R.a.keys='L';R.b.keys='R'}else{if(R.a.dev==='kb')R.a.keys='A';if(R.b&&R.b.dev==='kb')R.b.keys='A'}
   return R}
 /* pj (match de compétition à deux joueurs) : chacun garde son appareil toute la compétition, même quand l'autre est spectateur.
-   ctl : [équipe, commandes, poste 1 ou 2] ; ix : manettes réservées à une place, par numéro physique (pollPads) */
+   ctl : [équipe, commandes, joueur 1 ou 2, rang dans l'équipe (1 : partenaire)] ; ix : manettes réservées à une place, par numéro physique (pollPads) */
 function ctlMaps(A,B,pj){const P=pj?ctlPlan(true):ctlPlan(),used=[P.a,P.b].filter(r=>r&&r.dev==='pad').map(r=>r.pad),free=[0,1].filter(i=>!used.includes(i)),ctl=[],pt={},L=padList(),ix={};for(const i of used)if(L[i])ix[i]=L[i].index;
   /* un joueur au clavier reçoit aussi une manette libre (même branchée ou détectée après le coup d'envoi) */
   for(const[sd,j]of[['a',1],['b',2]]){const r=P[sd];if(!r)continue;const tm=pj?(pj.A.includes(j)?A:pj.B.includes(j)?B:null):j===1?A:B,tc=TOUCH&&(j===1||!!pj&&!pj.A.includes(1)&&!pj.B.includes(1)),
-      m=r.dev==='pad'?mkMap(null,r.pad,tc):mkMap(r.keys,free.length?free.shift():null,tc);if(!tm)continue;ctl.push([tm,m,j]);if(m.pad!=null)pt[m.pad]=tm}
+      m=r.dev==='pad'?mkMap(null,r.pad,tc):mkMap(r.keys,free.length?free.shift():null,tc);if(!tm)continue;ctl.push([tm,m,j,ctl.some(e=>e[0]===tm)?1:0]);if(m.pad!=null)pt[m.pad]=tm}
   return{ctl,pt,ix}}
 const TOUCH=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;if(TOUCH)document.documentElement.classList.add('touch');
 const TVUA=/smart-?tv|tizen|web0s|webos|netcast|bravia|hbbtv|viera|aquos|philipstv|crkey|googletv|android tv|aft[a-z]|vidaa|roku/i.test(navigator.userAgent);
@@ -45,20 +45,33 @@ try{navigator.keyboard&&navigator.keyboard.getLayoutMap&&navigator.keyboard.getL
 function PADN(){try{return[...(navigator.getGamepads?navigator.getGamepads():[])].filter(Boolean).length}catch(e){return 0}}
 addEventListener('keydown',e=>{if(!G)return;const ovOn=!$('#ov').classList.contains('hidden');if(ovOn){const c=e.code,D={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1],KeyQ:[-1,0],KeyZ:[0,-1]}[c];
     if(D){e.preventDefault();padMove(D[0],D[1]);return}if(c==='Enter'||c==='Space'||c==='NumpadEnter'){e.preventDefault();const a=document.activeElement;if(a&&a.tagName==='BUTTON'&&padVisible(a))a.click();else padMove(0,1);return}if((c==='Escape'||c==='KeyP')&&G.paused&&!e.repeat){e.preventDefault();togglePause()}return}
-  if((e.code==='KeyT'||e.code==='KeyH')&&!e.repeat){const ks=e.code==='KeyH'?'R':'L',hit=G.ctl.find(([,m])=>m.lob&&m.lob.some(c=>KB[ks].lob.includes(c))),tm=hit?hit[0]:G.pj?null:G.A;if(tm&&tm.human)cycleTac(tm);return}if(GAMEKEYS.has(e.code)||e.code==='Escape'||e.code==='KeyP')e.preventDefault();if(e.code==='Escape'||e.code==='KeyP'){if(!e.repeat)togglePause();return}if(!K[e.code])E[e.code]=true;K[e.code]=true});
+  if((e.code==='KeyT'||e.code==='KeyH')&&!e.repeat){const ks=e.code==='KeyH'?'R':'L',hit=G.ctl.find(([,m])=>m.lob&&m.lob.some(c=>KB[ks].lob.includes(c))),tm=hit?decide(hit)?hit[0]:null:G.pj?null:G.A;if(tm&&tm.human)cycleTac(tm);return}if(GAMEKEYS.has(e.code)||e.code==='Escape'||e.code==='KeyP')e.preventDefault();if(e.code==='Escape'||e.code==='KeyP'){if(!e.repeat)togglePause();return}if(!K[e.code])E[e.code]=true;K[e.code]=true});
 addEventListener('keyup',e=>{K[e.code]=false;U[e.code]=true});
 addEventListener('blur',()=>{for(const k in K)K[k]=false;if(G&&!G.paused&&G.phase!=='end')togglePause()});
 addEventListener('pointerdown',e=>{if(!G||G.paused||!G.spC||!R3.pick)return;const w=R3.pick(e.clientX,e.clientY);if(!w)return;let best=null,bd=3.2;for(const q of G.spC.L){const d=Math.hypot(q.x-w.x,q.y-w.y);if(d<bd){bd=d;best=q}}
   if(best){e.preventDefault();e.stopPropagation();spGo(best,false)}},true);
-function human(tm,map,dt,first){
-  if(G.pen&&G.pen.team!==tm&&!G.penDive&&G.ball.owner&&G.ball.owner.locked){let iy=(any(map.d)?1:0)-(any(map.u)?1:0);if(map.touch&&TJ.on&&(TJ.x||TJ.y))iy=Math.abs(TJ.y)>.35?Math.sign(TJ.y):0;if(map.pad!=null&&GP[map.pad]&&Math.abs(GP[map.pad].y)>.35)iy=Math.sign(GP[map.pad].y);if(!G.penSel||G.penSel.tm!==tm)G.penSel={tm,y:0};if(iy)G.penSel.y=iy;else if(first&&(edge(map.pass)||edge(map.shoot)))G.penSel.y=0;return}
+/* tour d'un poste. Coopération : pour le poste 2, sa sélection et ses états prennent la place de ceux du poste 1 le temps du traitement ;
+   passes, changement de joueur, gestes et coups de pied arrêtés suivent ainsi le même code pour les deux. */
+const P2K=['sec','secT','asT','hint','hintT','thru'];
+function enPoste(tm,s,f){const ech=()=>{const c=tm.ctrl;tm.ctrl=tm.ctrl2;tm.ctrl2=c;for(const k of P2K){const v=tm[k];tm[k]=tm.p2[k];tm.p2[k]=v}};
+  if(s)ech();tm.act=s+1;try{f()}finally{tm.act=0;if(s)ech()}}
+function poste(tm,map,dt,first,s=0){if(!tm.duo){human(tm,map,dt,first,0);return}
+  // joueur exclu, devenu gardien, ou même joueur pour les deux postes : le plus proche du ballon le remplace
+  const b=G.ball,bon=p=>p&&p.role!=='GK'&&tm.pl.includes(p);if(!bon(tm.ctrl))tm.ctrl=hooks.nearestOut(tm,b.x,b.y,tm.ctrl2);if(!bon(tm.ctrl2)||tm.ctrl2===tm.ctrl)tm.ctrl2=hooks.nearestOut(tm,b.x,b.y,tm.ctrl);
+  enPoste(tm,s,()=>human(tm,map,dt,first,s))}
+/* poste qui joue la relance du gardien et choisit le côté sur penalty : celui qui l'a pris, sinon le premier présent */
+const gkQui=tm=>tm.gkS||(tm.abs&1?2:1);
+/* tactique commune en coopération : un seul décideur, le premier poste présent */
+const decide=e=>!e[3]||!!(e[0].abs&1);
+function human(tm,map,dt,first,s=0){
+  if(G.pen&&G.pen.team!==tm&&!G.penDive&&G.ball.owner&&G.ball.owner.locked){if(tm.duo&&gkQui(tm)!==s+1)return;let iy=(any(map.d)?1:0)-(any(map.u)?1:0);if(map.touch&&TJ.on&&(TJ.x||TJ.y))iy=Math.abs(TJ.y)>.35?Math.sign(TJ.y):0;if(map.pad!=null&&GP[map.pad]&&Math.abs(GP[map.pad].y)>.35)iy=Math.sign(GP[map.pad].y);if(!G.penSel||G.penSel.tm!==tm)G.penSel={tm,y:0};if(iy)G.penSel.y=iy;else if(first&&(edge(map.pass)||edge(map.shoot)))G.penSel.y=0;return}
   if(G.subRest&&G.time<G.subRest){const c=tm.ctrl;if(c){c.charge=0;c.pch=null;c.dvx=c.dvy=0}return}
   if(tm.ctrl&&tm.ctrl.locked&&tm.ctrl.spHold){const c=tm.ctrl;c.charge=0;c.pch=null;c.dvx=c.dvy=0;if(!G.skTxt||G.time-G.skTxt.t>1.5)G.skTxt={p:c,txt:'Attends : un joueur est encore dans le but',t:G.time};return}
   if(G.meP&&tm===G.meP.team&&tm.pl.includes(G.meP))tm.ctrl=G.meP;
-  if(first&&edge(map.gk))gkPrise(tm);
+  if(first&&edge(map.gk))gkPrise(tm,s);
   // gardien en possession : le joueur choisit la direction et le type de dégagement
-  {const b=G.ball,gk=tm.gk;if(gk&&b.owner===gk&&!G.meP&&!(G.spC&&G.spC.tm===tm)&&G.phase==='play'){gkHuman(tm,gk,map,first);return}
-    if(gk&&tm.gkS){gkPilote(tm,gk,map,dt,first);return}}
+  {const b=G.ball,gk=tm.gk;if(gk&&b.owner===gk&&(!tm.duo||gkQui(tm)===s+1)&&!G.meP&&!(G.spC&&G.spC.tm===tm)&&G.phase==='play'){gkHuman(tm,gk,map,first);return}
+    if(gk&&tm.gkS===s+1){gkPilote(tm,gk,map,dt,first);return}}
   const c=tm.ctrl;if(!c||c.slide>0)return;const b=G.ball;
   let ix=(any(map.r)?1:0)-(any(map.l)?1:0),iy=(any(map.d)?1:0)-(any(map.u)?1:0),mg=1;if(map.touch&&TJ.on&&(TJ.x||TJ.y)){ix=TJ.x;iy=TJ.y;mg=Math.min(1,Math.hypot(ix,iy))}if(map.pad!=null&&GP[map.pad]&&(GP[map.pad].x||GP[map.pad].y)){ix=GP[map.pad].x;iy=GP[map.pad].y;mg=Math.min(1,Math.hypot(ix,iy))}const im=Math.hypot(ix,iy);if(im){ix/=im;iy/=im;if(tm.ctrl)tm.ctrl.stk=[ix,iy,G.time]}
   const own=b.owner===c,AS=cfg.assist??1;
@@ -118,14 +131,14 @@ function padSlots(L){if(!G||!G.padIx)return L;const X=G.padIx,R=[null,null],pris
   for(const i of[0,1])if(!R[i]){const g=L.find(q=>!pris.includes(q.index)&&!Object.values(X).includes(q.index));if(g){R[i]=g;pris.push(g.index);if(X[i]!=null)X[i]=g.index}}
   return R}
 /* manette perdue pendant le match : touches et jauges annulées (pas de tir fantôme), pause ; au retour, le poste est annoncé */
-function padVeille(R){if(!G||!G.padTeam)return;for(const i of[0,1]){const tm=G.padTeam[i];if(!tm)continue;const c=G.ctl.find(([,m])=>m.pad===i),j=c&&c[2]||(tm===G.A?1:2);
-    if(R[i]){if(G.padOk[i]===false){tm.abs=0;G.padMsg=null;banner('Manette rebranchée','Joueur '+j,2)}G.padOk[i]=true}
-    else if(G.padOk[i]){G.padOk[i]=false;for(const o of[K,E,U])for(const k in o)if(k.startsWith('Pad'+i+'_'))delete o[k];tm.gkCh=null;if(tm.ctrl){tm.ctrl.charge=0;tm.ctrl.pch=null;tm.ctrl.qs=0}
+function padVeille(R){if(!G||!G.padTeam)return;for(const i of[0,1]){const tm=G.padTeam[i];if(!tm)continue;const c=G.ctl.find(([,m])=>m.pad===i),j=c&&c[2]||(tm===G.A?1:2),s=c&&c[3]||0,bit=s+1;
+    if(R[i]){if(G.padOk[i]===false){tm.abs&=~bit;G.padMsg=null;banner('Manette rebranchée','Joueur '+j,2)}G.padOk[i]=true}
+    else if(G.padOk[i]){G.padOk[i]=false;for(const o of[K,E,U])for(const k in o)if(k.startsWith('Pad'+i+'_'))delete o[k];tm.gkCh=null;const q=s?tm.ctrl2:tm.ctrl;if(q){q.charge=0;q.pch=null;q.qs=0}
       G.padMsg='Manette du joueur '+j+' débranchée. Rebranche-la, elle reprendra sa place. Si tu reprends sans elle, '+(padSecours(c)?'le clavier la remplace.':"l'IA joue à sa place.");if(!G.paused&&G.phase!=='end')togglePause()}}}
 /* clavier de secours : seulement si aucun autre joueur ne s'en sert */
 const padSecours=c=>KBOK&&!G.ctl.some(e=>e!==c&&e[1].kb);
 /* reprise du match alors qu'une manette manque encore */
-function padReprise(){for(const c of G.ctl){const[tm,m]=c;if(m.pad==null||m.kb||m.touch||G.padOk[m.pad]!==false)continue;if(padSecours(c))c[1]=mkMap('A',m.pad,m.touch);else{tm.abs=1;tm.gkS=0}}G.padMsg=null}
+function padReprise(){for(const c of G.ctl){const[tm,m,,s=0]=c;if(m.pad==null||m.kb||m.touch||G.padOk[m.pad]!==false)continue;if(padSecours(c))c[1]=mkMap('A',m.pad,m.touch);else{tm.abs|=s+1;if(tm.gkS===s+1)tm.gkS=0}}G.padMsg=null}
 provideHooks({ get padReprise() { return padReprise; } });
 function pollPads(){
   const L=padSlots(padList());padVeille(L);
@@ -139,7 +152,7 @@ function pollPads(){
     for(const[k,j]of Object.entries(att?M.att:M.def))on[k]=on[k]||B(j);
     if(G&&!G.padInit)for(const k in on)on[k]=false;
     for(const k of S)padSet(pre+k,!!on[k]);
-    const p=PADPREV[i];if(B(9)&&!p[9]&&G&&G.padInit)togglePause();if(B(6)&&!p[6]&&G&&G.padInit&&G.phase!=='end'){const tm=(G.padTeam&&G.padTeam[i])||(G.pj?null:G.A);if(tm&&tm.human)cycleTac(tm)}PADPREV[i]=g.buttons.map((_,j)=>B(j));
+    const p=PADPREV[i];if(B(9)&&!p[9]&&G&&G.padInit)togglePause();if(B(6)&&!p[6]&&G&&G.padInit&&G.phase!=='end'){const e=G.ctl.find(([,m])=>m.pad===i),tm=e?decide(e)?e[0]:null:G.pj?null:G.A;if(tm&&tm.human)cycleTac(tm)}PADPREV[i]=g.buttons.map((_,j)=>B(j));
   }
   if(G&&!G.padInit&&!L.some(g=>g&&g.buttons.some(b=>b.pressed)))G.padInit=1;
 }
@@ -264,4 +277,4 @@ function kPadCap(){if(!KCAP||KCAP.t!=='pad'||$('#keyp').classList.contains('hidd
 $('#kmapBtn').addEventListener('click',()=>{KCAP=null;showKeys()});
 kApply();
 
-export { ctlPlan, ctlMaps, padSlots, padReprise, TOUCH, TVUA, KBOK, TJ, MAC, KLM, AZ, AZERTY0, KL, PADN, human, padSet, PADNB, padNorm, PADORD, padList, pollPads, selMove, selReady, selOn, SELPAD, selPads, padUI, padHelpUpd, padUI1, padBack, padVisible, padMove, menuStart, INFRAME, PADBLK, padDiag, DIAGB, DIAGK, DIAG, PADM, kApply, kName, KCAP, PACT, showKeys, kSet, pSet, kPadCap };
+export { ctlPlan, ctlMaps, padSlots, padReprise, TOUCH, TVUA, KBOK, TJ, MAC, KLM, AZ, AZERTY0, KL, PADN, human, poste, enPoste, padSet, PADNB, padNorm, PADORD, padList, pollPads, selMove, selReady, selOn, SELPAD, selPads, padUI, padHelpUpd, padUI1, padBack, padVisible, padMove, menuStart, INFRAME, PADBLK, padDiag, DIAGB, DIAGK, DIAG, PADM, kApply, kName, KCAP, PACT, showKeys, kSet, pSet, kPadCap };

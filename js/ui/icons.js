@@ -62,7 +62,7 @@ function icons(root){
 }
 for(const b of document.querySelectorAll('#home .tile')){const h=b.dataset.h||'',c=COMPI[h.slice(5)];h.startsWith('comp:')&&c?art(b,c[0],c[1]):art(b,HOMEI[h])}
 for(const b of document.querySelectorAll('#comp button')){const c=COMPI[b.dataset.v];c&&art(b,c[0],c[1])}
-art($('#mCpu'),'cpu');art($('#mPvp'),'duo');
+art($('#mCpu'),'cpu');art($('#mPvp'),'duo');art($('#mCoop'),'duo');
 for(const[k,n]of[['main','whistle'],['line','lflag'],['var','tv']])art($(`#refRow [data-rr="${k}"]`),n);
 for(const id in SETI){const s=$('#'+id);s&&lead(s.closest('.opt'),SETI[id])}
 icons(document.querySelector('#set'));
