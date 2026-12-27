@@ -71,7 +71,8 @@ function human(tm,map,dt,first,s=0){
   if(first&&map.gk&&edge(map.gk))gkPrise(tm,s);
   // gardien en possession : le joueur choisit la direction et le type de dégagement
   {const b=G.ball,gk=tm.gk;if(gk&&b.owner===gk&&(!tm.duo||gkQui(tm)===s+1)&&!G.meP&&!(G.spC&&G.spC.tm===tm)&&G.phase==='play'){gkHuman(tm,gk,map,first);return}
-    if(gk&&tm.gkS===s+1){gkPilote(tm,gk,map,dt,first);return}}
+    if(gk&&tm.gkS===s+1){gkPilote(tm,gk,map,dt,first);return}
+    if(tm.gkC===s+1)return} // gardien contextuel : gkAI() a déjà joué ce pas, commandes comprises
   const c=tm.ctrl;if(!c||c.slide>0)return;const b=G.ball;
   let ix=(any(map.r)?1:0)-(any(map.l)?1:0),iy=(any(map.d)?1:0)-(any(map.u)?1:0),mg=1;if(map.touch&&TJ.on&&(TJ.x||TJ.y)){ix=TJ.x;iy=TJ.y;mg=Math.min(1,Math.hypot(ix,iy))}if(map.pad!=null&&GP[map.pad]&&(GP[map.pad].x||GP[map.pad].y)){ix=GP[map.pad].x;iy=GP[map.pad].y;mg=Math.min(1,Math.hypot(ix,iy))}const im=Math.hypot(ix,iy);if(im){ix/=im;iy/=im;if(tm.ctrl)tm.ctrl.stk=[ix,iy,G.time]}
   const own=b.owner===c,AS=cfg.assist??1;
@@ -133,7 +134,7 @@ function padSlots(L){if(!G||!G.padIx)return L;const X=G.padIx,R=[null,null],pris
 /* manette perdue pendant le match : touches et jauges annulées (pas de tir fantôme), pause ; au retour, le poste est annoncé */
 function padVeille(R){if(!G||!G.padTeam)return;for(const i of[0,1]){const tm=G.padTeam[i];if(!tm)continue;const c=G.ctl.find(([,m])=>m.pad===i),j=c&&c[2]||(tm===G.A?1:2),s=c&&c[3]||0,bit=s+1;
     if(R[i]){if(G.padOk[i]===false){tm.abs&=~bit;G.padMsg=null;banner('Manette rebranchée','Joueur '+j,2)}G.padOk[i]=true}
-    else if(G.padOk[i]){G.padOk[i]=false;for(const o of[K,E,U])for(const k in o)if(k.startsWith('Pad'+i+'_'))delete o[k];tm.gkCh=null;const q=s?tm.ctrl2:tm.ctrl;if(q){q.charge=0;q.pch=null;q.qs=0}
+    else if(G.padOk[i]){G.padOk[i]=false;for(const o of[K,E,U])for(const k in o)if(k.startsWith('Pad'+i+'_'))delete o[k];tm.gkCh=tm.gkPre=tm.gkAim=null;const q=s?tm.ctrl2:tm.ctrl;if(q){q.charge=0;q.pch=null;q.qs=0}
       G.padMsg='Manette du joueur '+j+' débranchée. Rebranche-la, elle reprendra sa place. Si tu reprends sans elle, '+(padSecours(c)?'le clavier la remplace.':"l'IA joue à sa place.");if(!G.paused&&G.phase!=='end')togglePause()}}}
 /* clavier de secours : seulement si aucun autre joueur ne s'en sert */
 const padSecours=c=>KBOK&&!G.ctl.some(e=>e!==c&&e[1].kb);

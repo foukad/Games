@@ -23,7 +23,7 @@ const CONF={A:['J1 sur J2','pvp','A',1,2],B:['J2 sur J1','pvp','B',1,2],C:['huma
 let der='';
 function match(conf,mi){const[,mode,,hA,hB]=CONF[conf];S.cfg.mode=mode;if(der!==conf+mi){etat=1;L.startGame();der=conf+mi;const G=S.G;if(mi===2){G.half=2;for(const t of G.teams)t.dir*=-1}
     G.A.human=hA;G.B.human=hB;if(!hA)G.ctl=[];G.PL0=G.teams.map(t=>t.pl.slice());G.N0=G.PL0.map(l=>l.map(q=>q.num))}
-  const G=S.G;G.teams.forEach((t,i)=>{t.pl=G.PL0[i].slice();t.pl.forEach((q,k)=>{q.num=G.N0[i][k]});/* numéros d'origine, un remplaçant prend celui du sortant */t.subReq=null;t.sec=false;t.secT=null;t.asT=9;
+  const G=S.G;G.teams.forEach((t,i)=>{t.pl=G.PL0[i].slice();t.pl.forEach((q,k)=>{q.num=G.N0[i][k]});/* numéros d'origine, un remplaçant prend celui du sortant */t.subReq=null;t.sec=false;t.secT=null;t.asT=9;t.gkC=0;t.gkN=0;t.gkF=-9;
     for(const q of t.pl){delete q.anim;Object.assign(q,{x:52.5,y:6+q.i*2.5,vx:0,vy:0,dvx:0,dvy:0,locked:false,spHold:false,stun:5,slide:0,slideHit:false,cool:0,yc:0,inj:0,skill:null,anim:null,wall:null,hand:false,charge:0,near:0,fat:0,sta:1})}t.gk.x=t.dir>0?1:PW-1;t.gk.y=34});
   Object.assign(G,{time:50,t:mi===2?G.dur*.6:50,live:50,phase:'play',phaseT:0,ko:null,koPass:null,spOn:null,spType:null,lastShot:0,next:null,injP:null,cardShow:null,pen:null,penDive:null,penSel:null,subS:null,advT:null,kq:null,thrW:null,prot:null,lu:null,goalT:-9});vide();return G}
 /* faute jouée par le moteur : (ax ; y) = lieu voulu du contact, en mètres depuis la ligne de but et depuis l'axe ; cote : direction victime -> fautif (repère du but) ;

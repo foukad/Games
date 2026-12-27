@@ -1,12 +1,13 @@
 /* Match : démarrage, machine à états (coups d'envoi, arrêts, buts, fautes, remplacements, fin), pas fixe 1/120 s, boucle requestAnimationFrame, initialisation. */
 import { provideHooks } from './state.js';
 import { $, clamp, dist, rnd } from './utils.js';
-import { GW, PH, PW } from '../config/constants.js';
+import { GY0, GY1, GW, PH, PW } from '../config/constants.js';
 import { E, G, KF, U, cfg, donne, edge, isCtrl, other, raf, save, setG, setKF, setRaf } from './state.js';
 import { HAIR, TEAMS, benchName, cd, flag } from '../data/teams.js';
 import { HM, MX, loadHM, loadMX } from '../animation/mixer.js';
 import { ballPhys } from '../physics/ball.js';
 import { autoSteal, movePl, steer } from '../physics/movement.js';
+import { gkContexte } from '../ai/goalkeeper.js';
 import { aiPlayer, aiTac, homePos, tacLbl, think } from '../ai/tactical.js';
 import { FX, R3, cam, draw, flares, flashes, initR3, prCap, resize, setFX } from '../rendering/scene.js';
 import { attackSwell, audio, boo, chant, cheer, claps, com, comBusy, consult, crowdOn, crowdUpd, drums, horn, hush, ooh, pick, say, sbPlay, setSnd, setVoiceOn, sfxKick, shout, snd, voiceOn, voxLoad, whistle } from '../audio/soundEngine.js';
@@ -155,6 +156,12 @@ function kickoff(tm){G.koPass=null;G.spOn=null;if(subHook(()=>kickoff(tm)))retur
   if(G.time<1||G.half===2&&!G.tifo2){G.tifoT=G.time-(G.time<1?0:0);if(G.half===2)G.tifo2=1}
   G.phase='play';banner("Coup d'envoi",G.time<1?`${tm.T.n} · ${wxLabel()}`:tm.T.n,G.time<1?2.4:1.4);whistle();G.cel=null;com(G.time<1?'start':G.half===2&&G.A.score+G.B.score===G.goalsAtHalf&&!G.saidSecond?(G.saidSecond=1,'second'):'kick',{tm});
 }
+/* écarte o à R mètres du point (x, y) sans jamais le sortir du terrain : dans sa direction s'il y a la place, sinon au plus près en tournant autour du point.
+   Joueur exactement sur le point : il part vers le centre du terrain. Point sur le terrain ou sur une ligne : une position intérieure existe toujours */
+function ecart(o,x,y,R){const m=.3,dx=o.x-x,dy=o.y-y,a=Math.hypot(dx,dy)>1e-3?Math.atan2(dy,dx):Math.atan2(34-y,52.5-x);
+  for(let k=0;k<=36;k++)for(const s of k?[1,-1]:[1]){const t=a+s*k*Math.PI/36,X=x+Math.cos(t)*R,Y=y+Math.sin(t)*R;if(X>=m&&X<=PW-m&&Y>=m&&Y<=PH-m){o.x=X;o.y=Y;return}}}
+/* six mètres : l'adversaire sort de la surface de tm par l'avant */
+function horsSurface(tm,o){const l=tm.dir>0?16.8:PW-16.8;if(inBox(tm,o.x,o.y)&&(tm.dir>0?o.x<l:o.x>l)){o.x=l;o.vx=0}}
 function setPiece(tm,type,x,y){if(type!=='pen'&&subHook(()=>setPiece(tm,type,x,y)))return;G.injP=null;if(type!=='throw'&&type!=='gk')G.lastSP=G.time;
   const b=G.ball,opp=other(tm);let tk,fx,fy;clearPen();G.koPass=null;b.offs=null;G.spType=type;for(const t of G.teams)for(const q of t.pl){q.wall=null;q.slide=0;q.stun=0}
   const gx=tm.dir>0?PW:0;
@@ -168,7 +175,9 @@ function setPiece(tm,type,x,y){if(type!=='pen'&&subHook(()=>setPiece(tm,type,x,y
   Object.assign(b,{x,y,z:0,vx:0,vy:0,vz:0,owner:tk,target:null,shot:false,lastTeam:tm,touch:tk});
   G.spOn={tm,type,x,y,tk};if(type==='corner')for(const t of G.teams)for(const q of t.pl){if(q===tk||q.role==='GK'||q.off)continue;const h=homePos(q),r=3+rnd()*6,a=rnd()*6.283;q.x=clamp(h[0]-tm.dir*Math.abs(Math.cos(a))*r,1,PW-1);q.y=clamp(h[1]+Math.sin(a)*r,2,PH-2);q.vx=q.vy=0}
   const Rr=type==='throw'?2.2:9.15;
-  for(const o of opp.pl){const d=Math.hypot(o.x-x,o.y-y);if(d<Rr){const k=Rr/(d||1);o.x=clamp(x+(o.x-x)*k,-2,PW+2);o.y=clamp(y+(o.y-y)*k,-2,PH+2)}}
+  for(const t of G.teams)for(const o of t.pl)if(o!==tk){o.x=clamp(o.x,.3,PW-.3);o.y=clamp(o.y,.3,PH-.3)} // déjà sorti du terrain au coup de sifflet : ramené au bord
+  for(const o of opp.pl){if(type==='gk'){horsSurface(tm,o);continue}
+    if(Math.hypot(o.x-x,o.y-y)<Rr){if(o.role==='GK'&&type!=='throw'){o.x=opp.dir>0?.3:PW-.3;o.y=clamp(o.y,GY0,GY1)}else ecart(o,x,y,Rr)}} // gardien trop près d'un coup franc : sur sa ligne, entre les poteaux
   if(type==='pen'){for(const t of G.teams)for(const q of t.pl){if(q===tk||q===opp.gk)continue;if(inBox(opp,q.x,q.y)||Math.hypot(q.x-x,q.y-y)<9.5){const ax=18+rnd()*4;q.x=tm.dir>0?PW-ax:ax;q.y=clamp(q.y,14,54)}}
     Object.assign(opp.gk,{x:tm.dir>0?PW-.3:.3,y:34,vx:0,vy:0})}
   if(type==='free'&&Math.hypot(gx-x,34-y)<32){const wx=x+fx*9.15,wy=y+fy*9.15,n=Math.hypot(gx-x,34-y)<22?4:3;
@@ -317,7 +326,7 @@ function celStep(p,tm,dt){const cp=G.celP;if(!cp)return;const since=G.time-G.goa
   else{if(since<.8||p.role==='GK')return;const hx=tm.dir>0?Math.min(p.x,48):Math.max(p.x,57);steer(p,hx,p.y,.32)}}
 function step(dt,first){
   G.time+=dt;const b=G.ball;if(G.rb&&(G.phase==='play'||G.phase==='goal'&&G.time-G.goalT<1.2))refRec();if(G.ref){refStep();if(G.ref.q)return}
-  if(G.phase!=='play'){G.live=0;G.adv=null;dueCards();G.phaseT-=dt;if(G.phase==='sub')subStep(dt);coachTick(dt);if(G.prot&&G.time>G.prot.until){for(const q of G.prot.S)q.protA=0;G.prot=null}for(const tm of G.teams)for(const p of tm.pl){p.dvx=p.dvy=0;if(G.prot&&G.prot.S.has(p)&&G.phase==='dead')protStep(p);else if(G.phase==='goal')celStep(p,tm,dt);else if(G.phase==='walk')walkStep(p);else if(G.phase==='sub')subPl(p);else if(G.phase==='dead'&&G.thrW){if(p===G.thrW.p)steer(p,G.thrW.x,G.thrW.y,Math.hypot(p.x-G.thrW.x,p.y-G.thrW.y)>4?1.05:.5);else if(p.thrT)steer(p,p.thrT.x,p.thrT.y,.7)}movePl(p,dt)}ballPhys(dt,false);
+  if(G.phase!=='play'){for(const t of G.teams)t.gkC=0;G.live=0;G.adv=null;dueCards();G.phaseT-=dt;if(G.phase==='sub')subStep(dt);coachTick(dt);if(G.prot&&G.time>G.prot.until){for(const q of G.prot.S)q.protA=0;G.prot=null}for(const tm of G.teams)for(const p of tm.pl){p.dvx=p.dvy=0;if(G.prot&&G.prot.S.has(p)&&G.phase==='dead')protStep(p);else if(G.phase==='goal')celStep(p,tm,dt);else if(G.phase==='walk')walkStep(p);else if(G.phase==='sub')subPl(p);else if(G.phase==='dead'&&G.thrW){if(p===G.thrW.p)steer(p,G.thrW.x,G.thrW.y,Math.hypot(p.x-G.thrW.x,p.y-G.thrW.y)>4?1.05:.5);else if(p.thrT)steer(p,p.thrT.x,p.thrT.y,.7)}movePl(p,dt)}ballPhys(dt,false);
     if(G.phase==='walk'&&G.time-G.walkT>1.5&&G.phaseT>.5&&G.teams.every(t=>t.pl.every(p=>!p.wk||Math.hypot(p.wk.x-p.x,p.wk.y-p.y)<3)))G.phaseT=.5;
     if(G.phase==='walk'&&first&&G.time-G.walkT>1&&G.ctl.some(([,m])=>edge(m.pass)||edge(m.shoot)))G.phaseT=Math.min(G.phaseT,.15);
     if(G.phase==='sub'&&first&&G.subS){const pp=padPressed();if(pp&&!G.subPb)G.subSkip=1;G.subPb=pp}
@@ -331,9 +340,9 @@ function step(dt,first){
     for(const t of G.teams)for(const q of t.pl){if(q===tk||q.off)continue;if(Math.abs(q.y-PH/2)<GW/2+1&&(q.x<-.3||q.x>PW+.3)){wait=true;q.x+=(q.x<0?1:-1)*4*dt;q.vx=0}}
     const S=G.spOn;if(wait||S.w)S.w=(S.w||0)+dt;if(wait&&S.w<4){tk.lockT=Math.min(tk.lockT,0);tk.spHold=true}else tk.spHold=false}
   if(G.spOn){const S=G.spOn,opp=other(S.tm);for(const o of opp.pl){if(o.role==='GK'&&S.type!=='gk')continue;
-    if(S.type==='gk'){if(inBox(S.tm,o.x,o.y)){const lim=S.tm.dir>0?16.8:PW-16.8;if(Math.abs(o.y-34)<20.16&&(S.tm.dir>0?o.x<lim:o.x>lim)){o.x=lim;o.vx=0}}continue}
-    const R0=S.type==='throw'?2:S.type==='pen'?0:9.15;if(!R0)continue;const dx=o.x-S.x,dy=o.y-S.y,d=Math.hypot(dx,dy);if(d<R0-.05){const k=R0/(d||1);o.x=clamp(S.x+dx*k,-2,PW+2);o.y=clamp(S.y+dy*k,-2,PH+2);o.vx*=.3;o.vy*=.3}}}
-  {const go=b.owner;if(go&&go.role==='GK'&&go.hand)for(const o of other(go.team).pl){const dx=o.x-go.x,dy=o.y-go.y,d=Math.hypot(dx,dy);if(d<4){const k=4/(d||1);o.x=go.x+dx*k;o.y=go.y+dy*k;o.vx*=.3;o.vy*=.3}}}
+    if(S.type==='gk'){horsSurface(S.tm,o);continue}
+    const R0=S.type==='throw'?2:S.type==='pen'?0:9.15;if(!R0||Math.hypot(o.x-S.x,o.y-S.y)>=R0-.01)continue;ecart(o,S.x,S.y,R0);o.vx*=.3;o.vy*=.3}}
+  {const go=b.owner;if(go&&go.role==='GK'&&go.hand)for(const o of other(go.team).pl)if(Math.hypot(o.x-go.x,o.y-go.y)<4){ecart(o,go.x,go.y,4);o.vx*=.3;o.vy*=.3}}
   const KT=G.ko||G.koPass;if(KT)for(const t of G.teams)for(const p of t.pl){if(p.role==='GK'||p===b.owner)continue;const lim=t.dir>0?52.2:52.8;if(G.ko&&(t.dir>0?p.x>lim:p.x<lim)){p.x=lim;if(p.vx*t.dir>0)p.vx=0}
     if(t!==KT){const dx=p.x-52.5,dy=p.y-34,d=Math.hypot(dx,dy);if(d<9.15){const k=9.15/(d||1);p.x=52.5+(dx||-t.dir*.01)*k;p.y=34+dy*k;p.vx*=.3;p.vy*=.3}}}
 if(b.owner)b.owner.team.st.po+=dt;
@@ -348,6 +357,7 @@ if(b.owner)b.owner.team.st.po+=dt;
   if(first&&b.owner&&G.time-G.lastCom>9){const o=b.owner,ax=o.team.dir>0?o.x:PW-o.x;com(ax>72?'box':'idle',{tm:o.team,p:o})}
   if(first&&((G.tacT=(G.tacT||0)-dt)<=0)){G.tacT=2;for(const tm of G.teams)aiTac(tm)}
   think();
+  for(const tm of G.teams)if(tm.human)gkContexte(tm,first);
   for(const tm of G.teams)for(const p of tm.pl)if(!isCtrl(p))aiPlayer(p,dt);
   for(const[tm,map,,s=0]of G.ctl)if(!(tm.abs&(s+1)))poste(tm,map,dt,first,s);
   autoSteal(dt);
