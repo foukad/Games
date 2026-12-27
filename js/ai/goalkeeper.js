@@ -1,7 +1,7 @@
 /* IA du gardien : placement, plongeons, sorties, relances. */
 import { hooks, provideHooks } from '../core/state.js';
 import { clamp, dist, rnd } from '../core/utils.js';
-import { GY0, GY1, PW } from '../config/constants.js';
+import { GY0, GY1, PH, PW } from '../config/constants.js';
 import { G, KF, any, edge, other } from '../core/state.js';
 import { ballStep, gkReach, kick, passTo, possess, predict } from '../physics/ball.js';
 import { steer } from '../physics/movement.js';
@@ -30,16 +30,28 @@ function gkRelease(p,hand){if(p.wu)return;p.team.gkRelT=G.time;const tm=p.team,o
 /* le gardien ne sort sur un ballon libre que s'il y arrive avant tout adversaire et peut le prendre à la main */
 /* relance courte du gardien : coéquipier démarqué dans la direction visée, à portée de main (ou de passe au sol) */
 function gkShortT(gk,dx,dy,maxD){const tm=gk.team,opp=other(tm);let best=null,bs=-1e9;for(const m of tm.pl){if(m===gk||m.off)continue;const vx=m.x-gk.x,vy=m.y-gk.y,d=Math.hypot(vx,vy);if(d<6||d>maxD)continue;const al=(vx*dx+vy*dy)/d;if(al<.2)continue;let fr=99;for(const o of opp.pl)fr=Math.min(fr,dist(o,m),hooks.segD(o,gk,m)*1.6);if(fr<1.8)continue;const sc=al*12+Math.min(fr,9)*2-Math.abs(d-18)*.25;if(sc>bs){bs=sc;best=m}}return best}
-function gkHuman(tm,gk,map,first){if(gk.wu)return;let ix=(any(map.r)?1:0)-(any(map.l)?1:0),iy=(any(map.d)?1:0)-(any(map.u)?1:0);if(map.touch&&hooks.TJ.on&&(hooks.TJ.x||hooks.TJ.y)){ix=hooks.TJ.x;iy=hooks.TJ.y}if(map.pad!=null&&hooks.GP[map.pad]&&(hooks.GP[map.pad].x||hooks.GP[map.pad].y)){ix=hooks.GP[map.pad].x;iy=hooks.GP[map.pad].y}
+/* gardien du joueur : Passe / Geste = relance courte ; Tir ou Lob = dégagement. Appui court : vers un coéquipier dans l'axe visé ;
+   appui maintenu : la jauge fixe la longueur (22 à 65 m) et le ballon part exactement là où il vise, même sans coéquipier */
+function gkSpace(gk,dx,dy,D){const b=G.ball;let k=D;if(dx)k=Math.min(k,((dx>0?PW-3:3)-b.x)/dx);if(dy)k=Math.min(k,((dy>0?PH-3:3)-b.y)/dy);k=Math.max(k,4);
+  const x=b.x+dx*k,y=b.y+dy*k;let m=null,bd=5;for(const q of gk.team.pl){if(q===gk||q.off||q.stun>0)continue;const d=Math.hypot(q.x-x,q.y-y);if(d<bd){bd=d;m=q}}
+  passTo(gk,m||{x,y,vx:0,vy:0,libre:true},'lob');G.skTxt={p:gk,txt:m?'Dégagement vers '+(m.name||'un coéquipier'):"Dégagement dans l'espace",t:G.time}}
+function gkHuman(tm,gk,map,first){if(gk.wu)return;
+  // nouvelle possession (hold repart de 0) : la visée et la jauge précédentes ne comptent plus
+  if(!(gk.hold>=tm.gkH)){tm.gkAim=null;tm.gkCh=null}tm.gkH=gk.hold;
+  let ix=(any(map.r)?1:0)-(any(map.l)?1:0),iy=(any(map.d)?1:0)-(any(map.u)?1:0);if(map.touch&&hooks.TJ.on&&(hooks.TJ.x||hooks.TJ.y)){ix=hooks.TJ.x;iy=hooks.TJ.y}if(map.pad!=null&&hooks.GP[map.pad]&&(hooks.GP[map.pad].x||hooks.GP[map.pad].y)){ix=hooks.GP[map.pad].x;iy=hooks.GP[map.pad].y}
   const im=Math.hypot(ix,iy);if(im){ix/=im;iy/=im;tm.gkAim=[ix,iy]}const A=tm.gkAim||[tm.dir,0],dx=A[0],dy=A[1];
-  if(!tm.gkTip||G.time-tm.gkTip>40){tm.gkTip=G.time;G.skTxt={p:gk,txt:gk.hand?'Gardien : Passe = à la main · Geste = passe au pied · Tir ou Lob = dégagement':'Gardien : Passe = relance courte · Tir ou Lob = dégagement long',t:G.time}}
+  if(!tm.gkTip||G.time-tm.gkTip>40){tm.gkTip=G.time;G.skTxt={p:gk,txt:gk.hand?'Gardien : Passe = à la main · Geste = passe au pied · Tir ou Lob = dégagement (maintenir : plus loin)':'Gardien : Passe = relance courte · Tir ou Lob = dégagement long (maintenir : plus loin)',t:G.time}}
   if(G.time-(tm.hintT||0)>.12){tm.hintT=G.time;const r=hooks.pickPass(gk,dx,dy,false);tm.hint=r?r.m:null}
   if(!first||gk.stun>0||(gk.hold||0)<.45)return;
-  const short=edge(map.pass),long=edge(map.lob)||edge(map.shoot)||edge(map.thru),foot=edge(map.skill);if(!short&&!long&&!foot)return;tm.gkRelT=G.time;
+  const short=edge(map.pass),foot=edge(map.skill);if(edge(map.lob)||edge(map.shoot)||edge(map.thru))tm.gkCh=G.time;
+  if(!short&&!foot){if(tm.gkCh==null)return;const h=G.time-tm.gkCh,D=22+43*clamp((h-.12)/.9,0,1);
+    if((any(map.lob)||any(map.shoot)||any(map.thru))&&h<=1.15){if(h>=.15)G.skTxt={p:gk,txt:'Dégagement : '+Math.round(D)+' m',t:G.time};return}
+    tm.gkCh=null;tm.gkRelT=G.time;if(h>=.15){gkSpace(gk,dx,dy,D);return}}
+  tm.gkCh=null;tm.gkRelT=G.time;
   if(foot){const r0=gkShortT(gk,dx,dy,36),r=r0?{m:r0}:hooks.pickPass(gk,dx,dy,false);gk.hand=false;if(r){passTo(gk,r.m,dist(gk,r.m)>30?'lob':'ground');G.skTxt={p:gk,txt:'Relance au pied vers '+(r.m.name||'un coéquipier'),t:G.time}}else kick(gk,dx*16,dy*16,0);return}
   if(short){const r0=gkShortT(gk,dx,dy,gk.hand?32:30),r=r0?{m:r0}:hooks.pickPass(gk,dx,dy,false);if(r){passTo(gk,r.m,gk.hand&&dist(gk,r.m)>20?'lob':undefined);G.skTxt={p:gk,txt:(gk.hand?'Relance à la main vers ':'Relance courte vers ')+(r.m.name||'un coéquipier'),t:G.time}}else kick(gk,dx*15,dy*15,gk.hand?1.5:0);return}
-  let best=null,bs=-1e9;for(const m of tm.pl){if(m===gk)continue;const vx=m.x-gk.x,vy=m.y-gk.y,d=Math.hypot(vx,vy);if(d<18)continue;const al=(vx*dx+vy*dy)/d;if(al<.75)continue;let fr=99;for(const o of other(tm).pl)fr=Math.min(fr,dist(o,m));const sc=al*30+Math.min(fr,8)*2+Math.min(d,60)*.15;if(sc>bs){bs=sc;best=m}}
-  if(best){passTo(gk,best,'lob');G.skTxt={p:gk,txt:'Dégagement long vers '+(best.name||'un coéquipier'),t:G.time}}else kick(gk,dx*24,dy*24,9)}
+  let best=null,bs=-1e9;for(const m of tm.pl){if(m===gk)continue;const vx=m.x-gk.x,vy=m.y-gk.y,d=Math.hypot(vx,vy);if(d<18)continue;const al=(vx*dx+vy*dy)/d;if(al<(tm.gkAim?.9:.75))continue;let fr=99;for(const o of other(tm).pl)fr=Math.min(fr,dist(o,m));const sc=al*30+Math.min(fr,8)*2+Math.min(d,60)*.15;if(sc>bs){bs=sc;best=m}}
+  if(best){passTo(gk,best,'lob');G.skTxt={p:gk,txt:'Dégagement long vers '+(best.name||'un coéquipier'),t:G.time}}else gkSpace(gk,dx,dy,48)}
 function protGK(){const b=G.ball;if(b.owner||b.z>2.4)return false;for(const tm of G.teams){const gk=tm.gk;if(!gk||gk.stun>0||G.time-(gk.claim||-9)>.9)continue;const bA=tm.dir>0?b.x:PW-b.x;if(bA>6.5||Math.abs(b.y-34)>10)continue;
   for(const o of other(tm).pl){if(o.stun>0||dist(o,b)>.95||dist(o,gk)>1.7||!(dist(gk,b)<1.9))continue;G.skTxt={p:gk,txt:'Faute sur le gardien',t:G.time};hooks.foul(o,gk,1);return true}}return false}
 function gkClaim(p){const tm=p.team,b=G.ball,gx=tm.dir>0?0:PW,opp=other(tm),sg=hooks.maxSpd(p)*1.15;let tG=null,q=null;
