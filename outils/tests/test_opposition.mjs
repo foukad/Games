@@ -3,6 +3,7 @@
    résultat, qualification ou classement, élimination, sauvegarde et reprise, anciennes sauvegardes.
    Usage : node outils/tests/test_opposition.mjs [famille...]   (Node 22, sans navigateur) */
 import{L,S,I,M,TEAMS,pool,COMPS,coffre,pads,ok,fin,graine,vide,pas,libre,PW}from'./banc.mjs';
+import{NAMES,myTeamObj}from'../../js/data/teams.js';
 const{cfg}=S,copie=o=>JSON.parse(JSON.stringify(o)),relit=()=>JSON.parse(coffre.fcstar27);
 export function lance(c,{lib=false,mode='pvp',g=18,inv=0}={}){cfg.comp=c;cfg.runs={};cfg.run=null;cfg.troph=[];cfg.lib=lib;cfg.mode=mode;const P=pool(c);cfg.a=P[inv];cfg.b=P[1-inv];graine(g);M.startRun();return cfg.run}
 /* mène le match en cours à son terme : à chaque période, buts[période] = suite de 'A' et 'B'. Chaque but est marqué par un vrai ballon qui franchit la ligne attaquée par l'équipe */
@@ -53,6 +54,9 @@ FAM.prolongation=()=>{const duel=(g=18)=>{const run=lance('cdf',{g});return[run,
   {const run=lance('can'),k=M.duoDus(run)[0];M.playDuo(run,k,M.duoCamps(run,k));const m=match({});S.setG(null);ok(m.vus.join()==='1,2'&&!m.sc[2],'phase de groupes : nul conservé, sans prolongation')}
   {cfg.mode='pvp';M.confDuo(0,1,[0,1]);const run=lance('cdf',{mode:'coop'}),k=M.duoDus(run)[0];joue(run,k,M.duoCamps(run,k),{3:'A'});ok((run.res[0]||run.pre)[k].ap===1,'coopération : prolongation aussi')}
   {const[run,k]=duel();M.playDuo(run,k,M.duoCamps(run,k));const G=S.G;Object.assign(G,{half:3,t:G.dur*97/90});const a=L.clk()+' '+L.clkS();G.t=G.dur*106.5/90;const b=L.clk()+' '+L.clkS();G.half=4;G.t=G.dur*121.5/90;ok(a==="97' 97:00"&&b==="105'+2 105:00 +1:30"&&L.clk()==="120'+2",'horloge de la prolongation',a+' ; '+b+' ; '+L.clk());S.setG(null)}};
+/* ---------- tournoi libre, avec des équipes créées par le joueur ---------- */
+FAM.libre=()=>{const n=TEAMS.length,m=c=>myTeamObj({c,n:'Club '+c,nat:'FRA',c1:'#aa0000',c2:'#ffffff',s:[80,80,80,80,80],r:TEAMS[0].r?TEAMS[0].r.slice():[]});TEAMS.push(m('MY1'),m('MY2'));NAMES.MY1=NAMES.FRA.slice();NAMES.MY2=NAMES.FRA.slice();
+  famille('tournoi libre','my');cfg.comp='my';cfg.runs={};cfg.run=null;cfg.troph=[];cfg.lib=false;cfg.mode='pvp';cfg.a=n;cfg.b=n+1;graine(2);M.startRun();const run=cfg.run,k=versDuel(run),r=run.round,x=joue(run,k,M.duoCamps(run,k),{1:'B',2:'B'}),y=resu(run,r,k);ok(!x.faux&&de(y,n+1)[0]===2&&de(y,n)[0]===0,'tournoi libre : deux équipes créées s’affrontent, résultat juste');TEAMS.length=n;delete NAMES.MY1;delete NAMES.MY2};
 /* ---------- familles ---------- */
 const LISTE={
   internationales:['wc','euro','can','copa','nat'],
