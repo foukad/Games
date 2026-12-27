@@ -62,6 +62,8 @@ function passTo(p,m,type){
   if(lob){const vz=clamp(D*.27,4,11),T=2*vz/9.8,v=D*.72/(T*(1-.1*T));kick(p,ex*v,ey*v,vz,(rnd()-.5)*.2)}
   else{const v=Math.min(26,((type==='through'?6:4.5)+KF*D*1.08)*(G.pwK||1));kick(p,ex*v,ey*v,0)}
   if(lob&&p.m3)p.ka=.32;
+  // dégagement du gardien dans l'espace : le coéquipier (pas hors-jeu) le plus proche du point visé devient le receveur
+  if(m.libre){const X=m;m=null;for(const q of tm.pl)if(q!==p&&!q.off&&!(q.stun>0)&&!(b.offs&&b.offs.includes(q))&&(!m||dist(q,X)<dist(m,X)))m=q;if(!m)return}
   {const ax=tm.dir>0?p.x:PW-p.x,prog=(m.x-p.x)*tm.dir;if(!lob&&p.role!=='GK'&&!p.locked&&D<22&&prog>-4&&ax>30&&ax<88&&rnd()<.55){const sd=Math.sign(p.y-m.y)||(m.y<34?1:-1),ry=clamp(m.y+sd*(4+rnd()*4),5,63);p.wgo={t:G.time+3,x:clamp(m.x+tm.dir*(7+rnd()*6),2,PW-2),y:ry};m.retP={p,t:G.time+3.4}}}
   b.target=m;tm.st.pa++;try{hooks.comNarr(p,m,type)}catch(e){}if(tm.human&&m.role!=='GK')tm.ctrl=m;
 }
