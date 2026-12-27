@@ -279,7 +279,10 @@ function slideStep(p,dt){
   p.slide-=dt;const f=Math.exp(-2.4*dt);p.vx*=f;p.vy*=f;p.x=clamp(p.x+p.vx*dt,-3,PW+3);p.y=clamp(p.y+p.vy*dt,-3,PH+3);/* bloqué à 3 m hors du terrain : on annule la vitesse vers l'extérieur, sinon il court sur place */if((p.x<=-3&&p.vx<0)||(p.x>=PW+3&&p.vx>0))p.vx=0;if((p.y<=-3&&p.vy<0)||(p.y>=PH+3&&p.vy>0))p.vy=0;
   if(p.slide<=0){p.slide=0;p.stun=.45;return}
   if(p.slideHit||G.phase!=='play')return;
-  const b=G.ball,c=b.owner;
+  const b=G.ball,c=b.owner,k=b.kicker;
+  // tacle en retard : le ballon est parti depuis moins d'1 s, hors de portée, et la glissade percute celui qui l'a joué (0,6 m entre les corps : les jambes
+  // se touchent vraiment, voir test_tacle_tardif.js). Mêmes probabilités que le contact sans ballon sur un porteur, plus bas.
+  if(k&&k!==c&&k.team!==p.team&&k.role!=='GK'&&!k.locked&&G.time-b.kt<1&&dist(p,b)>=1&&dist(p,k)<.6){const d=dist(p,k),behind=(k.fx*(p.x-k.x)+k.fy*(p.y-k.y))/(d||1)<-.3;p.slideHit=true;if(rnd()<(behind?.6:.3))foul(p,k,behind?2:1);return}
   if(c&&c.team!==p.team&&!c.locked&&c.role!=='GK'){
     const db=dist(p,b),dp=dist(p,c),behind=(c.fx*(p.x-c.x)+c.fy*(p.y-c.y))/(dp||1)<-.3;
     if(db<1){p.slideHit=true;let ch=.55+(p.team.T.s[2]-c.team.T.s[1])*.02;if(!p.team.human)ch+=[-.12,0,.06][G.diff];

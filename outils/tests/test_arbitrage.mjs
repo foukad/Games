@@ -2,7 +2,7 @@
 /* Tests déterministes de l'arbitrage (P1.4-D, issue 55) : exclusions, limites de la surface, avantage, occasion manifeste, tacle tardif.
    Usage : node outils/tests/test_arbitrage.mjs   (Node 22, sans navigateur : vrai step() à 120 Hz)
    JS=/chemin/js/ teste une autre version du jeu ; LOT=1 ne joue qu'un lot. */
-let etat=1;const file=[];Math.random=()=>{if(file.length)return file.shift();etat=(Math.imul(1664525,etat)+1013904223)>>>0;return etat/4294967296}; // file : prochains tirages imposés
+let etat=1,fixe=null,nf=0;const file=[];Math.random=()=>{if(fixe!=null&&++nf%8)return fixe;if(file.length)return file.shift();etat=(Math.imul(1664525,etat)+1013904223)>>>0;return etat/4294967296}; // file : prochains tirages imposés ; fixe : tirage constant, sauf un sur huit (les choix « différent du précédent » bouclent sinon)
 // DOM neutre : n'importe quel élément accepte tout (rendu, menus et sons absents)
 const el=new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?h=>h==='number'?0:'':k===Symbol.iterator?function*(){}:k==='then'?undefined:k==='length'?0:k in t&&k!=='name'?t[k]:el,set:(t,k,v)=>{t[k]=v;return true},apply:()=>el,construct:()=>el}),rien=()=>{},faux=function(){return el};
 for(const[k,v]of Object.entries({location:{search:'',href:'http://x/',hostname:'x',hash:''},localStorage:{getItem:()=>null,setItem:rien,removeItem:rien},navigator:{userAgent:'',platform:'',language:'fr',getGamepads:()=>[],maxTouchPoints:0},window:globalThis,self:globalThis,
@@ -101,5 +101,16 @@ if(lot(4))for(const mi of[1,2])for(const c of[0,1]){const N=`lot 4, camp ${'AB'[
   cas('dans la surface, ballon jouable : penalty et jaune',{a:11},'pen jaune');
   cas('dans la surface, ballon hors de portée du fautif : penalty et rouge',{a:11,fd:1.3,ballon:1},'pen rouge');
   cas('dans la surface, sans occasion manifeste : penalty sans carton',{a:11,av:-1},'pen sans carton')}
+/* ---------- lot 5 : tacle glissé en retard (contact avec le modèle 3D : test_tacle_tardif.js) ---------- */
+if(lot(5))for(const mi of[1,2])for(const c of[0,1]){const N=`lot 5, camp ${'AB'[c]}, mi-temps ${mi} : `;
+  /* ballon parti depuis `del` s, 5 m plus loin ; glissade depuis dx (vers la victime immobile), décalée de dy */
+  const glisse=({del=.2,dx=1.5,dy=0,ballon=5,tir=.1,cote=1,mate=false}={})=>{const G=match({mi}),tm=G.teams[c],att=S.other(tm),f=tm.pl[3],v=att.pl[9],d=att.dir;for(const t of G.teams)for(const q of t.pl)q.stun=99;met(tm,v,50,34,{stun:99});v.fx=d;v.fy=0;met(tm,f,50,34+dy);f.x=v.x+cote*d*dx;
+    Object.assign(G.ball,{x:v.x+d*ballon,y:34,vx:0,vy:0,owner:null,kicker:v,touch:v,lastTeam:att,kt:G.time-del});if(mate){const m=att.pl[10];m.x=G.ball.x+.3;m.y=34;m.dec=99;G.ball.owner=m}
+    L.startSlide(f,-cote*d,0);fixe=tir;nf=0;pas(.55);fixe=null;return tm.st.fo};
+  ok(glisse()===1&&glisse({cote:-1})===1&&glisse({mate:true})===1,N+'contact après le départ du ballon (face, dos, ballon déjà chez un partenaire) : faute');
+  ok(glisse({dy:.8})===0&&glisse({dx:-1.5})===0,N+'passage à côté ou dans l\'autre sens : aucune faute');
+  ok(glisse({del:1.2})===0,N+'ballon parti depuis longtemps : pas un tacle en retard');
+  ok(glisse({ballon:.6})===0,N+'ballon touché par la glissade : pas de faute');
+  ok(glisse({tir:.31})===0&&glisse({tir:.59,cote:-1})===1&&glisse({tir:.61,cote:-1})===0,N+'probabilités existantes reprises (30 % de face, 60 % dans le dos)')}
 //FIN
 console.log(fails?fails+' échec(s)':'Tout est bon');process.exit(fails?1:0);
