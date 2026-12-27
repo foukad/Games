@@ -88,6 +88,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node outils/tests/test_cooperation.mjs
 
+      - name: test_remises
+        if: ${{ !cancelled() }}
+        run: node outils/tests/test_remises.mjs
+
       - name: test_ballon
         if: ${{ !cancelled() }}
         env:
