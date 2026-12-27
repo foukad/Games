@@ -56,6 +56,7 @@ FAM.prolongation=()=>{const duel=(g=18)=>{const run=lance('cdf',{g});return[run,
 /* ---------- familles ---------- */
 const LISTE={
   internationales:['wc','euro','can','copa','nat'],
+  europeennes:['ldc','uel'],
 };
 for(const[f,L]of Object.entries(LISTE))FAM[f]=()=>L.forEach(c=>famille(f,c));
 const choix=process.argv.slice(2);for(const f of choix.length?choix:Object.keys(FAM))FAM[f]();
