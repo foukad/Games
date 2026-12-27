@@ -54,5 +54,9 @@ FAM.prolongation=()=>{const duel=(g=18)=>{const run=lance('cdf',{g});return[run,
   {cfg.mode='pvp';M.confDuo(0,1,[0,1]);const run=lance('cdf',{mode:'coop'}),k=M.duoDus(run)[0];joue(run,k,M.duoCamps(run,k),{3:'A'});ok((run.res[0]||run.pre)[k].ap===1,'coopération : prolongation aussi')}
   {const[run,k]=duel();M.playDuo(run,k,M.duoCamps(run,k));const G=S.G;Object.assign(G,{half:3,t:G.dur*97/90});const a=L.clk()+' '+L.clkS();G.t=G.dur*106.5/90;const b=L.clk()+' '+L.clkS();G.half=4;G.t=G.dur*121.5/90;ok(a==="97' 97:00"&&b==="105'+2 105:00 +1:30"&&L.clk()==="120'+2",'horloge de la prolongation',a+' ; '+b+' ; '+L.clk());S.setG(null)}};
 /* ---------- familles ---------- */
+const LISTE={
+  internationales:['wc','euro','can','copa','nat'],
+};
+for(const[f,L]of Object.entries(LISTE))FAM[f]=()=>L.forEach(c=>famille(f,c));
 const choix=process.argv.slice(2);for(const f of choix.length?choix:Object.keys(FAM))FAM[f]();
 fin();
