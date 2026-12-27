@@ -22,7 +22,7 @@ function tackle(p,c,human){
 }
 // contact : en facile/normal, coller le porteur adverse (IA) suffit parfois à lui prendre le ballon
 function autoSteal(dt){const b=G.ball,c=b.owner;if(!c||c.team.human||c.role==='GK'||c.locked||G.koPass||G.phase!=='play')return;const rate=[1.1,.45,0][G.diff];if(!rate)return;
-  for(const[tm]of G.ctl){const p=ctlP(tm);if(!p||p.role==='GK'||p.team===c.team||p.stun>0||p.slide>0||p.cool>0)continue;const d=dist(p,b);if(d>1.05)continue;const fa=(p.fx*(b.x-p.x)+p.fy*(b.y-p.y))/(d||1);if(fa<.2)continue;
+  for(const[tm]of G.ctl){const p=ctlP(tm);if(!p||tm.abs||p.role==='GK'||p.team===c.team||p.stun>0||p.slide>0||p.cool>0)continue;const d=dist(p,b);if(d>1.05)continue;const fa=(p.fx*(b.x-p.x)+p.fy*(b.y-p.y))/(d||1);if(fa<.2)continue;
     if(rnd()<rate*dt*(c.skill?.3:1)){possess(p);p.anim={n:'tackle',t:G.time};c.stun=.4;c.anim={n:'stumble',t:G.time};p.cool=.5;G.skTxt={p,txt:'Ballon chipé',t:G.time};hooks.sfxKick(.4);return}}}
 function sprM(p,k){return 1+(k-1)*Math.min(1,.4+p.sta*2)*(p.inj?.35:1)}
 function steer(p,tx,ty,f){const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy);p.spr=f>1&&p.sta>.04;const ms=hooks.maxSpd(p)*(p.spr?sprM(p,1.3):Math.min(f,1)),s=d<.25?0:Math.min(ms,d*2.5);p.dvx=d?dx/d*s:0;p.dvy=d?dy/d*s:0}

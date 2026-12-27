@@ -21,14 +21,18 @@ provideHooks({
 });
 
 /* plan : quel appareil pour chaque joueur, selon ce qui est branché et le choix (cfg.inA / cfg.inB) */
-function ctlPlan(){const np=Math.min(2,padList().length),pv=cfg.mode!=='cpu',want=s=>{const v=cfg['in'+s.toUpperCase()];return v?v==='pad':np>0&&(s==='a'||np>1)};
+function ctlPlan(pv=cfg.mode!=='cpu'){const np=Math.min(2,padList().length),want=s=>{const v=cfg['in'+s.toUpperCase()];return v?v==='pad':np>0&&(s==='a'||np>1)};
   const R={a:{dev:'kb'},b:pv?{dev:'kb'}:null,np};let nx=0;
   for(const sd of pv?['a','b']:['a']){if(np>nx&&(want(sd)||!KBOK)){R[sd]={dev:'pad',pad:nx++}}}
   if(pv&&R.a.dev==='kb'&&R.b.dev==='kb'){R.a.keys='L';R.b.keys='R'}else{if(R.a.dev==='kb')R.a.keys='A';if(R.b&&R.b.dev==='kb')R.b.keys='A'}
   return R}
-function ctlMaps(A,B){const P=ctlPlan(),used=[P.a,P.b].filter(r=>r&&r.dev==='pad').map(r=>r.pad),free=[0,1].filter(i=>!used.includes(i));
+/* pj (match de compétition à deux joueurs) : chacun garde son appareil toute la compétition, même quand l'autre est spectateur.
+   ctl : [équipe, commandes, poste 1 ou 2] ; ix : manettes réservées à une place, par numéro physique (pollPads) */
+function ctlMaps(A,B,pj){const P=pj?ctlPlan(true):ctlPlan(),used=[P.a,P.b].filter(r=>r&&r.dev==='pad').map(r=>r.pad),free=[0,1].filter(i=>!used.includes(i)),ctl=[],pt={},L=padList(),ix={};for(const i of used)if(L[i])ix[i]=L[i].index;
   /* un joueur au clavier reçoit aussi une manette libre (même branchée ou détectée après le coup d'envoi) */
-  const mk=(r,sd)=>r.dev==='pad'?mkMap(null,r.pad,sd==='a'&&TOUCH):mkMap(r.keys,free.length?free.shift():null,sd==='a'&&TOUCH);const ctl=[[A,mk(P.a,'a')]];if(P.b)ctl.push([B,mk(P.b,'b')]);const pt={};for(const[tm,m]of ctl)if(m.pad!=null)pt[m.pad]=tm;return{ctl,pt}}
+  for(const[sd,j]of[['a',1],['b',2]]){const r=P[sd];if(!r)continue;const tm=pj?(pj.A.includes(j)?A:pj.B.includes(j)?B:null):j===1?A:B,tc=TOUCH&&(j===1||!!pj&&!pj.A.includes(1)&&!pj.B.includes(1)),
+      m=r.dev==='pad'?mkMap(null,r.pad,tc):mkMap(r.keys,free.length?free.shift():null,tc);if(!tm)continue;ctl.push([tm,m,j]);if(m.pad!=null)pt[m.pad]=tm}
+  return{ctl,pt,ix}}
 const TOUCH=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;if(TOUCH)document.documentElement.classList.add('touch');
 const TVUA=/smart-?tv|tizen|web0s|webos|netcast|bravia|hbbtv|viera|aquos|philipstv|crkey|googletv|android tv|aft[a-z]|vidaa|roku/i.test(navigator.userAgent);
 const KBOK=!TOUCH||matchMedia('(hover:hover)').matches;
@@ -41,7 +45,7 @@ try{navigator.keyboard&&navigator.keyboard.getLayoutMap&&navigator.keyboard.getL
 function PADN(){try{return[...(navigator.getGamepads?navigator.getGamepads():[])].filter(Boolean).length}catch(e){return 0}}
 addEventListener('keydown',e=>{if(!G)return;const ovOn=!$('#ov').classList.contains('hidden');if(ovOn){const c=e.code,D={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1],KeyQ:[-1,0],KeyZ:[0,-1]}[c];
     if(D){e.preventDefault();padMove(D[0],D[1]);return}if(c==='Enter'||c==='Space'||c==='NumpadEnter'){e.preventDefault();const a=document.activeElement;if(a&&a.tagName==='BUTTON'&&padVisible(a))a.click();else padMove(0,1);return}if((c==='Escape'||c==='KeyP')&&G.paused&&!e.repeat){e.preventDefault();togglePause()}return}
-  if((e.code==='KeyT'||e.code==='KeyH')&&!e.repeat){const ks=e.code==='KeyH'?'R':'L',hit=G.ctl.find(([,m])=>m.lob&&m.lob.some(c=>KB[ks].lob.includes(c))),tm=hit?hit[0]:G.A;if(tm.human)cycleTac(tm);return}if(GAMEKEYS.has(e.code)||e.code==='Escape'||e.code==='KeyP')e.preventDefault();if(e.code==='Escape'||e.code==='KeyP'){if(!e.repeat)togglePause();return}if(!K[e.code])E[e.code]=true;K[e.code]=true});
+  if((e.code==='KeyT'||e.code==='KeyH')&&!e.repeat){const ks=e.code==='KeyH'?'R':'L',hit=G.ctl.find(([,m])=>m.lob&&m.lob.some(c=>KB[ks].lob.includes(c))),tm=hit?hit[0]:G.pj?null:G.A;if(tm&&tm.human)cycleTac(tm);return}if(GAMEKEYS.has(e.code)||e.code==='Escape'||e.code==='KeyP')e.preventDefault();if(e.code==='Escape'||e.code==='KeyP'){if(!e.repeat)togglePause();return}if(!K[e.code])E[e.code]=true;K[e.code]=true});
 addEventListener('keyup',e=>{K[e.code]=false;U[e.code]=true});
 addEventListener('blur',()=>{for(const k in K)K[k]=false;if(G&&!G.paused&&G.phase!=='end')togglePause()});
 addEventListener('pointerdown',e=>{if(!G||G.paused||!G.spC||!R3.pick)return;const w=R3.pick(e.clientX,e.clientY);if(!w)return;let best=null,bd=3.2;for(const q of G.spC.L){const d=Math.hypot(q.x-w.x,q.y-w.y);if(d<bd){bd=d;best=q}}
@@ -107,8 +111,24 @@ function padList(){try{const A=Array.from(navigator.getGamepads?navigator.getGam
   for(const g of A)if(!PADORD.includes(g.index)&&Array.from(g.buttons).some(b=>b&&(b.pressed||b.value>.5)))PADORD.push(g.index);
   const o=g=>{const k=PADORD.indexOf(g.index);return k<0?99:k};
   return A.sort((a,b)=>o(a)-o(b)||(b.mapping==='standard')-(a.mapping==='standard')||a.index-b.index).map(padNorm)}catch(e){return[]}}
+/* pendant un match, chaque place garde sa manette (numéro physique) : si l'une se débranche, l'autre ne change pas de joueur.
+   Une manette nouvelle ou rebranchée prend la place vide ; une place sans manette réservée reçoit la première manette libre */
+function padSlots(L){if(!G||!G.padIx)return L;const X=G.padIx,R=[null,null],pris=[];
+  for(const i of[0,1])if(X[i]!=null&&(R[i]=L.find(g=>g.index===X[i])||null))pris.push(X[i]);
+  for(const i of[0,1])if(!R[i]){const g=L.find(q=>!pris.includes(q.index)&&!Object.values(X).includes(q.index));if(g){R[i]=g;pris.push(g.index);if(X[i]!=null)X[i]=g.index}}
+  return R}
+/* manette perdue pendant le match : touches et jauges annulées (pas de tir fantôme), pause ; au retour, le poste est annoncé */
+function padVeille(R){if(!G||!G.padTeam)return;for(const i of[0,1]){const tm=G.padTeam[i];if(!tm)continue;const c=G.ctl.find(([,m])=>m.pad===i),j=c&&c[2]||(tm===G.A?1:2);
+    if(R[i]){if(G.padOk[i]===false){tm.abs=0;G.padMsg=null;banner('Manette rebranchée','Joueur '+j,2)}G.padOk[i]=true}
+    else if(G.padOk[i]){G.padOk[i]=false;for(const o of[K,E,U])for(const k in o)if(k.startsWith('Pad'+i+'_'))delete o[k];tm.gkCh=null;if(tm.ctrl){tm.ctrl.charge=0;tm.ctrl.pch=null;tm.ctrl.qs=0}
+      G.padMsg='Manette du joueur '+j+' débranchée. Rebranche-la, elle reprendra sa place. Si tu reprends sans elle, '+(padSecours(c)?'le clavier la remplace.':"l'IA joue à sa place.");if(!G.paused&&G.phase!=='end')togglePause()}}}
+/* clavier de secours : seulement si aucun autre joueur ne s'en sert */
+const padSecours=c=>KBOK&&!G.ctl.some(e=>e!==c&&e[1].kb);
+/* reprise du match alors qu'une manette manque encore */
+function padReprise(){for(const c of G.ctl){const[tm,m]=c;if(m.pad==null||m.kb||m.touch||G.padOk[m.pad]!==false)continue;if(padSecours(c))c[1]=mkMap('A',m.pad,m.touch);else{tm.abs=1;tm.gkS=0}}G.padMsg=null}
+provideHooks({ get padReprise() { return padReprise; } });
 function pollPads(){
-  const L=padList();
+  const L=padSlots(padList());padVeille(L);
   for(let i=0;i<2;i++){const g=L[i],pre='Pad'+i+'_';const S=['pass','lob','shoot','skill','sprint','sw','thru','gk'];
     if(!g){GP[i].x=GP[i].y=0;for(const k of S)padSet(pre+k,false);continue}
     const B=j=>!!(g.buttons[j]&&(g.buttons[j].pressed||g.buttons[j].value>.5));
@@ -119,9 +139,9 @@ function pollPads(){
     for(const[k,j]of Object.entries(att?M.att:M.def))on[k]=on[k]||B(j);
     if(G&&!G.padInit)for(const k in on)on[k]=false;
     for(const k of S)padSet(pre+k,!!on[k]);
-    const p=PADPREV[i];if(B(9)&&!p[9]&&G&&G.padInit)togglePause();if(B(6)&&!p[6]&&G&&G.padInit&&G.phase!=='end'){const tm=(G.padTeam&&G.padTeam[i])||G.A;if(tm.human)cycleTac(tm)}PADPREV[i]=g.buttons.map((_,j)=>B(j));
+    const p=PADPREV[i];if(B(9)&&!p[9]&&G&&G.padInit)togglePause();if(B(6)&&!p[6]&&G&&G.padInit&&G.phase!=='end'){const tm=(G.padTeam&&G.padTeam[i])||(G.pj?null:G.A);if(tm&&tm.human)cycleTac(tm)}PADPREV[i]=g.buttons.map((_,j)=>B(j));
   }
-  if(G&&!G.padInit&&!L.some(g=>g.buttons.some(b=>b.pressed)))G.padInit=1;
+  if(G&&!G.padInit&&!L.some(g=>g&&g.buttons.some(b=>b.pressed)))G.padInit=1;
 }
 /* sélection simultanée à deux : chaque joueur déplace son propre curseur dans sa grille */
 function selMove(sd,dx,dy){const P=pool(),g=[...document.querySelectorAll('#tp'+sd+' .grid .ch')];if(!g.length)return;let cols=1;const t0=g[0].offsetTop;while(cols<g.length&&g[cols].offsetTop===t0)cols++;
@@ -244,4 +264,4 @@ function kPadCap(){if(!KCAP||KCAP.t!=='pad'||$('#keyp').classList.contains('hidd
 $('#kmapBtn').addEventListener('click',()=>{KCAP=null;showKeys()});
 kApply();
 
-export { ctlPlan, ctlMaps, TOUCH, TVUA, KBOK, TJ, MAC, KLM, AZ, AZERTY0, KL, PADN, human, padSet, PADNB, padNorm, PADORD, padList, pollPads, selMove, selReady, selOn, SELPAD, selPads, padUI, padHelpUpd, padUI1, padBack, padVisible, padMove, menuStart, INFRAME, PADBLK, padDiag, DIAGB, DIAGK, DIAG, PADM, kApply, kName, KCAP, PACT, showKeys, kSet, pSet, kPadCap };
+export { ctlPlan, ctlMaps, padSlots, padReprise, TOUCH, TVUA, KBOK, TJ, MAC, KLM, AZ, AZERTY0, KL, PADN, human, padSet, PADNB, padNorm, PADORD, padList, pollPads, selMove, selReady, selOn, SELPAD, selPads, padUI, padHelpUpd, padUI1, padBack, padVisible, padMove, menuStart, INFRAME, PADBLK, padDiag, DIAGB, DIAGK, DIAG, PADM, kApply, kName, KCAP, PACT, showKeys, kSet, pSet, kPadCap };

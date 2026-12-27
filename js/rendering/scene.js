@@ -763,9 +763,9 @@ function draw(dt=1/60){
   for(const e of ents)e.p?drawPl(e.p,dt):drawBall(b,dt);
   goalNet(1,true);goalNet(-1,true);
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.textAlign='center';ctx.textBaseline='middle';
-  for(const[tm]of G.ctl){const c=ctlP(tm);if(!c)continue;const col=tm===G.A?'#3ad0ff':'#ff6b5a',x=SX(c.x),y=SY(c.y,2.3);
+  for(const[tm,,j]of G.ctl){const c=ctlP(tm);if(!c)continue;const col=tm===G.A?'#3ad0ff':'#ff6b5a',x=SX(c.x),y=SY(c.y,2.3);
     ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x-7,y-10);ctx.lineTo(x+7,y-10);ctx.lineTo(x,y);ctx.fill();
-    ctx.font='700 12px Barlow,sans-serif';ctx.fillText((G.ctl.length>1?(tm===G.A?'J1 · ':'J2 · '):'')+c.name,x,y-18);
+    ctx.font='700 12px Barlow,sans-serif';ctx.fillText((G.ctl.length>1||j===2?`J${j} · `:'')+c.name,x,y-18);
     if(c.charge>0){ctx.save();hooks.chBar(ctx,x,y-34,c.charge,!c.locked);ctx.restore()}else if(c.pch!=null&&G.time-c.pch>.15){ctx.save();hooks.pwBar(ctx,x,y-34,Math.min(1,(G.time-c.pch-.12)/.9));ctx.restore()}
     if(c.sta<.98){const yy=SY(c.y,0)+8;ctx.fillStyle='#00000088';ctx.fillRect(x-16,yy,32,4);ctx.fillStyle=c.sta>.5?'#7cf29a':c.sta>.25?'#f5c542':'#ff5a4a';ctx.fillRect(x-16,yy,32*c.sta,4)}}
   const vg=ctx.createRadialGradient(CW/2,CH/2,Math.min(CW,CH)*.35,CW/2,CH/2,Math.max(CW,CH)*.75);vg.addColorStop(0,'#00000000');vg.addColorStop(1,'#00000066');ctx.fillStyle=vg;ctx.fillRect(0,0,CW,CH);

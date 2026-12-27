@@ -17,8 +17,9 @@ const K={},E={},U={};
 const any=a=>a.some(k=>K[k]),edge=a=>a.some(k=>E[k]),rel=a=>a.some(k=>U[k]);
 const other=tm=>G.teams[0]===tm?G.teams[1]:G.teams[0];
 
-/* joueur dirigé par un humain. tm.gkS : poste qui a pris le gardien (0 = aucun) ; le joueur de champ tm.ctrl revient alors à l'IA */
-const isCtrl=p=>{const t=p.team;return !!t.human&&p===t.ctrl&&!t.gkS};
+/* joueur dirigé par un humain. tm.gkS : poste qui a pris le gardien (0 = aucun) ; le joueur de champ tm.ctrl revient alors à l'IA.
+   tm.abs : manette perdue et match repris sans elle, l'IA joue à sa place */
+const isCtrl=p=>{const t=p.team;return !!t.human&&p===t.ctrl&&!t.gkS&&!t.abs};
 /* joueur tenu par un poste, gardien compris */
 const ctlP=tm=>tm.gkS?tm.gk:tm.ctrl;
 

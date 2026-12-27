@@ -14,7 +14,7 @@ import { REFON, coachTick, padPressed, protStep, refAskOff, refHud, refInc, refI
 import { banner, luTick, setTbMode, showEnd, showLineups, tbMode, ticker, tkSub } from '../ui/hud.js';
 import { KL, MAC, PADN, TJ, TOUCH, ctlMaps, human, pollPads } from '../ui/input.js';
 import { introStart, logoIcon } from '../ui/intro.js';
-import { PCV, RUNM, RUNO, carApply, homeRub, mkTeam, openMenu, rubRender, showHome, syncSB } from '../ui/menus.js';
+import { PCV, RUNM, RUNO, PJ, carApply, homeRub, mkTeam, openMenu, rubRender, showHome, syncSB } from '../ui/menus.js';
 
 /* noms lus par des modules de couche inférieure via state.hooks (accès paresseux : pas de dépendance circulaire) */
 provideHooks({
@@ -51,19 +51,21 @@ function startGame(){
   const awayB=cfg.a===cfg.b||cd(TA.k[0],TB.k[0])<130;
   const shB=(awayB?TB.a:TB.k)[0];
   let gA=cd(TA.k[0],'#9be22d')<130?'#7d3cff':'#9be22d', gB=cd(shB,'#ff4fa3')<130?'#ff9e1b':'#ff4fa3';
-  const A=mkTeam(cfg.a,false,REFON&&!RUNM?0:1,1,gA),B=mkTeam(cfg.b,awayB,cfg.mode==='pvp'?2:0,-1,gB);
+  // PJ : postes humains d'un match de compétition à deux joueurs, {A:[postes],B:[postes]} ; sinon le mode du menu
+  const hA=PJ?PJ.A[0]||0:1,hB=PJ?PJ.B[0]||0:cfg.mode==='pvp'?2:0,duel=!!(hA&&hB);
+  const A=mkTeam(cfg.a,false,REFON&&!RUNM?0:hA,1,gA),B=mkTeam(cfg.b,awayB,hB,-1,gB);
   const wxw=cfg.wx==='rand'?pick(['beau','beau','pluie','chaud','froid']):cfg.wx,tod=cfg.tod==='rand'?(r=>r<.45?'nuit':r<.65?'crep':'jour')(rnd()):cfg.tod,night=tod==='nuit';
   const temp={beau:[17,24],pluie:[9,15],chaud:[29,36],froid:[-3,5]}[wxw];const WX={w:wxw,night,tod,temp:Math.round(temp[0]+rnd()*(temp[1]-temp[0]))};
   setKF({beau:.62,pluie:.5,chaud:.66,froid:.6}[wxw]);
-  setG({stop:0,add1:null,add2:null,run:RUNM,runObj:RUNO,wx:WX,fat:wxw==='chaud'?1.35:1,teams:[A,B],A,B,ball:{x:52.5,y:34,z:0,vx:0,vy:0,vz:0,owner:null,kicker:null,kt:-9,target:null,shot:false,lastTeam:A,touch:null,roll:-1},
-    time:0,t:0,dur:cfg.dur*120,half:1,phase:'play',phaseT:0,next:null,paused:false,diff:cfg.mode==='cpu'?cfg.diff:1,ban:null,first:A,acc:0,last:0,ex:0,lastCom:0,cm:{A:{m:0,pm:0,t0:-99,w:0},B:{m:0,pm:0,t0:-99,w:0}},tifoT:null,lastShot:-9,chantT:10,wave:null,cel:null,net:null,comUntil:0,hiMiss:false,flags:Array.from({length:14},(_,i)=>{const t=i%2?B:A;return{x:-8+i*9+rnd()*4,h:3+rnd()*5,c1:t.sh,c2:t.so}}),
-    ctl:null});{const cm=ctlMaps(A,B);G.ctl=cm.ctl;G.padTeam=cm.pt}
+  setG({stop:0,add1:null,add2:null,run:RUNM,runObj:RUNO,pj:PJ,wx:WX,fat:wxw==='chaud'?1.35:1,teams:[A,B],A,B,ball:{x:52.5,y:34,z:0,vx:0,vy:0,vz:0,owner:null,kicker:null,kt:-9,target:null,shot:false,lastTeam:A,touch:null,roll:-1},
+    time:0,t:0,dur:cfg.dur*120,half:1,phase:'play',phaseT:0,next:null,paused:false,diff:duel?1:cfg.diff,ban:null,first:A,acc:0,last:0,ex:0,lastCom:0,cm:{A:{m:0,pm:0,t0:-99,w:0},B:{m:0,pm:0,t0:-99,w:0}},tifoT:null,lastShot:-9,chantT:10,wave:null,cel:null,net:null,comUntil:0,hiMiss:false,flags:Array.from({length:14},(_,i)=>{const t=i%2?B:A;return{x:-8+i*9+rnd()*4,h:3+rnd()*5,c1:t.sh,c2:t.so}}),
+    ctl:null});{const cm=ctlMaps(A,B,PJ);G.ctl=cm.ctl;G.padTeam=cm.pt;G.padIx=cm.ix;G.padOk={}}
   G.rb={buf:[],PL:G.teams.flatMap(t=>t.pl.slice()),recT:-9};
   if(REFON&&!RUNM){G.diff=1;refInit()}else refHud();
   if(RUNM==='pc'&&PCV){const p=A.pl[PCV.i];if(p){G.meP=p;p.me=1;A.ctrl=p}}
   $('#fA').innerHTML=flag(TA);$('#fB').innerHTML=flag(TB);$('#nA').textContent=TA.c;$('#nB').textContent=TB.c;
   {const L=KL,mv=L('KeyW')+L('KeyA')+L('KeyS')+L('KeyD'),sh=MAC?'⇧ Maj':'Maj';
-  $('#keys').innerHTML=(cfg.mode==='cpu'?`${mv}/flèches courir · ${L('KeyC')} passe · ${L('KeyV')} lob · Espace tir · ${L('KeyF')} geste · ${sh} sprint · ${L('KeyE')} changer · défense : ${L('KeyC')} tacle, ${L('KeyV')} presser, Espace glissé · T tactique · Échap pause`
+  $('#keys').innerHTML=(cfg.mode==='cpu'&&!PJ?`${mv}/flèches courir · ${L('KeyC')} passe · ${L('KeyV')} lob · Espace tir · ${L('KeyF')} geste · ${sh} sprint · ${L('KeyE')} changer · défense : ${L('KeyC')} tacle, ${L('KeyV')} presser, Espace glissé · T tactique · Échap pause`
    :`<span style="color:var(--p1)">J1</span> ${mv} · ${L('KeyC')} passe · ${L('KeyV')} lob · Espace tir · ${L('KeyF')} geste · ${sh} sprint · ${L('KeyE')} changer &nbsp;|&nbsp; <span style="color:var(--p2)">J2</span> flèches · ${L('KeyK')} passe · ${L('KeyO')} lob · ${L('KeyL')} tir · ${L('KeyU')} geste · ${L('KeyJ')} sprint · ${L('KeyI')} changer`)+(PADN()?' · 🎮 manette connectée':'')}
   ['#menu','#home','#set','#cup','#car'].forEach(s=>$(s).classList.add('hidden'));syncSB();$('#match').classList.remove('hidden');$('#tc').classList.toggle('hidden',!TOUCH||!!(G&&G.ref));$('#rot').classList.toggle('show',TOUCH);TJ.on=false;TJ.x=TJ.y=0;setTbMode('');$('#ov').classList.add('hidden');
   if(document.activeElement)document.activeElement.blur();
@@ -337,7 +339,7 @@ if(b.owner)b.owner.team.st.po+=dt;
   if(first&&((G.tacT=(G.tacT||0)-dt)<=0)){G.tacT=2;for(const tm of G.teams)aiTac(tm)}
   think();
   for(const tm of G.teams)for(const p of tm.pl)if(!isCtrl(p))aiPlayer(p,dt);
-  for(const[tm,map]of G.ctl)human(tm,map,dt,first);
+  for(const[tm,map]of G.ctl)if(!tm.abs)human(tm,map,dt,first);
   autoSteal(dt);
   for(const tm of G.teams)for(const p of tm.pl)movePl(p,dt);
   advShot();ballPhys(dt,true);advShot();
