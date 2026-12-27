@@ -43,6 +43,16 @@ FAM.socle=()=>{const pad=i=>({index:i,id:'pad'+i,connected:true,mapping:'standar
   delete cfg.inA;delete cfg.inB;pads.length=0;ok(app()==='1Aclavier 2Bclavier','sans manette : clavier partagé');
   pads.push(pad(2));ok(app()==='1Apad0 2Bclavier','une manette : J1 l’a par défaut');M.choixCmd('b','pad',true);ok(cfg.inA==='kb'&&app()==='1Aclavier 2Bpad0','une manette donnée à J2 : J1 passe au clavier, équipes inchangées');M.choixCmd('a','pad',true);ok(app()==='1Apad0 2Bclavier','puis rendue à J1');
   pads.push(pad(5));M.choixCmd('b','pad',true);ok(app()==='1Apad0 2Bpad1','deux manettes : une chacun');M.choixCmd('a','kb',true);ok(app()==='1Aclavier 2Bpad0','J1 au clavier, J2 à la manette');pads.length=0;delete cfg.inA;delete cfg.inB};
+/* ---------- prolongation et tirs au but, deux joueurs, élimination directe ---------- */
+FAM.prolongation=()=>{const duel=(g=18)=>{const run=lance('cdf',{g});return[run,versDuel(run),run.round]};
+  {const[run,k,r]=duel(),m=joue(run,k,M.duoCamps(run,k),{1:'A',2:'B',3:'B'}),x=resu(run,r,k);ok(!m.faux&&m.vus.join()==='1,2,3,4'&&m.camps.every((d,i)=>!i||d===-m.camps[i-1])&&de(x,run.u2)[0]===2&&x.ap===1&&x.pa===undefined,'1-1 puis but de J2 en prolongation : quatre périodes, camps alternés, 1-2 après prolongation',m.vus.join())}
+  {const[run,k,r]=duel(),m=joue(run,k,M.duoCamps(run,k),{1:'A',3:'B',4:'A'}),x=resu(run,r,k);ok(m.vus.join()==='1,2'&&!x.ap,'avantage à la fin du temps réglementaire : pas de prolongation')}
+  let e=0;const cotes=new Set();for(let g=1;g<=10;g++){const[run,k,r]=duel(g),p=run.sched[r][k],m=joue(run,k,M.duoCamps(run,k),{2:'AB',3:'A',4:'B'}),x=resu(run,r,k),t=m.sc[2];cotes.add(p[0]===run.user);if(m.faux||x.ga!==2||x.gb!==2||!x.ap||!t||de(x,run.user)[1]!==t[0]||de(x,run.u2)[1]!==t[1])e++;const w=t[0]>t[1]?run.user:run.u2;if(!run.done&&!run.out&&run.sched[r+1]&&!run.sched[r+1].some(q=>q.includes(w)))e++}
+  ok(!e&&cotes.size===2,'2-2 après prolongation : tirs au but, bon qualifié, dans les deux ordres de l’affiche','10 matchs');
+  {const run=lance('cdf',{mode:'cpu'});M.playRun();const m=match({});S.setG(null);ok(m.vus.join()==='1,2'&&m.sc[2],'solo : fin de match d’origine, sans prolongation')}
+  {const run=lance('can'),k=M.duoDus(run)[0];M.playDuo(run,k,M.duoCamps(run,k));const m=match({});S.setG(null);ok(m.vus.join()==='1,2'&&!m.sc[2],'phase de groupes : nul conservé, sans prolongation')}
+  {cfg.mode='pvp';M.confDuo(0,1,[0,1]);const run=lance('cdf',{mode:'coop'}),k=M.duoDus(run)[0];joue(run,k,M.duoCamps(run,k),{3:'A'});ok((run.res[0]||run.pre)[k].ap===1,'coopération : prolongation aussi')}
+  {const[run,k]=duel();M.playDuo(run,k,M.duoCamps(run,k));const G=S.G;Object.assign(G,{half:3,t:G.dur*97/90});const a=L.clk()+' '+L.clkS();G.t=G.dur*106.5/90;const b=L.clk()+' '+L.clkS();G.half=4;G.t=G.dur*121.5/90;ok(a==="97' 97:00"&&b==="105'+2 105:00 +1:30"&&L.clk()==="120'+2",'horloge de la prolongation',a+' ; '+b+' ; '+L.clk());S.setG(null)}};
 /* ---------- familles ---------- */
 const choix=process.argv.slice(2);for(const f of choix.length?choix:Object.keys(FAM))FAM[f]();
 fin();
