@@ -170,6 +170,7 @@ function cmdDuo(){const P=ctlPlan(true);if(!KBOK||!P.np)return'';return[['a',1],
 function choixCmd(sd,v,deux){cfg['in'+sd.toUpperCase()]=v;if(v==='pad'&&deux&&padList().length<2)cfg[sd==='a'?'inB':'inA']='kb';save()}
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-cmd]');if(!b)return;const sd=b.dataset.cmd,v=b.dataset.v;choixCmd(sd,v,true);
   const car=!!b.closest('#car');car?showCareer():showCup();const n=document.querySelector(`${car?'#carc':'#cupc'} [data-cmd="${sd}"][data-v="${v}"]`);n&&n.focus()});
+for(const t of['gamepadconnected','gamepaddisconnected'])addEventListener(t,()=>{if(!$('#cup').classList.contains('hidden')&&cfg.run&&cfg.run.duo)showCup();else if(!$('#car').classList.contains('hidden')&&cfg.car&&cfg.car.j2)showCareer()});
 function playDuo(run,k,s){const p=run.sched[run.round][k],t=s[0]!=null?s[0]:s[1];if(t==null)return;
   confDuo(p[t],p[1-t],s.map(c=>c==null?null:p[c]),{k,a:p[t]});RUNM=true;RUNO=null;$('#cup').classList.add('hidden');hooks.startGame()}
 /* résultat de l'affiche k, sc = [buts de l'équipe a, buts de l'autre, tirs au but] ; h : équipes tenues par un humain */
