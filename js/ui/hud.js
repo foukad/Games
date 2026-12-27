@@ -2,7 +2,7 @@
 import { hooks, provideHooks } from '../core/state.js';
 import { $, clamp, rnd } from '../core/utils.js';
 import { PH, PW } from '../config/constants.js';
-import { E, G, K, U, cfg, other, padSeen, raf, setG } from '../core/state.js';
+import { E, G, K, U, cfg, ctlP, other, padSeen, raf, setG } from '../core/state.js';
 import { benchName, cd, flag } from '../data/teams.js';
 import { fkSim } from '../physics/ball.js';
 import { cycleTac } from '../ai/tactical.js';
@@ -77,7 +77,7 @@ function fkHud(){const A=G.fkA,c=A&&A.tm.ctrl,b=G.ball;if(!A||!R3.ok||!c||b.owne
   ctx.restore()}
 function hud3d(){
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.setTransform(DPR,0,0,DPR,0,0);ctx.textAlign='center';ctx.textBaseline='middle';
-  for(const[tm]of G.ctl){const c=tm.ctrl;if(!c)continue;const[x,y,ok]=R3.proj(c.x,c.y,2.9);if(!ok)continue;const col=tm===G.A?'#3ad0ff':'#ff6b5a';
+  for(const[tm]of G.ctl){const c=ctlP(tm);if(!c)continue;const[x,y,ok]=R3.proj(c.x,c.y,2.9);if(!ok)continue;const col=tm===G.A?'#3ad0ff':'#ff6b5a';
     ctx.font='700 12px Barlow,sans-serif';ctx.fillStyle=col;ctx.fillText((G.ctl.length>1?(tm===G.A?'J1 · ':'J2 · '):'')+c.name,x,y-6);
     if(c.charge>0){ctx.save();chBar(ctx,x,y-24,c.charge,!c.locked);ctx.restore()}else if(c.pch!=null&&G.time-c.pch>.15){ctx.save();pwBar(ctx,x,y-24,Math.min(1,(G.time-c.pch-.12)/.9));ctx.restore()}
     if(c.sta<.98){const[x2,y2]=R3.proj(c.x,c.y,0);ctx.fillStyle='#00000088';ctx.fillRect(x2-16,y2+10,32,4);ctx.fillStyle=c.sta>.5?'#7cf29a':c.sta>.25?'#f5c542':'#ff5a4a';ctx.fillRect(x2-16,y2+10,32*c.sta,4)}}
@@ -97,8 +97,8 @@ function thruHud(){if(!R3.ok)return;for(const[tm]of G.ctl){const T=tm.thru,c=tm.
   ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();ctx.setLineDash([]);const an=Math.atan2(q[1]-a[1],q[0]-a[0]);ctx.beginPath();ctx.moveTo(q[0]+Math.cos(an)*9,q[1]+Math.sin(an)*9);ctx.lineTo(q[0]+Math.cos(an+2.5)*9,q[1]+Math.sin(an+2.5)*9);ctx.lineTo(q[0]+Math.cos(an-2.5)*9,q[1]+Math.sin(an-2.5)*9);ctx.fill();
   ctx.font='800 14px "Saira Condensed",Impact,sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#000c';const lb='Profondeur : Sprint + Passe';ctx.strokeText(lb,q[0],q[1]-14);ctx.fillText(lb,q[0],q[1]-14);ctx.restore()}}
 function skHud(){spHud();offHud();try{thruHud()}catch(e){}try{fkHud()}catch(e){}const s=G.skTxt;if(!s||G.time-s.t>1.1||!R3.ok)return;const[x,y,ok]=R3.proj(s.p.x,s.p.y,3.3);if(!ok)return;ctx.save();ctx.globalAlpha=Math.min(1,(1.1-(G.time-s.t))*2);ctx.font='800 16px "Saira Condensed",Impact,sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#000a';ctx.strokeText(s.txt,x,y-22);ctx.fillStyle='#ffd23f';ctx.fillText(s.txt,x,y-22);ctx.restore()}
-let tbMode='';function updTouch(){if(!hooks.TOUCH||!G)return;const tm=G.A,b=G.ball,att=b.owner?b.owner.team===tm:b.lastTeam===tm,m=att?'att':'def';if(m===tbMode)return;tbMode=m;const tb=$('#tb');tb.className=m;
-  const L=att?{b1:'Passe',b2:'Lob',b3:'Tir',b4:'Geste'}:{b1:'Tacle',b2:'Presser',b3:'Glissé',b4:'Changer<small>maintenir : 2e déf.</small>'};for(const k in L)tb.querySelector('.'+k).innerHTML=L[k]}
+let tbMode='';function updTouch(){if(!hooks.TOUCH||!G)return;const tm=G.A,b=G.ball,att=b.owner?b.owner.team===tm:b.lastTeam===tm,gp=!!tm.gkS&&b.owner!==tm.gk,m=gp?'gk':att?'att':'def';if(m===tbMode)return;tbMode=m;const tb=$('#tb');tb.className=gp?'def':m;
+  const L=gp?{b1:'Plonger',b2:'—',b3:'Plonger',b4:'—'}:att?{b1:'Passe',b2:'Lob',b3:'Tir',b4:'Geste'}:{b1:'Tacle',b2:'Presser',b3:'Glissé',b4:'Changer<small>maintenir : 2e déf.</small>'};for(const k in L)tb.querySelector('.'+k).innerHTML=L[k]}
 function hudText(){skHud();updTouch();
   $('#score').textContent=`${G.A.score} - ${G.B.score}`;
   $('#clock').textContent=hooks.clkS();
@@ -148,6 +148,7 @@ if(/iPhone|iPod/.test(navigator.userAgent)&&!navigator.standalone&&!matchMedia('
   if(!vu){$('#a2hs').classList.remove('hidden');$('#a2hs button').addEventListener('click',()=>{$('#a2hs').classList.add('hidden');try{localStorage.setItem('f2a-a2hs','1')}catch(e){}})}}
 addEventListener('keydown',()=>{try{audio()}catch(e){}},true);addEventListener('mousedown',()=>{try{audio()}catch(e){}},true);
 addEventListener('fullscreenchange',()=>setTimeout(()=>{try{resize()}catch(e){}},60));addEventListener('webkitfullscreenchange',()=>setTimeout(()=>{try{resize()}catch(e){}},60));
+$('#gkBtn').addEventListener('click',e=>{e.currentTarget.blur();if(G&&!G.paused)E.TouchGK=true});
 $('#tacBtn').addEventListener('click',e=>{e.currentTarget.blur();if(G)cycleTac(G.A)});
 $('#vBtn').addEventListener('click',e=>{setVoiceOn(!voiceOn);e.currentTarget.setAttribute('aria-pressed',voiceOn);e.currentTarget.innerHTML=voiceOn?'🎙<span class="lb"> Voix</span>':'🤐<span class="lb"> Sans voix</span>';e.currentTarget.blur();if(!voiceOn)hush()});
 $('#sndBtn').addEventListener('click',e=>{setSnd(!snd);e.currentTarget.setAttribute('aria-pressed',snd);e.currentTarget.innerHTML=snd?'🔊<span class="lb"> Son</span>':'🔇<span class="lb"> Muet</span>';e.currentTarget.blur();audio();crowdOn(snd&&G&&G.phase!=='end')});

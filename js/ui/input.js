@@ -6,7 +6,7 @@ import { E, G, K, U, any, cfg, edge, padSeen, rel, save, setPadSeen } from '../c
 import { pool } from '../data/teams.js';
 import { intercept, kick, passTo, powPass, shoot } from '../physics/ball.js';
 import { sprM, steer, tackle } from '../physics/movement.js';
-import { gkHuman } from '../ai/goalkeeper.js';
+import { gkHuman, gkPrise, gkPilote } from '../ai/goalkeeper.js';
 import { cycleTac, passType, pickPass, skill, skillStep, spGo, spRun, thruCand } from '../ai/tactical.js';
 import { R3 } from '../rendering/scene.js';
 import { FIELDS, isField, pickClose, pickField, pickOpen } from './padFields.js';
@@ -51,8 +51,10 @@ function human(tm,map,dt,first){
   if(G.subRest&&G.time<G.subRest){const c=tm.ctrl;if(c){c.charge=0;c.pch=null;c.dvx=c.dvy=0}return}
   if(tm.ctrl&&tm.ctrl.locked&&tm.ctrl.spHold){const c=tm.ctrl;c.charge=0;c.pch=null;c.dvx=c.dvy=0;if(!G.skTxt||G.time-G.skTxt.t>1.5)G.skTxt={p:c,txt:'Attends : un joueur est encore dans le but',t:G.time};return}
   if(G.meP&&tm===G.meP.team&&tm.pl.includes(G.meP))tm.ctrl=G.meP;
+  if(first&&edge(map.gk))gkPrise(tm);
   // gardien en possession : le joueur choisit la direction et le type de dégagement
-  {const b=G.ball,gk=tm.gk;if(gk&&b.owner===gk&&!G.meP&&!(G.spC&&G.spC.tm===tm)&&G.phase==='play'){gkHuman(tm,gk,map,first);return}}
+  {const b=G.ball,gk=tm.gk;if(gk&&b.owner===gk&&!G.meP&&!(G.spC&&G.spC.tm===tm)&&G.phase==='play'){gkHuman(tm,gk,map,first);return}
+    if(gk&&tm.gkS){gkPilote(tm,gk,map,dt,first);return}}
   const c=tm.ctrl;if(!c||c.slide>0)return;const b=G.ball;
   let ix=(any(map.r)?1:0)-(any(map.l)?1:0),iy=(any(map.d)?1:0)-(any(map.u)?1:0),mg=1;if(map.touch&&TJ.on&&(TJ.x||TJ.y)){ix=TJ.x;iy=TJ.y;mg=Math.min(1,Math.hypot(ix,iy))}if(map.pad!=null&&GP[map.pad]&&(GP[map.pad].x||GP[map.pad].y)){ix=GP[map.pad].x;iy=GP[map.pad].y;mg=Math.min(1,Math.hypot(ix,iy))}const im=Math.hypot(ix,iy);if(im){ix/=im;iy/=im;if(tm.ctrl)tm.ctrl.stk=[ix,iy,G.time]}
   const own=b.owner===c,AS=cfg.assist??1;
@@ -107,13 +109,13 @@ function padList(){try{const A=Array.from(navigator.getGamepads?navigator.getGam
   return A.sort((a,b)=>o(a)-o(b)||(b.mapping==='standard')-(a.mapping==='standard')||a.index-b.index).map(padNorm)}catch(e){return[]}}
 function pollPads(){
   const L=padList();
-  for(let i=0;i<2;i++){const g=L[i],pre='Pad'+i+'_';const S=['pass','lob','shoot','skill','sprint','sw','thru'];
+  for(let i=0;i<2;i++){const g=L[i],pre='Pad'+i+'_';const S=['pass','lob','shoot','skill','sprint','sw','thru','gk'];
     if(!g){GP[i].x=GP[i].y=0;for(const k of S)padSet(pre+k,false);continue}
     const B=j=>!!(g.buttons[j]&&(g.buttons[j].pressed||g.buttons[j].value>.5));
     let x=g.axes[0]||0,y=g.axes[1]||0;if(Math.hypot(x,y)<.22){x=0;y=0}
     if(B(14))x=-1;if(B(15))x=1;if(B(12))y=-1;if(B(13))y=1;GP[i].x=x;GP[i].y=y;
     let att=true;if(G){const tm=(G.padTeam&&G.padTeam[i])||G.A,b=G.ball;att=b.owner?b.owner.team===tm:b.lastTeam===tm}
-    const M=PADM(),on={sprint:B(M.g.sprint)||B(10),sw:B(M.g.sw)};
+    const M=PADM(),on={sprint:B(M.g.sprint)||B(10),sw:B(M.g.sw),gk:B(M.g.gk)};
     for(const[k,j]of Object.entries(att?M.att:M.def))on[k]=on[k]||B(j);
     if(G&&!G.padInit)for(const k in on)on[k]=false;
     for(const k of S)padSet(pre+k,!!on[k]);
@@ -215,10 +217,12 @@ setInterval(()=>{if(!G)try{padDiag()}catch(e){}},1000);
 addEventListener('gamepadconnected',e=>{if(G)banner('Manette connectée',`Manette ${e.gamepad.index+1}`,1.6);else try{hooks.updIn()}catch(_){}});addEventListener('gamepaddisconnected',()=>{if(!G)try{hooks.updIn()}catch(_){}});
 requestAnimationFrame(padUI);for(const sd of['L','R'])for(const[k]of KACT)KDEF[sd][k]=(KB[sd][k]||[]).slice();
 function PADM(){const m=cfg.pmap||{};return{att:Object.assign({},PDEF.att,m.att),def:Object.assign({},PDEF.def,m.def),g:Object.assign({},PDEF.g,m.g)}}
-function kApply(){const km=cfg.kmap||{};for(const sd of['L','R'])for(const[k]of KACT){const c=km[sd]&&km[sd][k];KB[sd][k]=c?[c]:KDEF[sd][k].slice();for(const x of KB[sd][k])GAMEKEYS.add(x)}}
+function kApply(){const km=cfg.kmap||{};for(const sd of['L','R'])for(const[k]of KACT){const c=km[sd]&&km[sd][k];KB[sd][k]=c?[c]:KDEF[sd][k].slice();for(const x of KB[sd][k])GAMEKEYS.add(x)}
+  // touche du gardien (ajoutée après coup) : jamais en double avec une touche déjà personnalisée
+  for(const sd of['L','R'])if(!(km[sd]&&km[sd].gk)&&['L','R'].some(s=>KACT.some(([k])=>k!=='gk'&&KB[s][k].includes(KB[sd].gk[0]))))KB[sd].gk=[]}
 const kName=c=>({ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Space:'Espace',ShiftLeft:'Maj gauche',ShiftRight:'Maj droite',ControlLeft:'Ctrl gauche',ControlRight:'Ctrl droite',AltLeft:'Alt gauche',AltRight:'Alt droite',Enter:'Entrée',Tab:'Tab',Backspace:'Retour'})[c]||(/^Digit/.test(c)?c.slice(5):/^Numpad/.test(c)?'Pavé '+c.slice(6):KL(c));
 let KCAP=null;
-const PACT={att:[['pass','Passe'],['shoot','Tir'],['lob','Passe lobée'],['thru','Passe en profondeur'],['skill','Geste technique']],def:[['pass','Tacle'],['lob','Presser'],['shoot','Tacle glissé'],['sw','Changer de joueur'],['skill','Geste / 2e défenseur']],g:[['sprint','Sprint'],['sw','Changer de joueur']]};
+const PACT={att:[['pass','Passe'],['shoot','Tir'],['lob','Passe lobée'],['thru','Passe en profondeur'],['skill','Geste technique']],def:[['pass','Tacle'],['lob','Presser'],['shoot','Tacle glissé'],['sw','Changer de joueur'],['skill','Geste / 2e défenseur']],g:[['sprint','Sprint'],['sw','Changer de joueur'],['gk','Prendre / rendre le gardien']]};
 function showKeys(){hooks.show1('#keyp');const M=PADM(),cap=(t,a,b)=>KCAP&&KCAP.t===t&&KCAP.a===a&&KCAP.b===b;
   const kc=(sd,nm)=>`<div class="kcol"><h3>${nm}</h3>${KACT.map(([k,l])=>`<div class="krow"><span>${l}</span><button data-kk="${sd}" data-ka="${k}" class="${cap('kb',sd,k)?'cap':''}">${cap('kb',sd,k)?'…':KB[sd][k].map(kName).join(' / ')||'—'}</button></div>`).join('')}</div>`;
   const pc=(g,nm)=>`<div class="kcol"><h3>${nm}</h3>${PACT[g].map(([k,l])=>`<div class="krow"><span>${l}</span><button data-pg="${g}" data-pa="${k}" class="${cap('pad',g,k)?'cap':''}">${cap('pad',g,k)?'…':PBN[M[g][k]]||('B'+M[g][k])}</button></div>`).join('')}</div>`;

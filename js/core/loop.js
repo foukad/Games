@@ -2,7 +2,7 @@
 import { provideHooks } from './state.js';
 import { $, clamp, dist, rnd } from './utils.js';
 import { GW, PH, PW } from '../config/constants.js';
-import { E, G, KF, U, cfg, edge, other, raf, save, setG, setKF, setRaf } from './state.js';
+import { E, G, KF, U, cfg, edge, isCtrl, other, raf, save, setG, setKF, setRaf } from './state.js';
 import { HAIR, TEAMS, benchName, cd, flag } from '../data/teams.js';
 import { HM, MX, loadHM, loadMX } from '../animation/mixer.js';
 import { ballPhys } from '../physics/ball.js';
@@ -163,7 +163,7 @@ function setPiece(tm,type,x,y){if(type!=='pen'&&subHook(()=>setPiece(tm,type,x,y
     const ws=opp.pl.filter(q=>q.role!=='GK').sort((a,c)=>Math.hypot(a.x-wx,a.y-wy)-Math.hypot(c.x-wx,c.y-wy)).slice(0,n);
     ws.forEach((q,i)=>{const o=(i-(n-1)/2)*.75;q.wall={x:wx-fy*o,y:wy+fx*o};q.x=q.wall.x;q.y=q.wall.y;q.vx=q.vy=0})}
   if(tm.human&&tk.role!=='GK')tm.ctrl=tk;
-  G.fkA=type==='free'&&tm.human&&Math.hypot(gx-x,34-y)<36?{tm,y:(y>34?-1:1)*2.3,c:0}:null;
+  G.fkA=type==='free'&&isCtrl(tk)&&Math.hypot(gx-x,34-y)<36?{tm,y:(y>34?-1:1)*2.3,c:0}:null;
   if(opp.human)switchCtrl(opp,false);
   G.phase='play';
 }
@@ -336,7 +336,7 @@ if(b.owner)b.owner.team.st.po+=dt;
   if(first&&b.owner&&G.time-G.lastCom>9){const o=b.owner,ax=o.team.dir>0?o.x:PW-o.x;com(ax>72?'box':'idle',{tm:o.team,p:o})}
   if(first&&((G.tacT=(G.tacT||0)-dt)<=0)){G.tacT=2;for(const tm of G.teams)aiTac(tm)}
   think();
-  for(const tm of G.teams)for(const p of tm.pl)if(!(tm.human&&p===tm.ctrl))aiPlayer(p,dt);
+  for(const tm of G.teams)for(const p of tm.pl)if(!isCtrl(p))aiPlayer(p,dt);
   for(const[tm,map]of G.ctl)human(tm,map,dt,first);
   autoSteal(dt);
   for(const tm of G.teams)for(const p of tm.pl)movePl(p,dt);

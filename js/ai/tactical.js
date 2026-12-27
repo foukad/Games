@@ -2,7 +2,7 @@
 import { hooks, provideHooks } from '../core/state.js';
 import { $, clamp, dist, rnd } from '../core/utils.js';
 import { PW } from '../config/constants.js';
-import { G, cfg, other, save } from '../core/state.js';
+import { G, cfg, isCtrl, other, save } from '../core/state.js';
 import { intercept, kick, passTo, shoot } from '../physics/ball.js';
 import { separate, sprM, steer, tackle } from '../physics/movement.js';
 import { gkAI, gkRelease } from './goalkeeper.js';
@@ -20,7 +20,7 @@ function segD(o,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy||1,t=clamp(((o.x-
    Équipe humaine : assistance inchangée ; en carrière (G.meP), les coéquipiers sont joués par le CPU. */
 function pickPass(p,dx,dy,human,free){if(free){dx=p.team.dir;dy=0}
   let best=null,bs=-1e9;const opp=other(p.team),AS=human?(cfg.assist??1):0,
-    cpu=!human&&(!p.team.human||!!G.meP&&p!==G.meP)&&!(p.locked&&/^(throw|corner|gk)$/.test(G.spType||'')),offL=AS||cpu?hooks.offsideSet(p):[];
+    cpu=!human&&(!p.team.human||!!G.meP&&p!==G.meP||!!p.team.gkS&&p.role!=='GK')&&!(p.locked&&/^(throw|corner|gk)$/.test(G.spType||'')),offL=AS||cpu?hooks.offsideSet(p):[];
   const fromGK=G.time-(p.team.gkRelT||-99)<6&&p.role!=='GK';
   for(const m of p.team.pl){if(m===p||(cpu&&offL.includes(m))||(fromGK&&!human&&(m.role==='GK'||(m.x-p.x)*p.team.dir<-2)))continue;
     const ox=m.x-p.x,oy=m.y-p.y,d=Math.hypot(ox,oy);if(d<3||d>55)continue;
@@ -136,15 +136,15 @@ function think(){
     const opp=other(tm),xs=opp.pl.map(o=>tm.dir>0?o.x:PW-o.x).sort((a,c)=>c-a);tm.line=xs[1];
     tm.chaser=tm.presser=tm.cover=tm.d2=null;
     const out=tm.pl.filter(p=>p.role!=='GK');for(const p of out)p.mark=null;
-    if(!b.owner){let bt=1e9;for(const p of out){if(!dispo(p))continue;const d=Math.hypot(p.x-b.x,p.y-b.y)/hooks.maxSpd(p);if(d<bt){bt=d;tm.chaser=p}}if(tm.human&&tm.chaser===tm.ctrl)tm.chaser=null}
+    if(!b.owner){let bt=1e9;for(const p of out){if(!dispo(p))continue;const d=Math.hypot(p.x-b.x,p.y-b.y)/hooks.maxSpd(p);if(d<bt){bt=d;tm.chaser=p}}if(tm.chaser&&isCtrl(tm.chaser))tm.chaser=null}
     else if(b.owner.team!==tm){
-      const o=b.owner,tc=tm.tac||'eq',bA=tm.dir>0?o.x:PW-o.x,s=out.filter(p=>dispo(p)&&!(tm.human&&p===tm.ctrl)).sort((a,c)=>dist(a,o)-dist(c,o));
-      const near=tm.human&&tm.ctrl&&dispo(tm.ctrl)&&dist(tm.ctrl,o)<7;
+      const o=b.owner,tc=tm.tac||'eq',bA=tm.dir>0?o.x:PW-o.x,s=out.filter(p=>dispo(p)&&!isCtrl(p)).sort((a,c)=>dist(a,o)-dist(c,o));
+      const near=tm.human&&out.some(p=>isCtrl(p)&&dispo(p)&&dist(p,o)<7);
       const want2=G.time>(G.calmT||0)&&!o.locked&&(tm.human?(tm.sec||(cfg.d2!=='man'&&bA<42&&near)):(bA<{off:40,eq:28,def:24}[tc]&&s[0]&&dist(s[0],o)<3.5));
       if(near){if(want2){tm.presser=tm.d2=s[0]||null;tm.cover=s[1]||null}else tm.cover=s[0]||null}
       else{tm.presser=s[0]||null;if(want2&&s[1]&&dist(s[1],o)<15){tm.d2=s[1];tm.cover=s[2]||null}else tm.cover=s[1]||null}
       // marquage individuel des attaquants dans notre moitié
-      if(bA<30){const busy=new Set([tm.presser,tm.cover,tm.d2,tm.human?tm.ctrl:null]),th=other(tm).pl.filter(q=>q!==o&&q.role!=='GK'&&(tm.dir>0?q.x:PW-q.x)<Math.min(24,bA+6)).sort((a,c)=>Math.abs((tm.dir>0?0:PW)-a.x)-Math.abs((tm.dir>0?0:PW)-c.x));
+      if(bA<30){const busy=new Set([tm.presser,tm.cover,tm.d2,...out.filter(isCtrl)]),th=other(tm).pl.filter(q=>q!==o&&q.role!=='GK'&&(tm.dir>0?q.x:PW-q.x)<Math.min(24,bA+6)).sort((a,c)=>Math.abs((tm.dir>0?0:PW)-a.x)-Math.abs((tm.dir>0?0:PW)-c.x));
         let n={off:1,eq:1,def:2}[tc];for(const q of th){if(n<=0)break;let bp=null,bd=14;for(const p of out){if(busy.has(p)||!dispo(p)||p.mark||p.role==='FW')continue;const dd=dist(p,q);if(dd<bd){bd=dd;bp=p}}if(bp){bp.mark=q;n--}}}
     }
   }

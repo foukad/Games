@@ -81,6 +81,7 @@
     <div class="opt">Assistance <div class="seg" id="asv"><button data-v="0">Aucune</button><button data-v="1">Normale</button><button data-v="2">Forte</button></div></div>
     <div class="opt">Stratégie <div class="seg" id="tacv"><button data-v="def">Défensive</button><button data-v="eq">Équilibrée</button><button data-v="off">Offensive</button></div></div>
     <div class="opt">2e défenseur <div class="seg" id="d2v"><button data-v="auto">Automatique</button><button data-v="man">Sur commande</button></div></div>
+    <div class="opt">Gardien pris en main <div class="seg" id="gklv"><button data-v="0">Assisté</button><button data-v="1">Semi-assisté</button><button data-v="2">Manuel</button></div></div>
     <div class="opt">Remplacements <div class="seg" id="subv"><button data-v="auto">Automatiques</button><button data-v="off">Aucun</button></div></div>
   </div>
   <h2 class="rh">Ambiance</h2><div class="setg">
@@ -128,7 +129,7 @@
 <main id="tro" class="scr hidden"><div id="troc"></div></main>
 <main id="pcar" class="scr hidden"><div id="pcc"></div></main>
 <div id="match" class="hidden">
-  <div class="sb"><span id="fA"></span><span id="nA"></span><span id="cA" class="cards"></span><span class="sc" id="score">0 - 0</span><span id="cB" class="cards"></span><span id="nB"></span><span id="fB"></span><span class="tm" id="clock">0'</span><span class="sbb"><button id="sndBtn" aria-pressed="true" title="Son">🔊<span class="lb"> Son</span></button><button id="vBtn" aria-pressed="true" title="Voix des commentateurs">🎙<span class="lb"> Voix</span></button><button id="tacBtn" title="Tactique">⚖<span class="lb"> Équil.</span></button><button id="fsBtn" title="Plein écran (touche F11 ou ⌃⌘F sur Mac)">⛶</button><button id="pauseBtn" title="Pause">⏸<span class="lb"> Pause</span></button></span></div>
+  <div class="sb"><span id="fA"></span><span id="nA"></span><span id="cA" class="cards"></span><span class="sc" id="score">0 - 0</span><span id="cB" class="cards"></span><span id="nB"></span><span id="fB"></span><span class="tm" id="clock">0'</span><span class="sbb"><button id="sndBtn" aria-pressed="true" title="Son">🔊<span class="lb"> Son</span></button><button id="vBtn" aria-pressed="true" title="Voix des commentateurs">🎙<span class="lb"> Voix</span></button><button id="tacBtn" title="Tactique">⚖<span class="lb"> Équil.</span></button><button id="gkBtn" title="Prendre ou rendre le gardien">🧤<span class="lb"> Gardien</span></button><button id="fsBtn" title="Plein écran (touche F11 ou ⌃⌘F sur Mac)">⛶</button><button id="pauseBtn" title="Pause">⏸<span class="lb"> Pause</span></button></span></div>
   <div id="wrap"><canvas id="gl"></canvas><canvas id="cv"></canvas><div id="mlogo" aria-hidden="true"><canvas id="mlogoC" width="128" height="128"></canvas><span class="live"><i></i>LIVE</span></div><div class="ban" id="ban"></div><div id="tick" class="hidden"></div><div id="amb" aria-hidden="true"><span class="al">Ambiance</span><span class="ab"><i></i></span><span class="av">Calme</span></div><div class="com hidden" id="com"></div><div class="ov hidden" id="ov"><div class="box" id="box"></div></div></div>
   <div class="keys" id="keys"></div>
   <div id="tc" class="hidden"><div id="jz"><div id="jb"><div id="jk"></div></div><div id="jh">Glisse ici pour courir</div></div>
