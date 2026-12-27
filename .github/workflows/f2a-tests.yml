@@ -92,6 +92,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node outils/tests/test_remises.mjs
 
+      - name: test_visee_gardien
+        if: ${{ !cancelled() }}
+        run: node outils/tests/test_visee_gardien.mjs
+
       - name: test_ballon
         if: ${{ !cancelled() }}
         env:
