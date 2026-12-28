@@ -6,7 +6,7 @@ import { E, G, K, U, any, cfg, edge, padSeen, rel, save, setPadSeen } from '../c
 import { pool } from '../data/teams.js';
 import { intercept, kick, passTo, powPass, shoot } from '../physics/ball.js';
 import { sprM, steer, tackle } from '../physics/movement.js';
-import { gkHuman, gkPrise, gkPilote } from '../ai/goalkeeper.js';
+import { gkHuman } from '../ai/goalkeeper.js';
 import { cycleTac, passType, pickPass, skill, skillStep, spGo, spRun, thruCand } from '../ai/tactical.js';
 import { R3 } from '../rendering/scene.js';
 import { FIELDS, isField, pickClose, pickField, pickOpen } from './padFields.js';
@@ -59,8 +59,8 @@ function poste(tm,map,dt,first,s=0){if(!tm.duo){human(tm,map,dt,first,0);return}
   // joueur exclu, devenu gardien, ou même joueur pour les deux postes : le plus proche du ballon le remplace
   const b=G.ball,bon=p=>p&&p.role!=='GK'&&tm.pl.includes(p);if(!bon(tm.ctrl))tm.ctrl=hooks.nearestOut(tm,b.x,b.y,tm.ctrl2);if(!bon(tm.ctrl2)||tm.ctrl2===tm.ctrl)tm.ctrl2=hooks.nearestOut(tm,b.x,b.y,tm.ctrl);
   enPoste(tm,s,()=>human(tm,map,dt,first,s))}
-/* poste qui joue la relance du gardien et choisit le côté sur penalty : celui qui l'a pris, sinon le premier présent */
-const gkQui=tm=>tm.gkS||(tm.abs&1?2:1);
+/* poste qui joue la relance du gardien et choisit le côté sur penalty : le premier présent */
+const gkQui=tm=>tm.abs&1?2:1;
 /* tactique commune en coopération : un seul décideur, le premier poste présent */
 const decide=e=>!e[3]||!!(e[0].abs&1);
 function human(tm,map,dt,first,s=0){
@@ -68,11 +68,9 @@ function human(tm,map,dt,first,s=0){
   if(G.subRest&&G.time<G.subRest){const c=tm.ctrl;if(c){c.charge=0;c.pch=null;c.dvx=c.dvy=0}return}
   if(tm.ctrl&&tm.ctrl.locked&&tm.ctrl.spHold){const c=tm.ctrl;c.charge=0;c.pch=null;c.dvx=c.dvy=0;if(!G.skTxt||G.time-G.skTxt.t>1.5)G.skTxt={p:c,txt:'Attends : un joueur est encore dans le but',t:G.time};return}
   if(G.meP&&tm===G.meP.team&&tm.pl.includes(G.meP))tm.ctrl=G.meP;
-  if(first&&map.gk&&edge(map.gk))gkPrise(tm,s);
+  if(map.gk&&any(map.gk)&&!G.meP)tm.gkO=G.time; // bouton maintenu : le gardien sort (gkSortie)
   // gardien en possession : le joueur choisit la direction et le type de dégagement
-  {const b=G.ball,gk=tm.gk;if(gk&&b.owner===gk&&(!tm.duo||gkQui(tm)===s+1)&&!G.meP&&!(G.spC&&G.spC.tm===tm)&&G.phase==='play'){gkHuman(tm,gk,map,first);return}
-    if(gk&&tm.gkS===s+1){gkPilote(tm,gk,map,dt,first);return}
-    if(tm.gkC===s+1)return} // gardien contextuel : gkAI() a déjà joué ce pas, commandes comprises
+  {const b=G.ball,gk=tm.gk;if(gk&&b.owner===gk&&(!tm.duo||gkQui(tm)===s+1)&&!G.meP&&!(G.spC&&G.spC.tm===tm)&&G.phase==='play'){gkHuman(tm,gk,map,first);return}}
   const c=tm.ctrl;if(!c||c.slide>0)return;const b=G.ball;
   let ix=(any(map.r)?1:0)-(any(map.l)?1:0),iy=(any(map.d)?1:0)-(any(map.u)?1:0),mg=1;if(map.touch&&TJ.on&&(TJ.x||TJ.y)){ix=TJ.x;iy=TJ.y;mg=Math.min(1,Math.hypot(ix,iy))}if(map.pad!=null&&GP[map.pad]&&(GP[map.pad].x||GP[map.pad].y)){ix=GP[map.pad].x;iy=GP[map.pad].y;mg=Math.min(1,Math.hypot(ix,iy))}const im=Math.hypot(ix,iy);if(im){ix/=im;iy/=im;if(tm.ctrl)tm.ctrl.stk=[ix,iy,G.time]}
   const own=b.owner===c,AS=cfg.assist??1;
@@ -139,7 +137,7 @@ function padVeille(R){if(!G||!G.padTeam)return;for(const i of[0,1]){const tm=G.p
 /* clavier de secours : seulement si aucun autre joueur ne s'en sert */
 const padSecours=c=>KBOK&&!G.ctl.some(e=>e!==c&&e[1].kb);
 /* reprise du match alors qu'une manette manque encore */
-function padReprise(){for(const c of G.ctl){const[tm,m,,s=0]=c;if(m.pad==null||m.kb||m.touch||G.padOk[m.pad]!==false)continue;if(padSecours(c))c[1]=mkMap('A',m.pad,m.touch);else{tm.abs|=s+1;if(tm.gkS===s+1)tm.gkS=0}}G.padMsg=null}
+function padReprise(){for(const c of G.ctl){const[tm,m,,s=0]=c;if(m.pad==null||m.kb||m.touch||G.padOk[m.pad]!==false)continue;if(padSecours(c))c[1]=mkMap('A',m.pad,m.touch);else tm.abs|=s+1}G.padMsg=null}
 provideHooks({ get padReprise() { return padReprise; } });
 function pollPads(){
   const L=padSlots(padList());padVeille(L);
@@ -258,7 +256,7 @@ function kApply(){const km=cfg.kmap||{};for(const sd of['L','R'])for(const[k]of 
   for(const sd of['L','R'])if(!(km[sd]&&km[sd].gk)&&['L','R'].some(s=>KACT.some(([k])=>k!=='gk'&&KB[s][k].includes(KB[sd].gk[0]))))KB[sd].gk=[]}
 const kName=c=>({ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Space:'Espace',ShiftLeft:'Maj gauche',ShiftRight:'Maj droite',ControlLeft:'Ctrl gauche',ControlRight:'Ctrl droite',AltLeft:'Alt gauche',AltRight:'Alt droite',Enter:'Entrée',Tab:'Tab',Backspace:'Retour'})[c]||(/^Digit/.test(c)?c.slice(5):/^Numpad/.test(c)?'Pavé '+c.slice(6):KL(c));
 let KCAP=null;
-const PACT={att:[['pass','Passe'],['shoot','Tir'],['lob','Passe lobée'],['thru','Passe en profondeur'],['skill','Geste technique']],def:[['pass','Tacle'],['lob','Presser'],['shoot','Tacle glissé'],['sw','Changer de joueur'],['skill','Geste / 2e défenseur']],g:[['sprint','Sprint'],['sw','Changer de joueur'],['gk','Prendre / rendre le gardien']]};
+const PACT={att:[['pass','Passe'],['shoot','Tir'],['lob','Passe lobée'],['thru','Passe en profondeur'],['skill','Geste technique']],def:[['pass','Tacle'],['lob','Presser'],['shoot','Tacle glissé'],['sw','Changer de joueur'],['skill','Geste / 2e défenseur']],g:[['sprint','Sprint'],['sw','Changer de joueur'],['gk','Faire sortir le gardien (maintenir)']]};
 function showKeys(){hooks.show1('#keyp');const M=PADM(),cap=(t,a,b)=>KCAP&&KCAP.t===t&&KCAP.a===a&&KCAP.b===b;
   const kc=(sd,nm)=>`<div class="kcol"><h3>${nm}</h3>${KACT.map(([k,l])=>`<div class="krow"><span>${l}</span><button data-kk="${sd}" data-ka="${k}" class="${cap('kb',sd,k)?'cap':''}">${cap('kb',sd,k)?'…':KB[sd][k].map(kName).join(' / ')||'—'}</button></div>`).join('')}</div>`;
   const pc=(g,nm)=>`<div class="kcol"><h3>${nm}</h3>${PACT[g].map(([k,l])=>`<div class="krow"><span>${l}</span><button data-pg="${g}" data-pa="${k}" class="${cap('pad',g,k)?'cap':''}">${cap('pad',g,k)?'…':M[g][k]<0?'—':PBN[M[g][k]]||('B'+M[g][k])}</button></div>`).join('')}</div>`;

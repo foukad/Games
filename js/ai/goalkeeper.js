@@ -81,7 +81,7 @@ function gkCross(b,lx){const now=G.time,h=1/120,key=Math.round(lx*4);
   const c={x:b.x,y:b.y,z:b.z,vx:b.vx,vy:b.vy,vz:b.vz||0,spin:b.spin||0},S=[c.x,c.y,c.z,c.vx,c.vy,c.vz,c.spin];let r=null;
   for(let i=1;i<=192;i++){const x0=c.x,y0=c.y,z0=c.z;ballStep(c,h);S.push(c.x,c.y,c.z,c.vx,c.vy,c.vz,c.spin);if((x0-lx)*(c.x-lx)<=0&&c.x!==x0){const u=(lx-x0)/(c.x-x0);r={I:i-1+u,y:y0+(c.y-y0)*u,z:z0+(c.z-z0)*u,va:Math.abs(c.vx)};break}if(!c.vx&&!c.vy)break}
   GKX.key=b.owner?null:key;GKX.t0=now;GKX.S=S;GKX.r=r;GKX.n=(GKX.n||0)+1;return r?{...r,t:r.I*h}:null}
-/* gestes communs à l'IA et au gardien pris en main : même vitesse, même durée, même hauteur, mêmes contacts (gkReach, ballPhys) */
+/* gestes du gardien : plongeon et sortie dans les pieds */
 function gkPlonge(p,dy,t,za,spd){const dur=clamp(Math.max(t/.7,.45+Math.abs(dy)*.05),.5,.9);p.dive=p.dvT=dur;p.dvs=Math.sign(dy);p.dvV=clamp((Math.abs(dy)-.35)/(.413*dur),2.5,8.6)*Math.min(1.08,spd);p.dvh=za>1.55?1:za<.55?0:.5;p.diveT=G.time;
   p.anim={n:'gkblock',t:G.time,left:-p.dvs*p.fx>0};p.vy=p.dvs*p.dvV*.55;p.dvy=p.vy;p.dvx=0}
 function gkPieds(p,o,heavy){const b=G.ball,tm=p.team;if(!(dist(p,o)<1.9&&G.time-(p.smT||-9)>1.4&&gkReach(p,b,tm)))return false;
@@ -91,61 +91,14 @@ function gkPoste(tm){const b=G.ball,gx=tm.dir>0?0:PW,bA=tm.dir>0?b.x:PW-b.x;
   let dx=b.x-gx,dy=b.y-34;const m=Math.hypot(dx,dy)||1,thr=b.owner&&b.owner.team!==tm||(!b.owner&&b.lastTeam!==tm);
   let k=bA>60?clamp(6+(bA-60)*.25,6,14):bA>30?clamp(2+(bA-30)*.13,2,6):clamp(1.2+(bA-6)*.035,1,2);if(!thr&&bA>45)k=Math.min(k+4,18);
   return{tx:gx+dx/m*k,ty:clamp(34+dy/m*k,k>4?20:GY0-.6,k>4?48:GY1+.6),thr,bA}}
-const gkSol=p=>{const mo=p.m3&&p.m3.one;return !!mo&&/^(dive[LR]|gkblock|gkDiveJ|gkLow|gkmiss)$/.test(mo.n)&&G.time<mo.end-.2};
-/* gardien pris en main (P1.7) : le joueur décide du placement, du moment et du côté du plongeon ; l'IA ne déclenche plus rien.
-   Elle garde les gestes déjà lancés, le relevé, la relance au bout de 6 s et les penalties (chemin existant, penSel). */
-function gkPrise(tm,s=0){if(G.meP){G.skTxt={p:G.meP,txt:'Gardien indisponible en carrière joueur',t:G.time};return}
-  if(tm.gkS&&tm.gkS!==s+1){G.skTxt={p:tm.gk,txt:'Gardien déjà pris par ton partenaire',t:G.time};return}
-  tm.gkC=0;tm.gkS=tm.gkS?0:s+1;tm.sec=false;tm.secT=null;tm.hint=tm.thru=null;if(G.spC&&G.spC.tm===tm)G.spC=null;if(G.fkA&&G.fkA.tm===tm)G.fkA=null;
-  if(tm.ctrl){tm.ctrl.charge=0;tm.ctrl.pch=null}if(!tm.gkS)hooks.switchCtrl(tm,false);
-  G.skTxt={p:tm.gk,txt:tm.gkS?'Gardien pris en main ('+['assisté','semi-assisté','manuel'][cfg.gkl||0]+')':'Gardien rendu à l’IA',t:G.time}}
-function gkPilote(tm,p,map,dt,first){
-  if(p.stun>0||p.dive>0||p.locked||gkSol(p)||G.pen&&G.pen.team!==tm)return;
-  let ix=(any(map.r)?1:0)-(any(map.l)?1:0),iy=(any(map.d)?1:0)-(any(map.u)?1:0);const TJ=hooks.TJ,gp=map.pad!=null&&hooks.GP[map.pad];if(map.touch&&TJ.on&&(TJ.x||TJ.y)){ix=TJ.x;iy=TJ.y}if(gp&&(gp.x||gp.y)){ix=gp.x;iy=gp.y}
-  let im=Math.hypot(ix,iy);const mg=Math.min(1,im);if(im){ix/=im;iy/=im}
-  const b=G.ball,lv=cfg.gkl||0,spd=1+(tm.T.s[4]-75)*.012,P=gkPoste(tm);p.faceB=1;p.ready=P.thr&&P.bA<32?1:0;
-  if(!b.owner&&dist(p,b)<3&&hooks.inBox(tm,p.x,p.y))p.claim=G.time; // sortie volontaire : même protection que l'IA (protGK)
-  if(first&&(edge(map.pass)||edge(map.shoot))){const o=b.owner;
-    if(o&&o.team!==tm&&hooks.inBox(tm,b.x,b.y)&&gkPieds(p,o,dist(o,b)>.9))return; // à la main : seulement si le ballon est dans sa surface
-    // côté : celui du stick ; sans direction, l'aide lit la trajectoire (sauf en manuel). Hauteur, détente et durée suivent le ballon s'il arrive de ce côté.
-    const X=!o&&b.vx*-tm.dir>3?gkCross(b,p.x):null,dy=X?X.y-p.y:0;let s=Math.abs(iy)>.35?Math.sign(iy):0;if(!s&&X&&lv<2&&Math.abs(dy)>.6)s=Math.sign(dy);
-    if(s){const bon=X&&dy*s>0;gkPlonge(p,s*(bon?clamp(Math.abs(dy),1,5.2):2.4),bon?X.t:.45,bon?X.z:.9,spd);return}
-    p.blT=G.time+.45;p.anim={n:'gkbody',t:G.time};G.skTxt={p,txt:'Blocage axial',t:G.time}}
-  if(G.time<(p.blT||0)){p.dvx=p.dvy=0;p.spr=false;p.ready=1;return} // blocage axial : planté sur ses appuis, bras et corps devant le ballon
-  if(im){const sp=any(map.sprint)&&p.sta>.03,v=hooks.maxSpd(p)*spd*(sp?sprM(p,1.25):1)*Math.max(.45,mg);p.spr=sp;p.dvx=ix*v;p.dvy=iy*v;
-    if(!lv){const ex=P.tx-p.x,ey=P.ty-p.y,e=Math.hypot(ex,ey);if(e>.4){p.dvx+=ex/e*v*.18;p.dvy+=ey/e*v*.18}}return} // légère correction vers l'axe ballon-but
-  const e=Math.hypot(P.tx-p.x,P.ty-p.y);if(lv>1||e<.25){p.dvx=p.dvy=0;p.spr=false}else steer(p,P.tx,P.ty,lv?.4:.8)}
-/* gardien contextuel (P1-FINITION, lot 3) : sur un danger réel, le poste désigné reçoit le gardien (tm.gkC), puis retrouve son joueur de champ.
-   Rien à voir avec le verrou gkS : gkAI() reste le seul décideur du pas et tient compte de la commande humaine (gkCmd) ; sans commande, elle joue comme d'habitude.
-   Danger : tir vers le cadre, face-à-face, sortie que l'IA jugerait gagnée. Seuils plus larges pour garder que pour prendre. */
-function gkDanger(tm,p,pris){const b=G.ball,o=b.owner,gx=tm.dir>0?0:PW,bA=tm.dir>0?b.x:PW-b.x,lat=Math.abs(b.y-34);
-  if(o){if(o.team===tm||o.locked||bA>(pris?26:20)||lat>(pris?20:15))return null;
-    for(const d of tm.pl)if(d!==p&&!(d.stun>0)&&(d.x-b.x)*tm.dir<-.3&&hooks.segD(d,b,{x:gx,y:34})<(pris?1.5:3))return null;return'duel'} // un défenseur couvre encore le but
-  if(b.target&&b.target.team===tm)return null;
-  if(b.vx*-tm.dir>3){const X=gkCross(b,p.x);if(X&&X.t<1.6&&X.va>6.5&&X.z<3&&X.y>GY0-1.2&&X.y<GY1+1.2)return'tir'}
-  return bA<(pris?26:20)&&lat<24&&b.lastTeam!==tm&&gkClaim(p)?'sortie':null}
-function gkContexte(tm,first){const p=tm.gk,b=G.ball,t=G.time,c=tm.gkC;
-  const s=tm.abs&1?tm.duo&&!(tm.abs&2)?2:0:1,e=s&&G.ctl.find(([q,,,n=0])=>q===tm&&n===s-1);
-  // verrou manuel, arrêt de jeu, penalty, carrière joueur, manette perdue, gardien remplacé : jamais, ou fin immédiate
-  if(!e||!p||tm.gkS||G.meP||G.phase!=='play'||G.pen||b.owner&&b.owner.locked||c&&(c!==s||tm.gkP!==p)){tm.gkC=0;return}
-  if(!c&&(p.dive>0||p.stun>0||p.slide>0||p.locked||p.wu||gkSol(p)||b.owner===p))return; // déjà dans un geste : on ne le confie pas en route
-  const ch=s===2?tm.ctrl2:tm.ctrl;let D=null;
-  if(c&&b.owner===p)tm.gkV=t;                         // ballon capté : le poste garde le gardien pour relancer
-  else if(t>=(tm.gkN||0)||b.shot&&!c){D=gkDanger(tm,p,!!c);if(!D)tm.gkN=t+.05} // rien à signaler : on regarde de nouveau 50 ms plus tard
-  if(c){if(D||p.dive>0)tm.gkV=t;
-    if(b.owner&&b.owner.team===tm&&b.owner!==p||b.target&&b.target.team===tm||t-tm.gkV>.35&&t-tm.gkT>.6){tm.gkC=0;tm.gkF=t;(s===2?tm.p2:tm).asT=0}} // l'appel automatique choisit le joueur de champ utile
-  else if(D&&(D==='tir'||t-(tm.gkF??-9)>.6&&!(ch&&(ch.slide>0||dist(ch,b)<3)))){ // son joueur dispute déjà le ballon : on ne le lui retire pas
-    tm.gkC=s;tm.gkP=p;tm.gkT=tm.gkV=t;const i=gkStick(e[1]);tm.gkD0=i[2]?i:null;if(ch){ch.charge=0;ch.pch=null}tm.sec=false;tm.secT=null;tm.hint=tm.thru=null}
-  if(tm.gkC){const i=gkStick(e[1]),d=tm.gkD0;if(d&&(!i[2]||i[0]*d[0]+i[1]*d[1]<.8||t-tm.gkT>.7))tm.gkD0=null; // direction déjà tenue pour le joueur de champ : elle ne compte pas encore
-    tm.gkI={m:e[1],first,x:i[0],y:i[1],dir:!!i[2]&&!tm.gkD0,bt:first&&t-tm.gkT>.15&&(edge(e[1].pass)||edge(e[1].shoot))}}}
-const gkStick=map=>{let x=(any(map.r)?1:0)-(any(map.l)?1:0),y=(any(map.d)?1:0)-(any(map.u)?1:0);const T=hooks.TJ,g=map.pad!=null&&hooks.GP[map.pad];if(map.touch&&T.on&&(T.x||T.y)){x=T.x;y=T.y}if(g&&(g.x||g.y)){x=g.x;y=g.y}const m=Math.hypot(x,y)||1;return[x/m,y/m,x||y?1:0]};
-/* commande humaine du gardien contextuel ; vrai si elle décide de ce pas. Le bouton plonge ou sort dans les pieds ; la direction déplace, et l'IA garde
-   le réflexe tant qu'il ne contredit pas le côté choisi */
-function gkCmd(tm,p,dt,spd){const I=tm.gkI,b=G.ball,o=b.owner;if(!I)return false;
-  const utile=o?o.team!==tm&&dist(p,o)<(Math.abs(I.y)>.35&&I.dir?12:4):b.vx*-tm.dir>3; // un appui de tacle loin de tout danger ne fait pas plonger
-  const bt=I.bt&&utile;if(!bt&&!I.dir&&!(G.time<(p.blT||0)))return false;
-  if(!bt&&I.dir&&!(G.time<(p.blT||0))){const X=!o&&b.vx*-tm.dir>3?gkCross(b,p.x):null;if(X&&(Math.abs(I.y)<.35||(X.y-p.y)*I.y>0)&&gkReflexe(p,X,spd))return true}
-  gkPilote(tm,p,I.m,dt,bt);return true}
+/* attaquant seul face au but de tm : proche, dans l'axe, aucun défenseur entre lui et le but */
+function gkSeul(tm,p){const b=G.ball,o=b.owner,gx=tm.dir>0?0:PW,bA=tm.dir>0?b.x:PW-b.x;if(!o||o.team===tm||o.locked||bA>20||Math.abs(b.y-34)>14)return false;
+  return!tm.pl.some(d=>d!==p&&!(d.stun>0)&&(d.x-b.x)*tm.dir<-.3&&hooks.segD(d,b,{x:gx,y:34})<3)}
+/* sortie demandée par le joueur (bouton maintenu, tm.gkO) : le gardien va vers le ballon adverse ou libre sans quitter sa surface ; le joueur garde son joueur de champ. Vrai si elle décide de ce pas */
+function gkSortie(p,bA,spd){const tm=p.team,b=G.ball,o=b.owner;if(!tm.human||!(G.time-tm.gkO<.05)||bA>32||(o?o.team===tm||o.locked:b.target&&b.target.team===tm))return false;
+  if(o&&gkPieds(p,o,dist(o,b)>.9))return true;
+  const q=o?{x:b.x+o.vx*.15,y:b.y+o.vy*.15}:predict(clamp(dist(p,b)/9,0,.8)),a=clamp(tm.dir>0?q.x:PW-q.x,.5,15.5);
+  p.claim=o?p.claim:G.time;steer(p,tm.dir>0?a:PW-a,clamp(q.y,15,53),1.25*spd);p.ready=1;return true}
 function gkReflexe(p,X,spd){const b=G.ball,dy=clamp(X.y,GY0-1.5,GY1+1.5)-p.y,a=Math.abs(dy),t=X.t;
   if(b.shot&&!(G.time-G.lastShot>clamp(.22-(p.team.T.s[4]-75)*.006,.1,.28))||!(t>0)||!(X.va>6.5&&(X.va>10||a>1.3)&&t<Math.min(.5,.3+a*.05)&&a>1&&a<5.2&&X.z<2.7))return false;
   gkPlonge(p,dy,t,X.z,spd);return true}
@@ -163,23 +116,24 @@ function gkAI(p,dt){
   // au sol après un plongeon : il se relève d'abord (geste accéléré), sans courir pendant qu'il est encore par terre
   {const mo=p.m3&&p.m3.one;if(!(p.dive>0)&&mo&&/^(dive[LR]|gkblock|gkDiveJ|gkLow|gkmiss)$/.test(mo.n)&&G.time<mo.end-.2&&b.owner!==p){p.dvx=p.dvy=0;p.vx*=.7;p.vy*=.7;mo.a.timeScale=Math.max(mo.a.timeScale,1.6);return}}
   if(p.dive>0){p.dive-=dt;const q=1-Math.max(0,p.dive)/p.dvT,v=p.dvV*(q<.14?.55+q/.14*.45:Math.pow(Math.max(0,1-(q-.14)/.7),1.3));p.dvx=0;p.dvy=p.dvs*v;p.vy=p.dvy;p.vx*=.9;p.ready=0;if(p.dive<=0){p.dive=0;p.stun=(p.m3&&p.m3.hm?.85:.55)+rnd()*.25}return}
-  if(tm.gkS)return; // pris en main : gkPilote() décide
-  if(tm.gkC&&!(p.stun>0)&&gkCmd(tm,p,dt,spd))return; // gardien contextuel : la commande humaine d'abord, l'IA sinon
   p.ready=0;p.faceB=1;
   if(!b.owner&&b.vx*-tm.dir>3){const X=gkCross(b,p.x),t=X?X.t:-1;if(t>0&&t<1.6){const py=clamp(X.y,GY0-1.5,GY1+1.5);
     const rt=clamp(.22-(S4-75)*.006,.1,.28),react=G.time-G.lastShot>rt||!b.shot;
     if(!react){p.dvx=p.dvy=0;p.ready=1;return}
     if(gkReflexe(p,X,spd))return;
     steer(p,p.x,py,(t<.5?1.6:1.15)*spd);p.ready=1;return}}
+  if(gkSortie(p,bA,spd))return;
   if(!b.owner&&bA<26&&Math.abs(b.y-34)<24){const c=gkClaim(p);if(c){p.faceB=0;p.claim=G.time;steer(p,c.x,c.y,1.25*spd);return}}
   if(b.owner&&b.owner.team!==tm&&bA<14&&Math.abs(b.y-34)<12&&dist(p,b)<9){const o=b.owner,d=dist(p,o);
     const heavy=dist(o,b)>.9,oa=(gx-o.x)*tm.dir;// sortie dans les pieds seulement si l'attaquant est seul et proche ou si sa touche est trop longue
     if(gkPieds(p,o,heavy))return;
     if(d<4.5||heavy){steer(p,heavy?b.x:o.x,heavy?b.y:o.y,(d<4?1.05:1.2)*spd);p.ready=1;return}
     {const gl=Math.hypot(o.x-gx,o.y-34)||1,k=Math.min(gl*.45,5.5),tx=gx+(o.x-gx)/gl*k,ty=34+(o.y-34)/gl*k;steer(p,tx,ty,1.05*spd);p.ready=1;return}}
+  // équipe du joueur : attaquant seul encore loin, le gardien monte déjà à sa rencontre pour fermer l'angle
+  if(tm.human&&gkSeul(tm,p)){const gl=Math.hypot(b.x-gx,b.y-34)||1,k=Math.min(gl*.22,4);steer(p,gx+(b.x-gx)/gl*k,34+(b.y-34)/gl*k,1.05*spd);p.ready=1;return}
   const {tx,ty,thr}=gkPoste(tm),dd=Math.hypot(tx-p.x,ty-p.y);
   // petits pas chassés quand le danger est proche, course quand il est loin
   if(dd<.25){p.dvx*=.6;p.dvy*=.6}else steer(p,tx,ty,thr&&bA<40?(dd>3?1.2:.72)*spd:.9);p.ready=thr&&bA<32?1:0;
 }
 
-export { gkCross, gkLongT, gkRelease, gkShortT, gkHuman, protGK, gkClaim, gkAI, gkPrise, gkPilote, gkContexte };
+export { gkCross, gkLongT, gkRelease, gkShortT, gkHuman, protGK, gkClaim, gkAI };
