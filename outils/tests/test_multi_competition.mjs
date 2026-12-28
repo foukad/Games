@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Tests déterministes du multijoueur en compétition (P1.8, issues 40 et 41) : affiches J1-J2, J1-IA, J2-IA et IA-IA, résultats, qualifications, tirs au but, sauvegarde, manettes.
    Usage : node outils/tests/test_multi_competition.mjs [compétition...]   (Node 22, sans navigateur) */
-import{L,S,I,M,TEAMS,pool,COMPS,coffre,pads,ok,fin,graine,appuie,lache,vide,pas,calme}from'./banc.mjs';
+import{L,S,I,M,TEAMS,pool,COMPS,coffre,pads,ok,fin,graine,appuie,lache,vide,pas,calme,coupure} from './banc.mjs';
 import{hooks}from'../../js/core/state.js';
 const{cfg}=S,hk=process.env.JS?null:hooks,relit=()=>JSON.parse(coffre.fcstar27),copie=o=>JSON.parse(JSON.stringify(o));
 /* lance une compétition à deux ; ia : mode solo d'origine */
@@ -60,11 +60,11 @@ const branche=(...L)=>{pads.length=0;pads.push(...L)},x0=(q,f)=>{const x=q.x;f()
 /* match J1-J2 avec deux manettes, puis une manette et le clavier */
 function duel(){cfg.mode='pvp';hooks.PJ=null;graine(1);L.startGame();const G=calme();G.padInit=1;for(const t of G.teams){t.asT=99;t.ctrl=t.pl[5];t.pl[5].stun=0}return G}
 {branche(pad(0),pad(1));let G=duel();I.pollPads();pads[0].buttons[1]={pressed:true,value:1};const b=G.ball;Object.assign(b,{x:G.A.ctrl.x+.3,y:G.A.ctrl.y,owner:G.A.ctrl,lastTeam:G.A});I.pollPads();pas(30);ok(G.A.ctrl.charge>.1,'manette 1 : J1 charge son tir');
-  const sh=G.A.st.sh;branche(pad(1));I.pollPads();ok(G.paused&&/joueur 1/.test(G.padMsg)&&!Object.keys(S.U).some(k=>k.startsWith('Pad0_')),'manette 1 débranchée pendant un tir chargé : pause, message, pas de relâchement fantôme');
+  const sh=G.A.st.sh;branche(pad(1));coupure();ok(G.paused&&/joueur 1/.test(G.padMsg)&&!Object.keys(S.U).some(k=>k.startsWith('Pad0_')),'manette 1 débranchée pendant un tir chargé : pause, message, pas de relâchement fantôme');
   pads[0].axes[0]=1;I.pollPads();ok(hooks.GP[0].x===0&&hooks.GP[1].x===1,'l’autre manette reste à J2');
   G.paused=false;I.padReprise();const e1=G.ctl[0];ok(e1[1].kb&&!G.A.abs,'reprise sans la manette : clavier de secours pour J1');
   branche(pad(0),pad(1));I.pollPads();pads[0].axes[0]=-1;I.pollPads();ok(hooks.GP[0].x===-1&&G.padTeam[0]===G.A&&!G.A.abs,'manette 1 rebranchée : J1 retrouve sa place');ok(G.A.st.sh===sh,'aucun tir parti pendant la coupure');S.setG(null)}
-{branche(pad(0),pad(1));const G=duel();I.pollPads();branche();I.pollPads();G.paused=false;I.padReprise();branche(pad(1));I.pollPads();ok(G.padOk[1]&&G.padOk[0]===false,'deux manettes perdues, la 2 revient la première : elle va à J2');branche(pad(1),pad(0));I.pollPads();pads[1].axes[0]=1;I.pollPads();ok(hooks.GP[0].x===1&&hooks.GP[1].x===0,'puis la 1 revient : elle va à J1');S.setG(null)}
-{branche(pad(3));const G=duel();ok(G.ctl[0][1].pad===0&&G.ctl[1][1].kb,'une manette : J1 à la manette, J2 au clavier');I.pollPads();branche();I.pollPads();G.paused=false;I.padReprise();ok(G.A.abs===1&&!G.A.pl.some(S.isCtrl),'clavier déjà pris par J2 : l’IA tient l’équipe de J1');const x=G.A.pl[5].x;pas(30);
+{branche(pad(0),pad(1));const G=duel();I.pollPads();branche();coupure();G.paused=false;I.padReprise();branche(pad(1));I.pollPads();ok(G.padOk[1]&&G.padOk[0]===false,'deux manettes perdues, la 2 revient la première : elle va à J2');branche(pad(1),pad(0));I.pollPads();pads[1].axes[0]=1;I.pollPads();ok(hooks.GP[0].x===1&&hooks.GP[1].x===0,'puis la 1 revient : elle va à J1');S.setG(null)}
+{branche(pad(3));const G=duel();ok(G.ctl[0][1].pad===0&&G.ctl[1][1].kb,'une manette : J1 à la manette, J2 au clavier');I.pollPads();branche();coupure();G.paused=false;I.padReprise();ok(G.A.abs===1&&!G.A.pl.some(S.isCtrl),'clavier déjà pris par J2 : l’IA tient l’équipe de J1');const x=G.A.pl[5].x;pas(30);
   branche(pad(4));I.pollPads();ok(!G.A.abs&&G.padIx[0]===4&&S.isCtrl(G.A.ctrl),'autre manette branchée : elle prend la place vide de J1');S.setG(null);branche()}
 fin();

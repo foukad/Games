@@ -62,7 +62,7 @@ function startGame(){
   setKF({beau:.62,pluie:.5,chaud:.66,froid:.6}[wxw]);
   setG({stop:0,add1:null,add2:null,run:RUNM,runObj:RUNO,pj,wx:WX,fat:wxw==='chaud'?1.35:1,teams:[A,B],A,B,ball:{x:52.5,y:34,z:0,vx:0,vy:0,vz:0,owner:null,kicker:null,kt:-9,target:null,shot:false,lastTeam:A,touch:null,roll:-1},
     time:0,t:0,dur:cfg.dur*120,half:1,phase:'play',phaseT:0,next:null,paused:false,diff:duel?1:cfg.diff,ban:null,first:A,acc:0,last:0,ex:0,lastCom:0,cm:{A:{m:0,pm:0,t0:-99,w:0},B:{m:0,pm:0,t0:-99,w:0}},tifoT:null,lastShot:-9,chantT:10,wave:null,cel:null,net:null,comUntil:0,hiMiss:false,flags:Array.from({length:14},(_,i)=>{const t=i%2?B:A;return{x:-8+i*9+rnd()*4,h:3+rnd()*5,c1:t.sh,c2:t.so}}),
-    ctl:null});{const cm=ctlMaps(A,B,pj);G.ctl=cm.ctl;G.padTeam=cm.pt;G.padIx=cm.ix;G.padOk={}}
+    ctl:null});{const cm=ctlMaps(A,B,pj);G.ctl=cm.ctl;G.padTeam=cm.pt;G.padIx=cm.ix;G.padOk={};G.padT={}}
   G.rb={buf:[],PL:G.teams.flatMap(t=>t.pl.slice()),recT:-9};
   if(REFON&&!RUNM){G.diff=1;refInit()}else refHud();
   if(RUNM==='pc'&&PCV){const p=A.pl[PCV.i];if(p){G.meP=p;p.me=1;A.ctrl=p}}

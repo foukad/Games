@@ -47,7 +47,11 @@ addEventListener('keydown',e=>{if(!G)return;const ovOn=!$('#ov').classList.conta
     if(D){e.preventDefault();padMove(D[0],D[1]);return}if(c==='Enter'||c==='Space'||c==='NumpadEnter'){e.preventDefault();const a=document.activeElement;if(a&&a.tagName==='BUTTON'&&padVisible(a))a.click();else padMove(0,1);return}if((c==='Escape'||c==='KeyP')&&G.paused&&!e.repeat){e.preventDefault();togglePause()}return}
   if((e.code==='KeyT'||e.code==='KeyH')&&!e.repeat){const ks=e.code==='KeyH'?'R':'L',hit=G.ctl.find(([,m])=>m.lob&&m.lob.some(c=>KB[ks].lob.includes(c))),tm=hit?decide(hit)?hit[0]:null:G.pj?null:G.A;if(tm&&tm.human)cycleTac(tm);return}if(GAMEKEYS.has(e.code)||e.code==='Escape'||e.code==='KeyP')e.preventDefault();if(e.code==='Escape'||e.code==='KeyP'){if(!e.repeat)togglePause();return}if(!K[e.code])E[e.code]=true;K[e.code]=true});
 addEventListener('keyup',e=>{K[e.code]=false;U[e.code]=true});
-addEventListener('blur',()=>{for(const k in K)K[k]=false;if(G&&!G.paused&&G.phase!=='end')togglePause()});
+/* focus perdu : touches relâchées ; pause seulement si un joueur a besoin du clavier et que le focus ne revient pas en 1 s.
+   Au tactile et à la manette le jeu continue ; page cachée = pause immédiate (visibilitychange, hud.js) */
+const clavierSeul=()=>KBOK&&!matchMedia('(pointer:coarse)').matches&&(G.ref?!padList().length:G.ctl.some(([,m])=>m.kb&&(m.pad==null||!G.padOk[m.pad])));
+let blurT=0;
+addEventListener('blur',()=>{for(const k in K)K[k]=false;clearTimeout(blurT);blurT=setTimeout(()=>{if(G&&!G.paused&&G.phase!=='end'&&!document.hasFocus()&&clavierSeul())togglePause()},1000)});
 addEventListener('pointerdown',e=>{if(!G||G.paused||!G.spC||!R3.pick)return;const w=R3.pick(e.clientX,e.clientY);if(!w)return;let best=null,bd=3.2;for(const q of G.spC.L){const d=Math.hypot(q.x-w.x,q.y-w.y);if(d<bd){bd=d;best=q}}
   if(best){e.preventDefault();e.stopPropagation();spGo(best,false)}},true);
 /* tour d'un poste. Coopération : pour le poste 2, sa sélection et ses états prennent la place de ceux du poste 1 le temps du traitement ;
@@ -131,11 +135,12 @@ function padSlots(L){if(!G||!G.padIx)return L;const X=G.padIx,R=[null,null],pris
   for(const i of[0,1])if(X[i]!=null&&(R[i]=L.find(g=>g.index===X[i])||null))pris.push(X[i]);
   for(const i of[0,1])if(!R[i]){const g=L.find(q=>!pris.includes(q.index)&&!Object.values(X).includes(q.index));if(g){R[i]=g;pris.push(g.index);if(X[i]!=null)X[i]=g.index}}
   return R}
-/* manette perdue pendant le match : touches et jauges annulées (pas de tir fantôme), pause ; au retour, le poste est annoncé */
+/* manette perdue pendant le match : touches et jauges annulées tout de suite (pas de tir fantôme), pause si elle manque encore après 1 s ; au retour, le poste est annoncé */
 function padVeille(R){if(!G||!G.padTeam)return;for(const i of[0,1]){const tm=G.padTeam[i];if(!tm)continue;const c=G.ctl.find(([,m])=>m.pad===i),j=c&&c[2]||(tm===G.A?1:2),s=c&&c[3]||0,bit=s+1;
-    if(R[i]){if(G.padOk[i]===false){tm.abs&=~bit;G.padMsg=null;banner('Manette rebranchée','Joueur '+j,2)}G.padOk[i]=true}
-    else if(G.padOk[i]){G.padOk[i]=false;for(const o of[K,E,U])for(const k in o)if(k.startsWith('Pad'+i+'_'))delete o[k];tm.gkCh=tm.gkPre=tm.gkAim=null;const q=s?tm.ctrl2:tm.ctrl;if(q){q.charge=0;q.pch=null;q.qs=0}
-      G.padMsg='Manette du joueur '+j+' débranchée. Rebranche-la, elle reprendra sa place. Si tu reprends sans elle, '+(padSecours(c)?'le clavier la remplace.':"l'IA joue à sa place.");if(!G.paused&&G.phase!=='end')togglePause()}}}
+    if(R[i]){G.padT[i]=0;if(G.padOk[i]===false){tm.abs&=~bit;G.padMsg=null;banner('Manette rebranchée','Joueur '+j,2)}G.padOk[i]=true}
+    else if(G.padOk[i]){const t=performance.now();if(!G.padT[i]){G.padT[i]=t;for(const o of[K,E,U])for(const k in o)if(k.startsWith('Pad'+i+'_'))delete o[k];tm.gkCh=tm.gkPre=tm.gkAim=null;const q=s?tm.ctrl2:tm.ctrl;if(q){q.charge=0;q.pch=null;q.qs=0}}
+      if(t-G.padT[i]<1000)continue;
+      G.padOk[i]=false;G.padMsg='Manette du joueur '+j+' débranchée. Rebranche-la, elle reprendra sa place. Si tu reprends sans elle, '+(padSecours(c)?'le clavier la remplace.':"l'IA joue à sa place.");if(!G.paused&&G.phase!=='end')togglePause()}}}
 /* clavier de secours : seulement si aucun autre joueur ne s'en sert */
 const padSecours=c=>KBOK&&!G.ctl.some(e=>e!==c&&e[1].kb);
 /* reprise du match alors qu'une manette manque encore */
