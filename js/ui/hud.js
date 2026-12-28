@@ -148,7 +148,6 @@ if(/iPhone|iPod/.test(navigator.userAgent)&&!navigator.standalone&&!matchMedia('
   if(!vu){$('#a2hs').classList.remove('hidden');$('#a2hs button').addEventListener('click',()=>{$('#a2hs').classList.add('hidden');try{localStorage.setItem('f2a-a2hs','1')}catch(e){}})}}
 addEventListener('keydown',()=>{try{audio()}catch(e){}},true);addEventListener('mousedown',()=>{try{audio()}catch(e){}},true);
 addEventListener('fullscreenchange',()=>setTimeout(()=>{try{resize()}catch(e){}},60));addEventListener('webkitfullscreenchange',()=>setTimeout(()=>{try{resize()}catch(e){}},60));
-{const b=$('#gkBtn'),fin=()=>{K.TouchGK=false};b.addEventListener('pointerdown',e=>{e.preventDefault();if(G&&!G.paused)K.TouchGK=true});for(const t of['pointerup','pointercancel','pointerleave'])b.addEventListener(t,fin);b.addEventListener('contextmenu',e=>e.preventDefault())} // maintenu : le gardien sort
 $('#tacBtn').addEventListener('click',e=>{e.currentTarget.blur();if(G)cycleTac(G.A)});
 $('#vBtn').addEventListener('click',e=>{setVoiceOn(!voiceOn);e.currentTarget.setAttribute('aria-pressed',voiceOn);e.currentTarget.innerHTML=voiceOn?'🎙<span class="lb"> Voix</span>':'🤐<span class="lb"> Sans voix</span>';e.currentTarget.blur();if(!voiceOn)hush()});
 $('#sndBtn').addEventListener('click',e=>{setSnd(!snd);e.currentTarget.setAttribute('aria-pressed',snd);e.currentTarget.innerHTML=snd?'🔊<span class="lb"> Son</span>':'🔇<span class="lb"> Muet</span>';e.currentTarget.blur();audio();crowdOn(snd&&G&&G.phase!=='end')});

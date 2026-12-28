@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Gardien du joueur, toujours joué par l'IA : le stick ne le déplace jamais, il monte seul à la rencontre d'un attaquant isolé, et sort vers le ballon tant que le bouton est maintenu.
    Usage : node outils/tests/test_gardien_sortie.mjs   (Node 22, sans navigateur ; JS=/chemin/js/ teste une autre version) */
-import{L,S,I,PW,ok,fin,graine,appuie,lache,vide,pas,met,libre,porte,calme}from'./banc.mjs';
+import{L,S,I,B,PW,ok,fin,graine,appuie,lache,vide,pas,met,libre,porte,calme}from'./banc.mjs';
 const T={1:{u:'KeyW',d:'KeyS',l:'KeyA',r:'KeyD',gk:'KeyG'},2:{u:'ArrowUp',d:'ArrowDown',l:'ArrowLeft',r:'ArrowRight',gk:'KeyY'}},cas=[];for(const j of[1,2])for(const mi of[1,2])cas.push([j,mi]);
 function neuf(j,mi,g=1){S.cfg.mode='pvp';graine(g*17);L.startGame();const G=calme(mi),tm=G.teams[j-1],op=G.teams[2-j],gk=tm.gk,c=tm.pl.find(q=>q!==gk);gk.stun=0;tm.ctrl=c;met(tm,c,45,20);graine(g*7919);const t=T[j];return{G,tm,op,gk,c,b:G.ball,o:op.pl[9],t,av:tm.dir>0?t.r:t.l,ar:tm.dir>0?t.l:t.r}}
 const prof=C=>C.tm.dir>0?C.gk.x:PW-C.gk.x,duel=(C,a,y=34)=>{met(C.op,C.o,PW-a,y,{stun:9});C.o.fx=-C.tm.dir;C.o.fy=0;porte(C.o)};
@@ -25,6 +25,15 @@ const tire=(C,d,y,z,v)=>{const{G,tm,op,o,b}=C,x=tm.dir>0?d:PW-d,t=d/v;libre({x,y
  ok(r===4,'passe en retrait : pas de main',r+'/4');ok(h===4,'hors de sa surface : pas de main',h+'/4');
  let pn=0;for(const[j,mi]of cas){const C=neuf(j,mi);L.setPiece(C.op,'pen',C.tm.dir>0?11:PW-11,34);appuie(C.t.gk);appuie(C.t.d);pas(3);if(C.G.penSel&&C.G.penSel.y===1&&!(C.gk.dive>0)&&prof(C)<1)pn++;vide()}ok(pn===4,'penalty : choix du côté inchangé, le bouton ne le fait pas sortir',pn+'/4')}
 {const C=await import('../../js/config/constants.js');S.cfg.kmap={L:{pass:'KeyG'}};S.cfg.pmap={att:{shoot:11}};I.kApply();ok(C.KB.L.pass[0]==='KeyG'&&!C.KB.L.gk.length&&I.PADM().g.gk===-1&&I.PADM().att.shoot===11,'réglages de touches existants conservés');delete S.cfg.kmap;delete S.cfg.pmap;I.kApply();ok(C.KB.L.gk[0]==='KeyG'&&I.PADM().g.gk===11,'touches d’origine : G et R3')}
+{// passe d'un coéquipier, joueur sans toucher à rien : le gardien la prend puis dégage vers l'avant, loin, sans la rendre à un joueur collé à lui
+ let n=0,av=0,tard=0,but=0;for(const[j,mi]of cas)for(const pr of[0,1])for(const[dx,dy,ty]of[[20,0],[25,15],[30,-18],[14,10],[16,20],[35,8,'lob'],[28,-12,'lob']])for(let g=1;g<=2;g++){const C=neuf(j,mi,g),{G,tm,op,gk,b}=C,q=tm.pl[3];
+  met(tm,q,dx,34+dy,{stun:0});q.fx=-tm.dir;q.fy=0;tm.ctrl=q;met(tm,tm.pl[8],60,30,{stun:0});met(tm,tm.pl[5],40,48,{stun:0});if(pr)met(op,op.pl[9],dx+6,34+dy*.3,{stun:0});
+  pas(60,()=>{porte(q)});porte(q);B.passTo(q,gk,ty||'ground');n++;let pris=null,lib=null,x0=0,m=0;
+  pas(720,()=>{if(G.phase!=='play'){if(G.phase==='goal')but++;return 1}if(b.owner===gk)pris??=G.time;else if(pris!=null){if(lib==null){lib=G.time;x0=b.x}m=(b.x-x0)*tm.dir;return b.owner||G.time-lib>1.2}});
+  if(m>12)av++;if(!(lib-pris<1.2))tard++}
+ ok(av===n&&!tard&&!but,'passe au gardien : il dégage de lui-même vers l’avant',`${av}/${n}, trop tard ${tard}, buts ${but}`);
+ // le joueur garde la main : la passe courte demandée juste après la prise reste une passe courte
+ let c=0;for(const[j,mi]of cas){const C=neuf(j,mi),{G,tm,gk,b}=C,q=tm.pl[4];met(tm,q,20,44,{stun:0});libre({x:gk.x+tm.dir*3,y:34,vx:-tm.dir*6,lastTeam:tm,touch:tm.pl[2],kicker:tm.pl[2],kt:G.time-1});pas(200,()=>b.owner===gk);pas(35);appuie(j===1?'KeyC':'KeyK');pas(3);vide();pas(40,()=>b.owner!==gk);if(b.target===q&&b.vz<1)c++}ok(c===4,'passe courte demandée par le joueur : respectée',c+'/4')}
 {// match entier, bouton maintenu tout du long
  S.cfg.dur=3;let e=0;for(let g=1;g<=2;g++){S.cfg.mode='cpu';graine(g*5);vide();L.startGame();const G=S.G;G.lu=null;appuie('KeyG');let der='',b=0,mx=0;for(let i=0;i<120*60*14&&G.phase!=='end';i++){pas();const o=G.ball.owner,c=o?o.name+o.team.dir:Math.round(G.ball.x)+';'+Math.round(G.ball.y);if(o&&o===G.A.ctrl&&i%60===0){appuie('KeyC')}if(i%60===8)lache('KeyC');b=c===der&&G.phase==='play'?b+1:0;der=c;mx=Math.max(mx,b);if(!Number.isFinite(G.A.gk.x)||S.isCtrl(G.A.gk))e++}if(G.phase!=='end'||mx>1800)e++}vide();S.cfg.dur=5;ok(!e,'matchs entiers, bouton maintenu : ils vont au bout, le gardien n’est jamais un joueur commandé',e)}
 fin();

@@ -12,8 +12,8 @@ provideHooks({
 });
 
 /* relance du gardien : toujours vers un coéquipier (main courte ou dégagement au pied long) */
-function gkLongT(p){const tm=p.team,opp=other(tm);let best=null,bs=-1e9;
-  for(const m of tm.pl){if(m===p||m.off||m.stun>0)continue;const D=dist(p,m),prog=(m.x-p.x)*tm.dir;if(D<20||D>64||prog<12)continue;
+function gkLongT(p,av=12){const tm=p.team,opp=other(tm);let best=null,bs=-1e9;
+  for(const m of tm.pl){if(m===p||m.off||m.stun>0)continue;const D=dist(p,m),prog=(m.x-p.x)*tm.dir;if(D<20||D>64||prog<av)continue;
     const op=Math.min(...opp.pl.map(o=>Math.hypot(o.x-m.x,o.y-m.y)),30),sc=Math.min(op,9)*1.3+prog*.06-Math.abs(D-42)*.04+(m.role==='FW'?.8:m.role==='MF'?.5:0)+(Math.abs(m.y-34)>18?.6:0)+rnd()*1.2;
     if(sc>bs){bs=sc;best=m}}return best}
 function gkRelease(p,hand){if(p.wu)return;p.team.gkRelT=G.time;const tm=p.team,opp=other(tm);
@@ -102,10 +102,15 @@ function gkSortie(p,bA,spd){const tm=p.team,b=G.ball,o=b.owner;if(!tm.human||!(G
 function gkReflexe(p,X,spd){const b=G.ball,dy=clamp(X.y,GY0-1.5,GY1+1.5)-p.y,a=Math.abs(dy),t=X.t;
   if(b.shot&&!(G.time-G.lastShot>clamp(.22-(p.team.T.s[4]-75)*.006,.1,.28))||!(t>0)||!(X.va>6.5&&(X.va>10||a>1.3)&&t<Math.min(.5,.3+a*.05)&&a>1&&a<5.2&&X.z<2.7))return false;
   gkPlonge(p,dy,t,X.z,spd);return true}
+/* équipe du joueur, ballon au pied (passe en retrait) : le gardien contrôle puis dégage de lui-même vers l'avant, plus vite s'il est
+   pressé, sauf si le joueur prépare sa relance ou charge son dégagement (gkHuman). Vrai si le ballon est parti */
+function gkDegage(p,h){const tm=p.team;if(!tm.human||p.locked||G.phase!=='play'||(!G.meP&&(tm.gkCh!=null||tm.gkPre)))return false;
+  if(h<(other(tm).pl.some(o=>!o.off&&dist(o,p)<6)?.3:.9))return false;
+  tm.gkRelT=tm.gkDg=G.time;const L=gkLongT(p,28);if(L){passTo(p,L,'lob');G.skTxt={p,txt:'Dégagement vers '+(L.name||'un coéquipier'),t:G.time}}else gkSpace(p,.95*tm.dir,.31*(Math.sign(p.y-34)||1),45);return true}
 function gkAI(p,dt){
   const tm=p.team,b=G.ball,gx=tm.dir>0?0:PW,S4=tm.T.s[4];p.faceB=0;
   if(b.owner===p){{const mo=p.m3&&p.m3.one;if(mo&&/^(dive[LR]|gkblock|gkDiveJ|gkLow|gkmiss)$/.test(mo.n)&&G.time<mo.end-.2){p.dvx=p.dvy=0;p.vx*=.7;p.vy*=.7;if(G.time-mo.t0>.9)mo.a.timeScale=Math.max(mo.a.timeScale,1.5);return}}p.hold+=dt;const h=p.hold;
-    if(!p.hand){p.dvx=p.dvy=0;if(h>(tm.human&&!G.meP?6:1.1+(p.i%3)*.2))gkRelease(p,false);return}
+    if(!p.hand){p.dvx=p.dvy=0;if(gkDegage(p,h))return;if(h>(tm.human&&!G.meP?6:1.1+(p.i%3)*.2))gkRelease(p,false);return}
     if(h<.15)p.gkRel=tm.human&&!G.meP?7:2.6+rnd()*1.4;const up=p.stun>0||h<.85;
     const fx=gx+tm.dir*(10.5+(p.i%3)),fy=clamp(34+(p.y-34)*.45,24,44),d=Math.hypot(fx-p.x,fy-p.y);
     if(up||d<.6){p.dvx*=.5;p.dvy*=.5;if(!up){p.fx+=(tm.dir-p.fx)*.1;p.fy*=.9}}else steer(p,fx,fy,d>3?.34:.22);
