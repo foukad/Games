@@ -75,7 +75,9 @@ function human(tm,map,dt,first,s=0){
   let ix=(any(map.r)?1:0)-(any(map.l)?1:0),iy=(any(map.d)?1:0)-(any(map.u)?1:0),mg=1;if(map.touch&&TJ.on&&(TJ.x||TJ.y)){ix=TJ.x;iy=TJ.y;mg=Math.min(1,Math.hypot(ix,iy))}if(map.pad!=null&&GP[map.pad]&&(GP[map.pad].x||GP[map.pad].y)){ix=GP[map.pad].x;iy=GP[map.pad].y;mg=Math.min(1,Math.hypot(ix,iy))}const im=Math.hypot(ix,iy);if(im){ix/=im;iy/=im;if(tm.ctrl)tm.ctrl.stk=[ix,iy,G.time]}
   const own=b.owner===c,AS=cfg.assist??1;
   {const sec=!!(b.owner&&b.owner.team!==tm&&any(map.skill)&&tm.secT!=null&&G.time-tm.secT>.28);if(sec&&!tm.sec&&tm.d2!==undefined){G.skTxt={p:c,txt:'2e défenseur',t:G.time}}tm.sec=sec;if(!any(map.skill))tm.secT=null}
-  if(AS&&!own&&!(b.owner&&b.owner.team===tm)){tm.asT=(tm.asT||0)-dt;if(tm.asT<=0){tm.asT=.35;if(!c.locked)hooks.switchCtrl(tm,false)}}
+  // relance du gardien en vol : la sélection passe au receveur et y reste, sans revenir au joueur resté près du gardien (Changer reste possible)
+  const rel1=!b.owner&&b.kicker===tm.gk&&b.target===c&&!c.off&&G.time-b.kt<3;
+  if(AS&&!own&&!rel1&&!(b.owner&&b.owner.team===tm)){tm.asT=(tm.asT||0)-dt;if(tm.asT<=0){tm.asT=.35;if(!c.locked)hooks.switchCtrl(tm,false)}}
   if(first){
     const oppBall=b.owner&&b.owner.team!==tm;
     if(oppBall&&edge(map.skill)){tm.secT=G.time}

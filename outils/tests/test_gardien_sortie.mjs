@@ -34,6 +34,12 @@ const tire=(C,d,y,z,v)=>{const{G,tm,op,o,b}=C,x=tm.dir>0?d:PW-d,t=d/v;libre({x,y
  ok(av===n&&!tard&&!but,'passe au gardien : il dégage de lui-même vers l’avant',`${av}/${n}, trop tard ${tard}, buts ${but}`);
  // le joueur garde la main : la passe courte demandée juste après la prise reste une passe courte
  let c=0;for(const[j,mi]of cas){const C=neuf(j,mi),{G,tm,gk,b}=C,q=tm.pl[4];met(tm,q,20,44,{stun:0});libre({x:gk.x+tm.dir*3,y:34,vx:-tm.dir*6,lastTeam:tm,touch:tm.pl[2],kicker:tm.pl[2],kt:G.time-1});pas(200,()=>b.owner===gk);pas(35);appuie(j===1?'KeyC':'KeyK');pas(3);vide();pas(40,()=>b.owner!==gk);if(b.target===q&&b.vz<1)c++}ok(c===4,'passe courte demandée par le joueur : respectée',c+'/4')}
+{// relance du gardien (d'elle-même ou demandée) : la sélection passe au receveur dès le départ du ballon et y reste jusqu'à la prise
+ S.cfg.mode='cpu';S.cfg.dur=3;let n=0,bon=0,gkc=0;for(const k of['','KeyC','KeyV'])for(let g=1;g<=3;g++){graine(g*31);vide();L.startGame();const G=S.G,tm=G.A,gk=tm.gk,b=G.ball;G.lu=null;let vol=null,h=0,av=false;
+  for(let i=0;i<120*60*7&&G.phase!=='end';i++){if(k&&b.owner===gk&&!gk.wu&&gk.hold>1&&!h){appuie(k);h=12}pas();if(h&&!--h)vide();if(tm.ctrl===gk)gkc++;
+   if(av&&!b.owner&&b.kicker===gk&&b.target&&G.phase==='play')vol={m:b.target,ok:true};av=b.owner===gk;
+   if(vol){if(b.owner||b.kicker!==gk||b.target!==vol.m||G.phase!=='play'){n++;if(vol.ok)bon++;vol=null}else if(tm.ctrl!==vol.m)vol.ok=false}}}vide();
+ ok(n>40&&bon===n&&!gkc,'relance du gardien : le receveur est sélectionné aussitôt et le reste',`${bon}/${n}`)}
 {// match entier, bouton maintenu tout du long
  S.cfg.dur=3;let e=0;for(let g=1;g<=2;g++){S.cfg.mode='cpu';graine(g*5);vide();L.startGame();const G=S.G;G.lu=null;appuie('KeyG');let der='',b=0,mx=0;for(let i=0;i<120*60*14&&G.phase!=='end';i++){pas();const o=G.ball.owner,c=o?o.name+o.team.dir:Math.round(G.ball.x)+';'+Math.round(G.ball.y);if(o&&o===G.A.ctrl&&i%60===0){appuie('KeyC')}if(i%60===8)lache('KeyC');b=c===der&&G.phase==='play'?b+1:0;der=c;mx=Math.max(mx,b);if(!Number.isFinite(G.A.gk.x)||S.isCtrl(G.A.gk))e++}if(G.phase!=='end'||mx>1800)e++}vide();S.cfg.dur=5;ok(!e,'matchs entiers, bouton maintenu : ils vont au bout, le gardien n’est jamais un joueur commandé',e)}
 fin();
