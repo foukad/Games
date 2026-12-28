@@ -7,7 +7,7 @@ for(const[k,c]of[['pass','TouchA1'],['lob','TouchA2'],['shoot','TouchA3'],['skil
 P1.thru=[];P2.thru=[];for(const[M,i]of[[P1,0],[P2,1]]){for(const k of['pass','lob','shoot','skill','sprint','sw','thru','gk'])M[k].push('Pad'+i+'_'+k);M.pad=i}
 /* commandes par joueur : clavier (moitié gauche / droite / entier), manette n, tactile */
 const KB={L:{},R:{}};for(const[n,M]of[['L',P1],['R',P2]])for(const k in M)if(Array.isArray(M[k]))KB[n][k]=M[k].filter(c=>!/^(Pad|Touch)/.test(c));
-function mkMap(keys,pad,touch){const M={},TC={pass:'TouchA1',lob:'TouchA2',shoot:'TouchA3',skill:'TouchA4',sprint:'TouchSprint'};for(const k in KB.L){let a=[];if(keys==='L'||keys==='A')a=a.concat(KB.L[k]);if(keys==='R'||keys==='A')a=a.concat(KB.R[k]);if(pad!=null&&['pass','lob','shoot','skill','sprint','sw','thru','gk'].includes(k))a.push('Pad'+pad+'_'+k);if(touch&&TC[k])a.push(TC[k]);M[k]=a}if(pad!=null)M.pad=pad;if(touch)M.touch=true;M.kb=!!keys;return M}
+function mkMap(keys,pad,touch){const M={},TC={pass:'TouchA1',lob:'TouchA2',shoot:'TouchA3',skill:'TouchA4',sprint:'TouchSprint',gk:'TouchGK'};for(const k in KB.L){let a=[];if(keys==='L'||keys==='A')a=a.concat(KB.L[k]);if(keys==='R'||keys==='A')a=a.concat(KB.R[k]);if(pad!=null&&['pass','lob','shoot','skill','sprint','sw','thru','gk'].includes(k))a.push('Pad'+pad+'_'+k);if(touch&&TC[k])a.push(TC[k]);M[k]=a}if(pad!=null)M.pad=pad;if(touch)M.touch=true;M.kb=!!keys;return M}
 const SOLO={};for(const k in P2)if(Array.isArray(P2[k]))SOLO[k]=P1[k].concat(P2[k]);SOLO.pad=0;P1.touch=SOLO.touch=true;
 const GAMEKEYS=new Set(Object.values(P2).concat(Object.values(P1).filter(Array.isArray)).flat());
 /* ---------- touches personnalisables (clavier J1/J2, manette) ---------- */
