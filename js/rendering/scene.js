@@ -29,7 +29,7 @@ let FX=[];
 function mkPat(w,h,m,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const p=ctx.createPattern(c,'repeat');try{p.setTransform(new DOMMatrix().scale(m/w))}catch(e){}return p}
 function resize(){
   const r=$('#wrap').getBoundingClientRect();if(!r.width||!r.height)return;DPR=Math.min(2,devicePixelRatio||1);CW=r.width;CH=r.height;
-  cv.width=Math.round(CW*DPR);cv.height=Math.round(CH*DPR);if(R3.ok)R3.resize();
+  {const w=Math.round(CW*DPR),h=Math.round(CH*DPR);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}}if(R3.ok)R3.resize();
   let vw=hooks.TOUCH||CW<900?30:46;S=CW/vw;if(CH/(S*TY)<22)S=CH/(22*TY);
   if(!noiseP){
     noiseP=mkPat(128,128,5,(c,w,h)=>{const d=c.createImageData(w,h);for(let i=0;i<d.data.length;i+=4){const v=rnd()<.5;d.data[i]=v?0:200;d.data[i+1]=v?30:255;d.data[i+2]=v?0:150;d.data[i+3]=rnd()*26}c.putImageData(d,0,0)});
@@ -172,6 +172,9 @@ function initR3(){
   try{
   const T=THREE,tv=R3.tv=TV();
   const old=$('#gl'),gl=old.cloneNode();old.replaceWith(gl);
+  /* diagnostic seulement : Three.js gère déjà la perte et le retour du contexte */
+  for(const k of['lost','restored','creationerror'])gl.addEventListener('webglcontext'+k,e=>{if(k==='lost'&&gl.jete)return;PERF.ctx.push({t:G?+G.time.toFixed(1):0,k,m:e.statusMessage||''});if(PERF.ctx.length>20)PERF.ctx.shift();console.warn('WebGL',k,e.statusMessage||'')});
+ 
   const rd=new T.WebGLRenderer({canvas:gl,antialias:!ECO(),powerPreference:'high-performance'});
   rd.setPixelRatio(Math.min(2,devicePixelRatio||1));rd.outputColorSpace=T.SRGBColorSpace;rd.toneMapping=T.ACESFilmicToneMapping;rd.toneMappingExposure=1.1;rd.shadowMap.enabled=!tv;rd.shadowMap.type=ECO()?T.BasicShadowMap:T.PCFSoftShadowMap;
   const sc=new T.Scene();R3.sc=sc;sc.background=new T.Color(0x060a14);sc.fog=new T.Fog(0x060a14,110,260);
@@ -608,8 +611,12 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
     for(const tm of G.teams)for(const p of tm.pl)if(p.m3.g.visible){const q=p.m3.g.position,al=p.dive>0||p.slide>0;met(q.x,q.z,al?1.7:1.15,1)}for(const r of refs)if(r.m.g.visible)met(r.m.g.position.x,r.m.g.position.z,1.15,1);
     const b=G.ball;met(b.x-52.5,b.y-34,.42+Math.min(.5,b.z*.05),1);omb.count=n;omb.instanceMatrix.needsUpdate=true};
   if(tv)fuseDecor(T,sc,decor);
-  R3.setPR=pr=>{rd.setPixelRatio(pr);R3.resize()};
-  R3.resize=()=>{rd.setSize(CW,CH,false);if(fx){fx.setPixelRatio(rd.getPixelRatio());fx.setSize(CW,CH)}cam.aspect=CW/CH;{let vf=cfg.cam==='near'?(hooks.TOUCH||CW<900?31:33):(hooks.TOUCH||CW<900?29:31.5);const as=CW/CH;if(as<1.6){const hf=2*Math.atan(Math.tan(vf*Math.PI/360)*1.6);const need=2*Math.atan(Math.tan(hf/2)/as),cap=46*Math.PI/180;if(need>cap){R3.dm=Math.min(2.2,Math.tan(need/2)/Math.tan(cap/2));vf=46}else{R3.dm=1;vf=need*180/Math.PI}}else R3.dm=1;cam.fov=vf}cam.updateProjectionMatrix()};
+  /* écrire la taille de la toile efface son image : resize() et setPR() notent seulement la demande, R3.render l'applique juste avant de
+     dessiner, en une seule écriture et seulement si la taille change (issue 58) */
+  let prV=rd.getPixelRatio(),prS='';
+  R3.setPR=pr=>{prV=pr;R3.attente=true};
+  R3.resize=()=>{R3.attente=true};
+  const taille=()=>{R3.attente=false;const s=CW+'x'+CH+'x'+prV;if(s!==prS){prS=s;rd.setDrawingBufferSize(CW,CH,prV);if(fx){fx.setPixelRatio(prV);fx.setSize(CW,CH)}}cam.aspect=CW/CH;{let vf=cfg.cam==='near'?(hooks.TOUCH||CW<900?31:33):(hooks.TOUCH||CW<900?29:31.5);const as=CW/CH;if(as<1.6){const hf=2*Math.atan(Math.tan(vf*Math.PI/360)*1.6);const need=2*Math.atan(Math.tan(hf/2)/as),cap=46*Math.PI/180;if(need>cap){R3.dm=Math.min(2.2,Math.tan(need/2)/Math.tan(cap/2));vf=46}else{R3.dm=1;vf=need*180/Math.PI}}else R3.dm=1;cam.fov=vf}cam.updateProjectionMatrix()};
   R3.proj=(x,y,z)=>{tmpV.copy(W(x,y,z)).project(cam);return[(tmpV.x+1)/2*CW,(1-tmpV.y)/2*CH,tmpV.z<1]};
   // météo et moment de la journée
   const WXo=G.wx||{w:'beau',night:true};let wxP=null,wxV=null,wxN=0,wxK=0;
@@ -645,7 +652,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
       for(let i=0;i<wxN;i++){const x=(rnd()-.5)*80,y=rnd()*28,z=(rnd()-.5)*60;wxV[i*3]=x;wxV[i*3+1]=y;wxV[i*3+2]=z}
       const gm=new T.BufferGeometry();gm.setAttribute('position',new T.BufferAttribute(pos,3));
       wxP=rain?new T.LineSegments(gm,new T.LineBasicMaterial({color:0xb8cce4,transparent:true,opacity:WXo.night?.45:.35,depthWrite:false})):new T.Points(gm,new T.PointsMaterial({color:0xffffff,size:.26,map:soft,transparent:true,depthWrite:false,opacity:.9}));wxP.frustumCulled=false;sc.add(wxP)}}
-  R3.render=dt=>{const p0=PERF.on?performance.now():0;let pj=0;
+  R3.render=dt=>{const p0=PERF.on?performance.now():0;let pj=0;if(R3.attente)taille();
     if(wxP){const pa=wxP.geometry.attributes.position.array,ox=tgt.x,oz=tgt.z,t=G.time;
       for(let i=0;i<wxN;i++){let x=wxV[i*3],y=wxV[i*3+1],z=wxV[i*3+2];if(wxK){y-=24*dt;x-=3*dt}else{y-=1.4*dt;x+=Math.sin(t*.8+i)*.4*dt}if(y<0){y+=28;x=(rnd()-.5)*80;z=(rnd()-.5)*60}if(x<-40)x+=80;wxV[i*3]=x;wxV[i*3+1]=y;
         if(wxK){const j=i*6;pa[j]=x+ox;pa[j+1]=y;pa[j+2]=z+oz;pa[j+3]=x+ox+.12;pa[j+4]=y+.9;pa[j+5]=z+oz}else{const j=i*3;pa[j]=x+ox;pa[j+1]=y;pa[j+2]=z+oz}}
@@ -750,7 +757,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
     if(!deb){if(act){c.endQuery(ex.TIME_ELAPSED_EXT);act=false}return}
     if(q){if(!c.getQueryParameter(q,c.QUERY_RESULT_AVAILABLE))return;if(!c.getParameter(ex.GPU_DISJOINT_EXT))PERF.push('gpu',c.getQueryParameter(q,c.QUERY_RESULT)/1e6);c.deleteQuery(q)}
     q=c.createQuery();c.beginQuery(ex.TIME_ELAPSED_EXT,q);act=true}}
-  R3.dispose=()=>{try{rd.dispose();rd.forceContextLoss();sc.traverse(o=>{if(o.geometry)o.geometry.dispose()})}catch(e){}};
+  R3.dispose=()=>{try{gl.jete=true;rd.dispose();rd.forceContextLoss();sc.traverse(o=>{if(o.geometry)o.geometry.dispose()})}catch(e){}};
   /* pré-chauffage (appelé à la fin de startGame, avant la 1re image jouable) : envoi au GPU de toutes les textures de la scène
      (maillots CanvasTexture compris) puis compilation de tous les shaders (pelouse onBeforeCompile, joueurs, maillots),
      et un rendu à blanc complet (R3.render : caméra et ombre déjà placées sur la scène du coup d'envoi, composer + bloom) pour compiler aussi les passes et les matériaux d'ombre des joueurs. */
