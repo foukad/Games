@@ -109,3 +109,16 @@ function kitMat(T,ctex,o,part,pal,num,name,opt){const B=kitBounds(o,part),sz=par
   m.customProgramCacheKey=()=>'hmKitG4';return m}
 
 export { hmBuild };
+
+/* Profil Télé : réunit les objets immobiles et opaques du décor (lignes, poteaux, gradins, murs) qui partagent texture et type de matériau
+   en un seul objet ; leurs couleurs unies passent dans les sommets. Un décor de 170 objets se dessine ainsi en une vingtaine d'appels. */
+export function fuseDecor(T,sc,objets){const F=new Map(),c=new T.Vector3(),k=new T.Matrix3();sc.updateMatrixWorld(true);
+  for(const r of objets)r.traverse(o=>{const m=o.material;if(!o.isMesh||o.isSkinnedMesh||!o.visible||!(m.isMeshBasicMaterial||m.isMeshLambertMaterial)||m.transparent||!o.geometry.index||m.map&&m.map.image&&m.map.image.width===512)return;
+    const s=[m.type,m.side,m.map?m.map.id:'',m.polygonOffset?m.polygonOffsetFactor:''].join();if(!F.has(s))F.set(s,[]);F.get(s).push(o)});
+  for(const L of F.values()){if(L.length<2)continue;const pos=[],nor=[],uv=[],col=[],idx=[];
+    for(const o of L){const g=o.geometry,A=g.attributes,b=pos.length/3,q=o.material.color;k.getNormalMatrix(o.matrixWorld);
+      for(let i=0;i<A.position.count;i++){c.fromBufferAttribute(A.position,i).applyMatrix4(o.matrixWorld);pos.push(c.x,c.y,c.z);c.fromBufferAttribute(A.normal,i).applyMatrix3(k).normalize();nor.push(c.x,c.y,c.z);uv.push(A.uv.getX(i),A.uv.getY(i));col.push(q.r,q.g,q.b)}
+      for(let i=0;i<g.index.count;i++)idx.push(g.index.getX(i)+b)}
+    const g=new T.BufferGeometry();for(const[n,a,z]of[['position',pos,3],['normal',nor,3],['uv',uv,2],['color',col,3]])g.setAttribute(n,new T.Float32BufferAttribute(a,z));g.setIndex(idx);
+    const mt=L[0].material.clone();mt.color.set(0xffffff);mt.vertexColors=true;const f=new T.Mesh(g,mt);f.matrixAutoUpdate=false;sc.add(f);
+    for(const o of L){o.removeFromParent();o.geometry.dispose()}}}

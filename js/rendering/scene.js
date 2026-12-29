@@ -8,7 +8,7 @@ import { hmAnchor, hmIK } from '../animation/ik.js';
 import { ADBG, HM, MX, mxAim, mxPlay, mxUpdate } from '../animation/mixer.js';
 import { PERF } from '../core/perf.js';
 import { BDBG } from '../physics/ball.js';
-import { hmBuild } from './playerMesh.js';
+import { fuseDecor, hmBuild } from './playerMesh.js';
 import { refCam, rpCam, bcastAim, bcastZoom, bcastZoomStep, bcastSpring, applyShake, restoreShake, shakeWatch } from './camera.js';
 
 /* noms lus par des modules de couche inférieure via state.hooks (accès paresseux : pas de dépendance circulaire) */
@@ -436,6 +436,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
     const rf=new T.Mesh(new T.BoxGeometry(6,.08,1.9),new T.MeshLambertMaterial({color:'#9fc3e6',transparent:true,opacity:.45}));rf.position.set(0,2.2,0);g.add(rf);
     const st=new T.Mesh(new T.BoxGeometry(5.6,.45,.6),lam('#b3261e'));st.position.set(0,.5,-.5);g.add(st)}
   // personnages
+  const decor=sc.children.slice();
   const CY=(rt,rb,h,seg)=>new T.CylinderGeometry(rt,rb,h,seg||10);
   const LA=(pts,seg)=>{const g=new T.LatheGeometry(pts.map(([r,y])=>new T.Vector2(r,y)),seg||12);g.computeVertexNormals();return g};
   const GEO={torso:LA([[.001,-.29],[.158,-.29],[.162,-.2],[.178,-.05],[.205,.08],[.222,.17],[.215,.24],[.17,.285],[.08,.3],[.001,.3]],16),shoulder:new T.SphereGeometry(.082,12,10),shorts:LA([[.001,.135],[.18,.135],[.19,.05],[.205,-.08],[.215,-.135],[.001,-.135]],16),
@@ -580,7 +581,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
   const bsh=new T.Mesh(new T.CircleGeometry(BRAD,16),new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.35,depthWrite:false}));bsh.rotation.x=-Math.PI/2;sc.add(bsh);
   // buts
   const postM=ECO()?new T.MeshLambertMaterial({color:0xffffff,emissive:0x333333}):new T.MeshStandardMaterial({color:0xffffff,emissive:0x222222,roughness:.25,metalness:.35});const netM=new T.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.42});
-  const bar=(a,b,r,m)=>{const d=b.clone().sub(a),o=new T.Mesh(new T.CylinderGeometry(r,r,d.length(),10),m);o.position.copy(a).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());o.castShadow=true;sc.add(o);return o};
+  const bar=(a,b,r,m)=>{const d=b.clone().sub(a),o=new T.Mesh(new T.CylinderGeometry(r,r,d.length(),10),m);o.position.copy(a).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());o.castShadow=true;sc.add(o);decor.push(o);return o};
   const grid=(p0,pu,pv,nu,nv)=>{const g=new T.PlaneGeometry(1,1,nu,nv),pa=g.attributes.position;for(let i=0;i<pa.count;i++){const u=pa.getX(i)+.5,v=pa.getY(i)+.5;pa.setXYZ(i,p0.x+u*pu.x+v*pv.x,p0.y+u*pu.y+v*pv.y,p0.z+u*pu.z+v*pv.z)}const m=new T.Mesh(g,netM);sc.add(m);return m};
   const nets=[];
   for(const s of[1,-1]){const x=s>0?0:PW,H=2.44,d=2.1,hb=1.8;
@@ -606,6 +607,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
   const ombres=()=>{let n=0;const met=(x,z,r,k)=>{if(n<40){oM.makeScale(r*k,1,r);oM.setPosition(x,.02,z);omb.setMatrixAt(n++,oM)}};
     for(const tm of G.teams)for(const p of tm.pl)if(p.m3.g.visible){const q=p.m3.g.position,al=p.dive>0||p.slide>0;met(q.x,q.z,al?1.7:1.15,1)}for(const r of refs)if(r.m.g.visible)met(r.m.g.position.x,r.m.g.position.z,1.15,1);
     const b=G.ball;met(b.x-52.5,b.y-34,.42+Math.min(.5,b.z*.05),1);omb.count=n;omb.instanceMatrix.needsUpdate=true};
+  if(tv)fuseDecor(T,sc,decor);
   R3.setPR=pr=>{rd.setPixelRatio(pr);R3.resize()};
   R3.resize=()=>{rd.setSize(CW,CH,false);if(fx){fx.setPixelRatio(rd.getPixelRatio());fx.setSize(CW,CH)}cam.aspect=CW/CH;{let vf=cfg.cam==='near'?(hooks.TOUCH||CW<900?31:33):(hooks.TOUCH||CW<900?29:31.5);const as=CW/CH;if(as<1.6){const hf=2*Math.atan(Math.tan(vf*Math.PI/360)*1.6);const need=2*Math.atan(Math.tan(hf/2)/as),cap=46*Math.PI/180;if(need>cap){R3.dm=Math.min(2.2,Math.tan(need/2)/Math.tan(cap/2));vf=46}else{R3.dm=1;vf=need*180/Math.PI}}else R3.dm=1;cam.fov=vf}cam.updateProjectionMatrix()};
   R3.proj=(x,y,z)=>{tmpV.copy(W(x,y,z)).project(cam);return[(tmpV.x+1)/2*CW,(1-tmpV.y)/2*CH,tmpV.z<1]};
