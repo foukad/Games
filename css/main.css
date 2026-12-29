@@ -168,7 +168,8 @@ canvas{display:block;width:100%;height:100%;border-radius:10px}
 #jh{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));font-size:13px;color:#ffffffaa;pointer-events:none}
 #tb{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,62px);grid-template-areas:'g l s' '. p t';gap:8px 10px;pointer-events:auto;touch-action:none;align-items:end}
 #tb .b4{grid-area:g;margin-bottom:-26px}#tb .b2{grid-area:l}#tb .bs{grid-area:s;width:52px;height:52px;justify-self:center}#tb .b1{grid-area:p}#tb .b3{grid-area:t;width:72px;height:72px}
-#tb.def button.b1,#tb.def button.b2,#tb.def button.b4{border-color:#ff8a7a;background:#3a1410c0}#tb.def .big{background:#ff6b5ad9;border-color:#ff6b5a;color:#fff}
+#tb .bg{display:none;grid-area:k;justify-self:center}#tb.def:not(.me){grid-template-areas:'. . k' 'g l s' '. p t'}#tb.def:not(.me) .bg{display:block}
+#tb.def button.bg,#tb.def button.b1,#tb.def button.b2,#tb.def button.b4{border-color:#ff8a7a;background:#3a1410c0}#tb.def .big{background:#ff6b5ad9;border-color:#ff6b5a;color:#fff}
 #tb button{width:62px;height:62px;border-radius:50%;border:2px solid #ffffff66;background:#0b2a18b3;color:#fff;font:600 13px Barlow,sans-serif;touch-action:none;-webkit-tap-highlight-color:transparent}
 /* match au doigt : ni zoom (pincement, double appui), ni loupe, ni sélection, ni menu contextuel d'iOS */
 .touch #match{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.touch #wrap>canvas{touch-action:none}

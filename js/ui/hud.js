@@ -97,8 +97,8 @@ function thruHud(){if(!R3.ok)return;for(const[tm,,,s=0]of G.ctl){const T=s?tm.p2
   ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();ctx.setLineDash([]);const an=Math.atan2(q[1]-a[1],q[0]-a[0]);ctx.beginPath();ctx.moveTo(q[0]+Math.cos(an)*9,q[1]+Math.sin(an)*9);ctx.lineTo(q[0]+Math.cos(an+2.5)*9,q[1]+Math.sin(an+2.5)*9);ctx.lineTo(q[0]+Math.cos(an-2.5)*9,q[1]+Math.sin(an-2.5)*9);ctx.fill();
   ctx.font='800 14px "Saira Condensed",Impact,sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#000c';const lb='Profondeur : Sprint + Passe';ctx.strokeText(lb,q[0],q[1]-14);ctx.fillText(lb,q[0],q[1]-14);ctx.restore()}}
 function skHud(){spHud();offHud();try{thruHud()}catch(e){}try{fkHud()}catch(e){}const s=G.skTxt;if(!s||G.time-s.t>1.1||!R3.ok)return;const[x,y,ok]=R3.proj(s.p.x,s.p.y,3.3);if(!ok)return;ctx.save();ctx.globalAlpha=Math.min(1,(1.1-(G.time-s.t))*2);ctx.font='800 16px "Saira Condensed",Impact,sans-serif';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#000a';ctx.strokeText(s.txt,x,y-22);ctx.fillStyle='#ffd23f';ctx.fillText(s.txt,x,y-22);ctx.restore()}
-let tbMode='';function updTouch(){if(!hooks.TOUCH||!G)return;const tm=G.A,b=G.ball,att=b.owner?b.owner.team===tm:b.lastTeam===tm,gp=(tm.gkS||tm.gkC)===1&&b.owner!==tm.gk,m=gp?'gk':att?'att':'def';if(m===tbMode)return;tbMode=m;const tb=$('#tb');tb.className=gp?'def':m;
-  const L=gp?{b1:'Plonger',b2:'—',b3:'Plonger',b4:'—'}:att?{b1:'Passe',b2:'Lob',b3:'Tir',b4:'Geste'}:{b1:'Tacle',b2:'Presser',b3:'Glissé',b4:'Changer<small>maintenir : 2e déf.</small>'};for(const k in L)tb.querySelector('.'+k).innerHTML=L[k]}
+let tbMode='';function updTouch(){if(!hooks.TOUCH||!G)return;const tm=G.A,b=G.ball,att=b.owner?b.owner.team===tm:b.lastTeam===tm,m=att?'att':'def';if(m===tbMode)return;tbMode=m;const tb=$('#tb');tb.className=m+(G.meP?' me':'');if(att)K.TouchGK=false; // bouton Gardien caché avec le ballon : il ne reste pas enfoncé
+  const L=att?{b1:'Passe',b2:'Lob',b3:'Tir',b4:'Geste'}:{b1:'Tacle',b2:'Presser',b3:'Glissé',b4:'Changer<small>maintenir : 2e déf.</small>'};for(const k in L)tb.querySelector('.'+k).innerHTML=L[k]}
 function hudText(){skHud();updTouch();
   $('#score').textContent=`${G.A.score} - ${G.B.score}`;
   $('#clock').textContent=hooks.clkS();
@@ -148,7 +148,6 @@ if(/iPhone|iPod/.test(navigator.userAgent)&&!navigator.standalone&&!matchMedia('
   if(!vu){$('#a2hs').classList.remove('hidden');$('#a2hs button').addEventListener('click',()=>{$('#a2hs').classList.add('hidden');try{localStorage.setItem('f2a-a2hs','1')}catch(e){}})}}
 addEventListener('keydown',()=>{try{audio()}catch(e){}},true);addEventListener('mousedown',()=>{try{audio()}catch(e){}},true);
 addEventListener('fullscreenchange',()=>setTimeout(()=>{try{resize()}catch(e){}},60));addEventListener('webkitfullscreenchange',()=>setTimeout(()=>{try{resize()}catch(e){}},60));
-$('#gkBtn').addEventListener('click',e=>{e.currentTarget.blur();if(G&&!G.paused)E.TouchGK=true});
 $('#tacBtn').addEventListener('click',e=>{e.currentTarget.blur();if(G)cycleTac(G.A)});
 $('#vBtn').addEventListener('click',e=>{setVoiceOn(!voiceOn);e.currentTarget.setAttribute('aria-pressed',voiceOn);e.currentTarget.innerHTML=voiceOn?'🎙<span class="lb"> Voix</span>':'🤐<span class="lb"> Sans voix</span>';e.currentTarget.blur();if(!voiceOn)hush()});
 $('#sndBtn').addEventListener('click',e=>{setSnd(!snd);e.currentTarget.setAttribute('aria-pressed',snd);e.currentTarget.innerHTML=snd?'🔊<span class="lb"> Son</span>':'🔇<span class="lb"> Muet</span>';e.currentTarget.blur();audio();crowdOn(snd&&G&&G.phase!=='end')});

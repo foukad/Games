@@ -6,7 +6,7 @@ const{mkMap}=await import((process.env.JS?'file://'+process.env.JS:new URL('../.
 const T={1:{u:'KeyW',d:'KeyS',l:'KeyA',r:'KeyD',pass:'KeyC',tir:'Space',geste:'KeyF'},2:{u:'ArrowUp',d:'ArrowDown',l:'ArrowLeft',r:'ArrowRight',pass:'KeyK',tir:'KeyL',geste:'KeyU'}};
 S.cfg.mode='pvp';graine(1);L.startGame();const D0=S.G.teams.map(t=>t.dir);
 /* gardien du joueur j ballon en main à 8 m ; les coéquipiers donnés en [profondeur, côté] sont valides */
-function place(j,mi,mates=[],g=7){const G=S.G;G.half=mi;G.teams.forEach((t,i)=>{t.dir=D0[i];t.gkS=0;t.abs=0});calme(mi);if(mi===2)G.teams.forEach((t,i)=>t.dir=-D0[i]);for(const t of G.teams){met(t,t.gk,1);t.gk.fx=t.dir}
+function place(j,mi,mates=[],g=7){const G=S.G;G.half=mi;G.teams.forEach((t,i)=>{t.dir=D0[i];t.abs=0});calme(mi);if(mi===2)G.teams.forEach((t,i)=>t.dir=-D0[i]);for(const t of G.teams){met(t,t.gk,1);t.gk.fx=t.dir}
   G.time=100+g;G.lastShot=-9;const tm=G.teams[j-1],gk=tm.gk;met(tm,gk,8,34);const L=tm.pl.filter(q=>q!==gk);L.forEach((q,i)=>met(tm,q,3,3+i*.3,{stun:99}));mates.forEach(([a,c],i)=>met(tm,L[i],a,34+c));
   porte(gk,.4);gk.hand=true;gk.hold=0;gk.gkRel=9;tm.gkCh=tm.gkAim=tm.gkPre=null;tm.gkH=null;graine(g*7919);return{G,tm,gk,L,b:G.ball}}
 const vol=(C,n=130)=>{const{b,gk,tm}=C;for(let i=0;i<n&&b.owner===gk;i++)pas();vide();if(b.owner===gk)return null;return{a:Math.atan2(b.vy,b.vx*tm.dir)*57.3,vit:Math.hypot(b.vx,b.vy),vz:b.vz,cible:b.target}};

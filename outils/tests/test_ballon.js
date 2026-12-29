@@ -54,6 +54,7 @@ const checks=[];const ok=(cond,label,detail)=>{checks.push({ok:!!cond,label,deta
       const R={n:0,dv:0,d:0,dmax:0,chg:0,lost:0,t:0};let po=null;const A=__anim.ADBG,tk=A.tick.bind(A);
       A.tick=function(dt){tk(dt);if(!(dt>0)||G.phase!=='play')return;R.t+=dt;const b=G.ball,o=b.owner;if(o!==po){if(po&&o&&o.team!==po.team)R.chg++;po=o}if(b.lost&&G.time-b.lost<dt)R.lost++;
         if(!o||o.role==='GK'||o.locked||o.hand)return;const sp=Math.hypot(o.vx,o.vy);if(sp<1)return;const d=Math.hypot(b.x-o.x,b.y-o.y);R.n++;R.dv+=Math.hypot(b.vx-o.vx,b.vy-o.vy);R.d+=d;R.dmax=Math.max(R.dmax,d)};
+      G.rb=null; // pas de ralenti après un but : sa transition attend une minuterie réelle, que run() ne laisse pas passer, et le match resterait figé
       __anim.run(170,30);A.tick=tk;const st=__anim.stats();__anim.ADBG.toggle();return{phase:G.phase,dv:R.dv/R.n,d:R.d/R.n,dmax:R.dmax,chgMin:R.chg/R.t*60,lostMin:R.lost/R.t*60,touche:st.touche,kick:st.kick,DRS:{...B.DRS},KST:{...B.KST},KFS:{...B.KFS},fpl:(window.__fpl||[]).map(x=>x[0]).sort((x,y)=>x-y)}};
     out.colle=await match(false);out.libre=await match(true);out.errs=window.__errs||[];return out})()`);
   ws.close();ch.kill();srv.close();
