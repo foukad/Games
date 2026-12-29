@@ -26,8 +26,8 @@ const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[
   const charge=async()=>{await send('Page.navigate',{url:`http://127.0.0.1:${PORT}/?v=${Math.random()}`});await sleep(300);await ev("(async()=>{for(let i=0;i<150&&!(window.__anim&&__anim.HM.ok);i++)await new Promise(r=>setTimeout(r,200));window.S=await import('/js/core/state.js');window.M=await import('/js/ui/menus.js');window.L=await import('/js/core/loop.js')})()")};
   const clic=q=>ev(`(()=>{const b=document.querySelector(${JSON.stringify(q)});if(!b||b.disabled)return false;b.click();return true})()`),vu=q=>ev(`!document.querySelector('${q}').classList.contains('hidden')`);
   const jeu=async()=>{for(let i=0;i<100&&!await ev('!!S.G');i++)await sleep(100);await ev('S.G.lu=null,S.G.padInit=1')};
-  // machine lente : on attend l'état voulu (20 s au plus) au lieu d'un délai fixe
-  const att=async e=>{for(let i=0;i<200;i++){if(await ev(e))return true;await sleep(100)}return false};
+  // machine lente : on attend l'état voulu (60 s au plus ; 3 s de jeu demandent 30 images, soit plus de 20 s dans la CI) au lieu d'un délai fixe
+  const att=async e=>{for(let i=0;i<600;i++){if(await ev(e))return true;await sleep(100)}return false};
   const fin=(a,b,h=2)=>ev(`(()=>{const G=S.G;G.half=${h};G.A.score=${a};G.B.score=${b};L.endPeriod();return document.querySelector('#box').textContent})()`);
   const IMG=`(async n=>{const R={n:0,vides:0},raf=window.requestAnimationFrame,px=new Uint8Array(4);window.requestAnimationFrame=f=>raf(ts=>{f(ts);if(f.name!=='loop')return;const c=document.querySelector('#gl'),g=c.getContext('webgl2');let s=0;for(const[x,y]of[[.3,.3],[.5,.4],[.7,.2]]){g.readPixels(c.width*x|0,c.height*y|0,1,1,g.RGBA,g.UNSIGNED_BYTE,px);s+=px[0]+px[1]+px[2]}R.n++;if(!s)R.vides++});while(R.n<n)await new Promise(r=>setTimeout(r,50));window.requestAnimationFrame=raf;return R})`;
   await charge();await ev("(async()=>{window.V=await import('/js/rendering/scene.js')})()");
