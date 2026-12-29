@@ -6,6 +6,7 @@ import { G, cfg, ctlP } from '../core/state.js';
 import { cd, hx } from '../data/teams.js';
 import { hmAnchor, hmIK } from '../animation/ik.js';
 import { ADBG, HM, MX, mxAim, mxPlay, mxUpdate } from '../animation/mixer.js';
+import { PERF } from '../core/perf.js';
 import { BDBG } from '../physics/ball.js';
 import { hmBuild } from './playerMesh.js';
 import { refCam, rpCam, bcastAim, bcastZoom, bcastZoomStep, bcastSpring, applyShake, restoreShake, shakeWatch } from './camera.js';
@@ -635,7 +636,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
       for(let i=0;i<wxN;i++){const x=(rnd()-.5)*80,y=rnd()*28,z=(rnd()-.5)*60;wxV[i*3]=x;wxV[i*3+1]=y;wxV[i*3+2]=z}
       const gm=new T.BufferGeometry();gm.setAttribute('position',new T.BufferAttribute(pos,3));
       wxP=rain?new T.LineSegments(gm,new T.LineBasicMaterial({color:0xb8cce4,transparent:true,opacity:WXo.night?.45:.35,depthWrite:false})):new T.Points(gm,new T.PointsMaterial({color:0xffffff,size:.26,map:soft,transparent:true,depthWrite:false,opacity:.9}));wxP.frustumCulled=false;sc.add(wxP)}}
-  R3.render=dt=>{
+  R3.render=dt=>{const p0=PERF.on?performance.now():0;let pj=0;
     if(wxP){const pa=wxP.geometry.attributes.position.array,ox=tgt.x,oz=tgt.z,t=G.time;
       for(let i=0;i<wxN;i++){let x=wxV[i*3],y=wxV[i*3+1],z=wxV[i*3+2];if(wxK){y-=24*dt;x-=3*dt}else{y-=1.4*dt;x+=Math.sin(t*.8+i)*.4*dt}if(y<0){y+=28;x=(rnd()-.5)*80;z=(rnd()-.5)*60}if(x<-40)x+=80;wxV[i*3]=x;wxV[i*3+1]=y;
         if(wxK){const j=i*6;pa[j]=x+ox;pa[j+1]=y;pa[j+2]=z+oz;pa[j+3]=x+ox+.12;pa[j+4]=y+.9;pa[j+5]=z+oz}else{const j=i*3;pa[j]=x+ox;pa[j+1]=y;pa[j+2]=z+oz}}
@@ -668,7 +669,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
     // joueurs
     for(const tm of G.teams)for(const p of tm.pl){const m=p.m3,sp=Math.hypot(p.vx,p.vy);
       if(m.mx){m.g.position.copy(W(p.x,p.y,0));const h=Math.atan2(p.fx,p.fy);let dh=h-(m.h0??h);if(dh>Math.PI)dh-=2*Math.PI;if(dh<-Math.PI)dh+=2*Math.PI;m.h0=h;const lt=clamp(-dh/(dt||.016)*sp*.02,-.22,.22);m.lean=(m.lean||0)+(lt-(m.lean||0))*Math.min(1,dt*6);{if(m.yw==null||p.dive>0||G.phase==='replay'&&!dt)m.yw=h;let d=h-m.yw;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;const own=G.ball.owner===p,k=Math.min(1,dt*(sp>4?11:own?10:7)),st=d*k,mx=dt*(sp>4?8:own?10:8);m.yw+=Math.abs(st)>mx?Math.sign(st)*mx:st;if(Math.abs(d)<.002)m.yw=h}m.g.rotation.y=m.yw;m.g.rotation.z=m.one?0:m.lean;m.g.position.y=p.role==='GK'&&p.dive>0&&p.dvT?(p.dvh||0)*(m.hm?.3:.65)*Math.sin(Math.min(1,(1-p.dive/p.dvT)*1.7)*Math.PI):0;
-        if(p.jmp&&G.time>=p.jmp&&G.time-p.jmp<.7)m.g.position.y+=.45*Math.sin((G.time-p.jmp)/.7*Math.PI);mxUpdate(p,m,sp,dt,sp>.5?(p.vx*p.fy-p.vy*p.fx)/sp:0);hmAnchor(p,m,dt);hmIK(p,m,dt);if(p.skill&&p.skill.type!=='roulette'){const k=p.skill,q=Math.min(1,k.t/k.dur);m.g.rotation.z+=(k.type==='crochet'?.3:k.type==='passement'?.18*Math.sin(q*Math.PI*4):0)}
+        if(p.jmp&&G.time>=p.jmp&&G.time-p.jmp<.7)m.g.position.y+=.45*Math.sin((G.time-p.jmp)/.7*Math.PI);const p1=PERF.on?performance.now():0;mxUpdate(p,m,sp,dt,sp>.5?(p.vx*p.fy-p.vy*p.fx)/sp:0);const p2=PERF.on?performance.now():0;hmAnchor(p,m,dt);hmIK(p,m,dt);if(PERF.on){PERF.add('ik',p2);pj+=performance.now()-p1;PERF.add('mix',p1+performance.now()-p2)}if(p.skill&&p.skill.type!=='roulette'){const k=p.skill,q=Math.min(1,k.t/k.dur);m.g.rotation.z+=(k.type==='crochet'?.3:k.type==='passement'?.18*Math.sin(q*Math.PI*4):0)}
         if(G.phase==='goal')mxCel(p,m,tm,sp,t);continue}
       anim(m,sp,dt);
       m.g.position.copy(W(p.x,p.y,0));{const h=Math.atan2(p.fx,p.fy);let dh=h-(m.h0??h);if(dh>Math.PI)dh-=2*Math.PI;if(dh<-Math.PI)dh+=2*Math.PI;m.h0=h;const lt=clamp(-dh/(dt||.016)*sp*.03,-.32,.32);m.lean=(m.lean||0)+(lt-(m.lean||0))*Math.min(1,dt*6);m.g.rotation.y=h;m.g.rotation.z=m.lean}
@@ -731,8 +732,14 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
       else{c.textAlign='center';c.textBaseline='middle';c.font='800 64px "Saira Condensed",Impact,sans-serif';c.fillStyle='#fff';c.fillText(G.A.T.c,100,95);c.fillText(G.B.T.c,412,95);c.fillStyle='#ffd23f';c.font='800 96px "Saira Condensed",Impact,sans-serif';c.fillText(`${G.A.score} - ${G.B.score}`,256,100);
         c.fillStyle=G.A.sh;c.fillRect(40,150,120,14);c.fillStyle=G.B.sh;c.fillRect(352,150,120,14);c.fillStyle='#9fb8a7';c.font='600 44px Barlow,sans-serif';c.fillText(Math.min(G.half>2?120:90,Math.floor(G.t/G.dur*90))+"'",256,200)}
       scr.needsUpdate=true}
-    if(!R3.noGL){if(G&&G.teams)shakeWatch();applyShake(cam,dt);if(fx)fx.render(dt);else rd.render(sc,cam);restoreShake(cam)}
+    if(!R3.noGL){if(G&&G.teams)shakeWatch();applyShake(cam,dt);const p3=PERF.on?performance.now():0;if(PERF.on){PERF.add('prep',p0+pj);rd.info.autoReset=false;rd.info.reset();R3.gpuT(1)}if(fx)fx.render(dt);else rd.render(sc,cam);if(PERF.on){R3.gpuT(0);PERF.add('gl',p3)}restoreShake(cam)}
   };
+  /* diagnostic (core/perf.js) : compteurs du rendu, et temps de la carte graphique quand l'extension existe */
+  R3.info=()=>({profil:cfg.gfx==='eco'||cfg.gfxA==='eco'?'Éco':ECO()?'Éco (télé)':'Normal',toile:gl.width+'x'+gl.height,ratio:+rd.getPixelRatio().toFixed(2),appels:rd.info.render.calls,triangles:rd.info.render.triangles,geometries:rd.info.memory.geometries,textures:rd.info.memory.textures});
+  {let ex,q=null,act=false;R3.gpuT=deb=>{const c=rd.getContext();if(ex===undefined)ex=c.getExtension('EXT_disjoint_timer_query_webgl2');if(!ex)return;
+    if(!deb){if(act){c.endQuery(ex.TIME_ELAPSED_EXT);act=false}return}
+    if(q){if(!c.getQueryParameter(q,c.QUERY_RESULT_AVAILABLE))return;if(!c.getParameter(ex.GPU_DISJOINT_EXT))PERF.push('gpu',c.getQueryParameter(q,c.QUERY_RESULT)/1e6);c.deleteQuery(q)}
+    q=c.createQuery();c.beginQuery(ex.TIME_ELAPSED_EXT,q);act=true}}
   R3.dispose=()=>{try{rd.dispose();rd.forceContextLoss();sc.traverse(o=>{if(o.geometry)o.geometry.dispose()})}catch(e){}};
   /* pré-chauffage (appelé à la fin de startGame, avant la 1re image jouable) : envoi au GPU de toutes les textures de la scène
      (maillots CanvasTexture compris) puis compilation de tous les shaders (pelouse onBeforeCompile, joueurs, maillots),
