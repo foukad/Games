@@ -6,6 +6,7 @@
    - window.__perf : diagnostic de performances, touche F7 ou ?perf=1                  -> js/core/perf.js
    - window.__ballErr : erreur de chargement du modèle 3D du ballon (lecture seule)   -> js/rendering/scene.js */
 import './vendor/three-global.js';
+import './animation/slerp.js';
 import { ANIM_API } from './animation/mixer.js';
 import { BALL_API } from './physics/ball.js';
 import { BALLERR } from './rendering/scene.js';
