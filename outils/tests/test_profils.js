@@ -47,8 +47,8 @@ const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[
     await ev('S.G.half=2,L.endPeriod()');ok(await att("S.G.phase==='end'"),'fin du match')});
   /* deuxième match sans recharger, autres profils */
   await profil('eco',async()=>{await ev('L.toMenu()');ok(await ev('!S.G')&&await vu('#home'),'retour au menu')});
-  await profil('tv',async()=>{ok(await ev('V.R3.tv&&!V.R3.sun.castShadow'),'télé : sans carte d\'ombre');const m=await ev("(async()=>{const G=S.G,o=[];Object.defineProperty(G,'last',{get:()=>performance.now()-60,set(){},configurable:true});for(let i=0;i<80;i++){await new Promise(r=>setTimeout(r,250));const h=V.R3.info().ratio;if(o.at(-1)!==h)o.push(h);if(o.length>2)break}return o})()");
-    ok(m.length===3&&Math.abs(m[2]/m[0]-.75)<.02,'télé trop lente : résolution baissée par paliers jusqu\'à 75 %',m.join(' → '))});
+  await profil('tv',async()=>{ok(await ev('V.R3.tv&&!V.R3.sun.castShadow'),'télé : sans carte d\'ombre');const m=await ev("(async()=>{const G=S.G,o=[],p0=V.prCap();/* repart du palier haut : une machine lente a pu déjà baisser */G.perf={a:16,t:0,pr:p0};V.R3.setPR(p0);V.draw(0);o.push(V.R3.info().ratio);Object.defineProperty(G,'last',{get:()=>performance.now()-60,set(){},configurable:true});for(let i=0;i<80;i++){await new Promise(r=>setTimeout(r,250));const h=V.R3.info().ratio;if(o.at(-1)!==h)o.push(h);if(o.length>2)break}return o})()");
+    ok(m.length===3&&Math.abs(m[1]/m[0]-.875)<.02&&Math.abs(m[2]/m[0]-.75)<.02,'télé trop lente : résolution baissée par paliers jusqu\'à 75 %',m.join(' → '))});
   ok(res[2].appels<res[1].appels*.5&&res[2].triangles<res[1].triangles*.4,'télé : moins d\'appels et de triangles qu\'Éco',res.map(r=>r.appels+'/'+r.triangles).join('  '));
   /* ressources stables d'un match à l'autre */
   const M=[];for(let i=0;i<3;i++){await ev('L.toMenu(),L.startGame()');await jeu();await sleep(500);const r=await ev('V.R3.info()');M.push([r.geometries,r.textures])}
