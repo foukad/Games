@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Tests déterministes de la coopération (P1.8, issue 40) : deux joueurs dans la même équipe, sélections distinctes, aucun conflit avec l'IA,
    coups de pied arrêtés, gardien, manettes et clavier, compétitions. Usage : node outils/tests/test_cooperation.mjs   (Node 22, sans navigateur) */
-import{L,S,I,M,B,TEAMS,pool,pads,h,PW,ok,fin,graine,appuie,lache,vide,pas,met,libre,porte,calme,ecoute}from'./banc.mjs';
+import{L,S,I,M,B,TEAMS,pool,pads,h,PW,ok,fin,graine,appuie,lache,vide,pas,met,libre,porte,calme,ecoute,coupure} from './banc.mjs';
 import{hooks}from'../../js/core/state.js';
 const{cfg}=S;
 function duo(mi=1){cfg.mode='coop';hooks.PJ=null;graine(1);L.startGame();const G=calme(mi);const tm=G.A;tm.ctrl=tm.pl[5];tm.ctrl2=tm.pl[7];for(const q of[tm.ctrl,tm.ctrl2])q.stun=0;tm.asT=tm.p2.asT=99;return G}
@@ -39,8 +39,8 @@ for(const s of[1,2]){const cas='manette',G=duo(),{A}=G,x=s===1?A.ctrl:A.ctrl2;A.
 // manettes
 const pad=i=>({index:i,id:'pad'+i,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}),branche=(...L)=>{pads.length=0;pads.push(...L)};
 {branche(pad(0),pad(1));const G=duo(),{A}=G;G.padInit=1;A.ctrl.y=20;A.ctrl2.y=48;const a=A.ctrl,b=A.ctrl2;pads[0].axes[0]=1;pads[1].axes[1]=1;I.pollPads();const xa=a.x,yb=b.y;pas(60);ok(a.x-xa>.5&&b.y-yb>.5&&Math.abs(b.x-52.5)<.1,'deux manettes : chacune son joueur');
-  branche(pad(0));I.pollPads();ok(G.paused&&/joueur 2/.test(G.padMsg),'manette de J2 débranchée : pause');G.paused=false;I.padReprise();ok(!A.abs&&G.ctl[1][1].kb,'reprise : J2 continue au clavier');S.setG(null)}
-{branche(pad(0));const G=duo(),{A}=G;ok(G.ctl[0][1].pad===0&&G.ctl[1][1].kb,'une manette et le clavier : J1 manette, J2 clavier');I.pollPads();branche();I.pollPads();G.paused=false;I.padReprise();const b=A.ctrl2;ok(A.abs===1&&!S.isCtrl(A.ctrl)&&S.isCtrl(b),'manette de J1 perdue, clavier pris : l’IA joue son joueur, J2 continue');libre({x:52.5,y:34});B.possess(A.pl[8]);ok(A.ctrl2===A.pl[8],'le ballon va au poste présent');branche(pad(0));I.pollPads();ok(!A.abs&&S.isCtrl(A.ctrl),'manette rebranchée : J1 rejoue');S.setG(null);branche()}
+  branche(pad(0));coupure();ok(G.paused&&/joueur 2/.test(G.padMsg),'manette de J2 débranchée : pause');G.paused=false;I.padReprise();ok(!A.abs&&G.ctl[1][1].kb,'reprise : J2 continue au clavier');S.setG(null)}
+{branche(pad(0));const G=duo(),{A}=G;ok(G.ctl[0][1].pad===0&&G.ctl[1][1].kb,'une manette et le clavier : J1 manette, J2 clavier');I.pollPads();branche();coupure();G.paused=false;I.padReprise();const b=A.ctrl2;ok(A.abs===1&&!S.isCtrl(A.ctrl)&&S.isCtrl(b),'manette de J1 perdue, clavier pris : l’IA joue son joueur, J2 continue');libre({x:52.5,y:34});B.possess(A.pl[8]);ok(A.ctrl2===A.pl[8],'le ballon va au poste présent');branche(pad(0));I.pollPads();ok(!A.abs&&S.isCtrl(A.ctrl),'manette rebranchée : J1 rejoue');S.setG(null);branche()}
 // matchs entiers : entrées aléatoires des deux joueurs, sélections toujours distinctes, une seule décision par joueur et par pas
 {const KS=['KeyW','KeyS','KeyA','KeyD','KeyC','KeyV','Space','KeyF','ShiftLeft','KeyE','KeyG','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyK','KeyO','KeyL','KeyU','KeyJ','KeyI','KeyY'];
  for(let g=1;g<=3;g++){cfg.mode='coop';cfg.dur=3;graine(g*11);L.startGame();const G=S.G;G.lu=null;vide();const A=G.A;let r=g*77,mal=0,att=0,maxi=0,der='',nan=0,ea=0;const R=()=>(r=(Math.imul(r,1103515245)+12345)>>>0)/4294967296;

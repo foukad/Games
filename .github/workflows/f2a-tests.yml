@@ -76,6 +76,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node outils/tests/test_gardien_sortie.mjs
 
+      - name: test_pause
+        if: ${{ !cancelled() }}
+        run: node outils/tests/test_pause.mjs
+
       - name: test_multi_competition
         if: ${{ !cancelled() }}
         run: node outils/tests/test_multi_competition.mjs

@@ -12,6 +12,9 @@ for(const[k,v]of Object.entries({location:{search:'',href:'http://x/',hostname:'
 const J=process.env.JS?'file://'+process.env.JS:new URL('../../js/',import.meta.url).href,mod=n=>import(J+n);
 export const L=await mod('core/loop.js'),S=await mod('core/state.js'),I=await mod('ui/input.js'),M=await mod('ui/menus.js'),B=await mod('physics/ball.js'),{TEAMS,pool,COMPS}=await mod('data/teams.js');
 const A=await mod('animation/mixer.js');globalThis.THREE=undefined;A.MX.st=A.HM.st='err';
+/* manettes absentes plus d'une seconde : au-delà du délai toléré avant la pause (padVeille) */
+let avance=0;const now0=performance.now.bind(performance);performance.now=()=>now0()+avance;
+export const coupure=()=>{I.pollPads();avance+=1100;I.pollPads()};
 export const h=1/120,PW=105,PH=68,eq=c=>TEAMS.findIndex(t=>t.c===c);
 let fails=0;export const ok=(c,l,d)=>{console.log((c?'OK    ':'ÉCHEC ')+l+(d!=null?'  ('+d+')':''));if(!c)fails++};
 export const fin=()=>{console.log(fails?fails+' échec(s)':'Tout est bon');process.exit(fails?1:0)};
