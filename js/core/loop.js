@@ -365,7 +365,7 @@ if(b.owner)b.owner.team.st.po+=dt;
   advTick(dt);
 }
 function loop(ts){
-  if(!G)return;if(G.lastTs===ts)return;G.lastTs=ts;const p0=PERF.on?performance.now():0,ms=ts-G.last;let dt=Math.min(.1,ms/1000),pas=0;G.last=ts;pollPads();
+  if(!G)return;if(G.lastTs===ts)return;G.lastTs=ts;const p0=PERF.on?performance.now():0,ms=ts-G.last;/* la 1re image peut être datée d'avant la fin du chargement : jamais de temps négatif, il projetait la caméra hors du stade */let dt=clamp(ms/1000,0,.1),pas=0;G.last=ts;pollPads();
   if(G.ref)refTick(dt);
   if(G.rpS)replayTick(dt);if(G.lu)luTick();
   const joue=!G.paused&&G.phase!=='end'&&!(G.ref&&G.ref.q)&&!G.rpS&&!G.lu;if(joue){G.acc+=dt;let first=true;const h=1/120,tp=PERF.on?performance.now():0;while(G.acc>=h){step(h,first);first=false;pas++;G.acc-=h;if(!G||G.phase==='end')break}if(PERF.on)PERF.add('sim',tp)}
