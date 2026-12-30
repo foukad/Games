@@ -96,7 +96,7 @@ function help(){
   document.querySelectorAll('#comp button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===cfg.comp));
   document.querySelectorAll('#radv button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='1')===(cfg.radar!==false)));
   document.querySelectorAll('#dispv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(cfg.disp||'auto')));
-  document.querySelectorAll('#gfxv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(cfg.gfx==='eco'?'eco':'auto')));setTimeout(mcarRender,0);
+  document.querySelectorAll('#gfxv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(cfg.gfx==='eco'||cfg.gfx==='tv'?cfg.gfx:'auto')));setTimeout(mcarRender,0);
   document.querySelectorAll('#subv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===cfg.subs));
   document.querySelectorAll('#asv button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===cfg.assist));
   document.querySelectorAll('#wxv button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===cfg.wx));

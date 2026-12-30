@@ -13,6 +13,7 @@ import { attackSwell, audio, boo, chant, cheer, claps, com, comBusy, consult, cr
 import { REFON, coachTick, padPressed, protStep, refAskOff, refHud, refInc, refInit, refReact, refRec, refStep, refTick, refVarPen, replayTick, startReplay } from './referee.js';
 import { banner, luTick, setTbMode, showEnd, showLineups, tbMode, ticker, tkSub } from '../ui/hud.js';
 import { KL, MAC, PADN, TJ, TOUCH, ctlMaps, enPoste, poste, pollPads } from '../ui/input.js';
+import { PERF } from './perf.js';
 import { introStart, logoIcon } from '../ui/intro.js';
 import { PCV, RUNM, RUNO, PJ, carApply, homeRub, mkTeam, openMenu, rubRender, showHome, syncSB } from '../ui/menus.js';
 
@@ -72,7 +73,7 @@ function startGame(){
   ['#menu','#home','#set','#cup','#car'].forEach(s=>$(s).classList.add('hidden'));syncSB();$('#match').classList.remove('hidden');$('#tc').classList.toggle('hidden',!TOUCH||!!(G&&G.ref));$('#rot').classList.toggle('show',TOUCH);TJ.on=false;TJ.x=TJ.y=0;setTbMode('');$('#ov').classList.add('hidden');
   if(document.activeElement)document.activeElement.blur();
   A.tac=cfg.tac||'eq';B.tac=B.human?(cfg.tac2||'eq'):'eq';tacLbl();
-  setFX([]);hush();if(cfg.vox!==false)try{voxLoad()}catch(e){}if(R3.ok){R3.dispose();R3.ok=false}initR3();resize();kickoff(A);if(R3.ok&&R3.warm)R3.warm();cam.x=52.5;cam.y=34;crowdOn(true);try{showLineups()}catch(e){}
+  setFX([]);hush();if(cfg.vox!==false)try{voxLoad()}catch(e){}if(R3.ok){R3.dispose();R3.ok=false}initR3();resize();if(R3.ok){const pr=prCap();G.perf={a:16,t:0,pr};R3.setPR(pr)}kickoff(A);if(R3.ok&&R3.warm)R3.warm();cam.x=52.5;cam.y=34;crowdOn(true);try{showLineups()}catch(e){}
   cancelAnimationFrame(raf);G.last=performance.now();setRaf(requestAnimationFrame(loop));
 }
 function toMenu(t){hush();setG(null);refHud();cancelAnimationFrame(raf);crowdOn(false);carApply(false);if(t==='menu')openMenu();else showHome()}
@@ -355,8 +356,8 @@ if(b.owner)b.owner.team.st.po+=dt;
   if(first){G.shT=(G.shT||3)-dt;if(G.shT<=0){G.shT=.6+rnd()*(2.6-G.ex*1.8);shout()}}
   if(first&&b.owner&&G.time-G.lastCom>9){const o=b.owner,ax=o.team.dir>0?o.x:PW-o.x;com(ax>72?'box':'idle',{tm:o.team,p:o})}
   if(first&&((G.tacT=(G.tacT||0)-dt)<=0)){G.tacT=2;for(const tm of G.teams)aiTac(tm)}
-  think();
-  for(const tm of G.teams)for(const p of tm.pl)if(!isCtrl(p))aiPlayer(p,dt);
+  const tp=PERF.on?performance.now():0;think();
+  for(const tm of G.teams)for(const p of tm.pl)if(!isCtrl(p))aiPlayer(p,dt);if(PERF.on)PERF.add('ia',tp);
   for(const[tm,map,,s=0]of G.ctl)if(!(tm.abs&(s+1)))poste(tm,map,dt,first,s);
   autoSteal(dt);
   for(const tm of G.teams)for(const p of tm.pl)movePl(p,dt);
@@ -364,12 +365,15 @@ if(b.owner)b.owner.team.st.po+=dt;
   advTick(dt);
 }
 function loop(ts){
-  if(!G)return;if(G.lastTs===ts)return;G.lastTs=ts;let dt=Math.min(.1,(ts-G.last)/1000);G.last=ts;pollPads();
+  if(!G)return;if(G.lastTs===ts)return;G.lastTs=ts;const p0=PERF.on?performance.now():0,ms=ts-G.last;/* la 1re image peut être datée d'avant la fin du chargement : jamais de temps négatif, il projetait la caméra hors du stade */let dt=clamp(ms/1000,0,.1),pas=0;G.last=ts;pollPads();
   if(G.ref)refTick(dt);
   if(G.rpS)replayTick(dt);if(G.lu)luTick();
-  if(!G.paused&&G.phase!=='end'&&!(G.ref&&G.ref.q)&&!G.rpS&&!G.lu){G.acc+=dt;let first=true;const h=1/120;while(G.acc>=h){step(h,first);first=false;G.acc-=h;if(!G||G.phase==='end')break}}
-  for(const k in E)delete E[k];for(const k in U)delete U[k];
-  if(G){crowdUpd();{const sd=G.rpS?dt*G.rpS.segs[G.rpS.k].sp:G.ref&&G.ref.q&&G.ref.q.rp?dt*(G.ref.q.slow||.45):dt;if(sd!==dt&&!G.paused)G.time+=sd;/* fin de match : on fige la 3D (2 dernières images) derrière le panneau, sinon le GPU saturé (post-traitement, pluie) retarde l'affichage du panneau */if(G.phase!=='end'||(G.endFr=(G.endFr||0)+1)<3)draw(sd)}if(R3.ok&&R3.setPR&&dt>0){let q=G.perf;if(!q){q=G.perf={a:16,t:0,pr:prCap()};R3.setPR(q.pr)}q.a+=(Math.min(dt,.1)*1000-q.a)*.05;q.t+=dt;if(q.t>2){q.t=0;const mx=prCap();if(q.a>19.5&&q.pr>.75){q.pr=Math.max(.75,q.pr-.25);q.dn=(q.dn||0)+1;R3.setPR(q.pr)}else if(q.a>26&&q.pr<=.76&&cfg.gfx!=='eco'&&cfg.gfxA!=='eco'&&G.phase==='play'){q.slow=(q.slow||0)+1;if(q.slow>=2){cfg.gfxA='eco';save();if(R3.sun)R3.sun.castShadow=false;try{ticker('Graphismes','Mode économie activé : le jeu était trop lent sur cet écran',4)}catch(e){}}}else if(q.pr>mx+.01){q.pr=mx;R3.setPR(q.pr)}else if(q.a<12.5&&q.pr<mx-.01&&!q.dn){q.pr=Math.min(mx,q.pr+.25);R3.setPR(q.pr)}}}setRaf(requestAnimationFrame(loop))}
+  const joue=!G.paused&&G.phase!=='end'&&!(G.ref&&G.ref.q)&&!G.rpS&&!G.lu;if(joue){G.acc+=dt;let first=true;const h=1/120,tp=PERF.on?performance.now():0;while(G.acc>=h){step(h,first);first=false;pas++;G.acc-=h;if(!G||G.phase==='end')break}if(PERF.on)PERF.add('sim',tp)}
+  /* écran à plus de 120 Hz : une image sans aucun pas garde les appuis pour l'image suivante, sinon le moteur ne les verrait jamais */
+  if(pas||!joue){for(const k in E)delete E[k];for(const k in U)delete U[k]}
+  /* résolution adaptative : décidée avant le dessin, jamais sur l'image figée de fin de match */
+  if(G&&G.phase!=='end'){if(R3.ok&&R3.setPR&&dt>0){let q=G.perf;if(!q){q=G.perf={a:16,t:0,pr:prCap()};R3.setPR(q.pr)}q.a+=(Math.min(dt,.1)*1000-q.a)*.05;q.t+=dt;if(q.t>2){q.t=0;const mx=prCap();if(R3.tv){/* profil Télé : 30 images/s visées, 720 lignes au départ, 630 puis 540 au plus bas ; une seule remontée pour ne pas osciller */const e=q.a>36?-1:q.a<24&&!q.up?1:0,v=clamp(q.pr+e*mx*.125,mx*.75,mx);if(Math.abs(v-q.pr)>.001){if(e>0&&v>=mx-.001)q.up=1;q.pr=v;R3.setPR(v)}}else if(q.a>19.5&&q.pr>.75){q.pr=Math.max(.75,q.pr-.25);q.dn=(q.dn||0)+1;R3.setPR(q.pr)}else if(q.a>26&&q.pr<=.76&&cfg.gfx!=='eco'&&cfg.gfxA!=='eco'&&G.phase==='play'){q.slow=(q.slow||0)+1;if(q.slow>=2){cfg.gfxA='eco';save();if(R3.sun)R3.sun.castShadow=false;try{ticker('Graphismes','Mode économie activé : le jeu était trop lent sur cet écran',4)}catch(e){}}}else if(q.pr>mx+.01){q.pr=mx;R3.setPR(q.pr)}else if(q.a<12.5&&q.pr<mx-.01&&!q.dn){q.pr=Math.min(mx,q.pr+.25);R3.setPR(q.pr)}}}}
+  if(G){crowdUpd();{const sd=G.rpS?dt*G.rpS.segs[G.rpS.k].sp:G.ref&&G.ref.q&&G.ref.q.rp?dt*(G.ref.q.slow||.45):dt;if(sd!==dt&&!G.paused)G.time+=sd;/* fin de match : on fige la 3D (2 dernières images) derrière le panneau, sinon le GPU saturé (post-traitement, pluie) retarde l'affichage du panneau */if(G.phase!=='end'||(G.endFr=(G.endFr||0)+1)<3||R3.attente)draw(sd)}if(PERF.on)PERF.fin(ms,dt,p0,pas);setRaf(requestAnimationFrame(loop))}
 }
 if(cfg.snd===false)setSnd(false);if(cfg.voice===false)setVoiceOn(false);if(cfg.vox!==false||cfg.voxV!==4){cfg.vox=false;cfg.voxV=4;try{save()}catch(e){}}try{loadMX()}catch(e){}try{loadHM()}catch(e){}
 homeRub();rubRender();

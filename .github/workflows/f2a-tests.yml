@@ -137,3 +137,13 @@ jobs:
         env:
           CHROME: ${{ steps.chrome.outputs.chrome-path }}
         run: node outils/tests/test_parcours_multi.js
+
+      - name: test_cadence
+        if: ${{ !cancelled() }}
+        run: node outils/tests/test_cadence.mjs
+
+      - name: test_profils
+        if: ${{ !cancelled() }}
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: node outils/tests/test_profils.js

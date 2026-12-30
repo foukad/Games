@@ -6,8 +6,9 @@ import { G, cfg, ctlP } from '../core/state.js';
 import { cd, hx } from '../data/teams.js';
 import { hmAnchor, hmIK } from '../animation/ik.js';
 import { ADBG, HM, MX, mxAim, mxPlay, mxUpdate } from '../animation/mixer.js';
+import { PERF } from '../core/perf.js';
 import { BDBG } from '../physics/ball.js';
-import { hmBuild } from './playerMesh.js';
+import { fuseDecor, hmBuild } from './playerMesh.js';
 import { refCam, rpCam, bcastAim, bcastZoom, bcastZoomStep, bcastSpring, applyShake, restoreShake, shakeWatch } from './camera.js';
 
 /* noms lus par des modules de couche inférieure via state.hooks (accès paresseux : pas de dépendance circulaire) */
@@ -28,7 +29,7 @@ let FX=[];
 function mkPat(w,h,m,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const p=ctx.createPattern(c,'repeat');try{p.setTransform(new DOMMatrix().scale(m/w))}catch(e){}return p}
 function resize(){
   const r=$('#wrap').getBoundingClientRect();if(!r.width||!r.height)return;DPR=Math.min(2,devicePixelRatio||1);CW=r.width;CH=r.height;
-  cv.width=Math.round(CW*DPR);cv.height=Math.round(CH*DPR);if(R3.ok)R3.resize();
+  {const w=Math.round(CW*DPR),h=Math.round(CH*DPR);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}}if(R3.ok)R3.resize();
   let vw=hooks.TOUCH||CW<900?30:46;S=CW/vw;if(CH/(S*TY)<22)S=CH/(22*TY);
   if(!noiseP){
     noiseP=mkPat(128,128,5,(c,w,h)=>{const d=c.createImageData(w,h);for(let i=0;i<d.data.length;i+=4){const v=rnd()<.5;d.data[i]=v?0:200;d.data[i+1]=v?30:255;d.data[i+2]=v?0:150;d.data[i+3]=rnd()*26}c.putImageData(d,0,0)});
@@ -169,10 +170,13 @@ const R3={ok:false};
 function initR3(){
   if(R3.ok)return true;if(!window.THREE)return false;
   try{
-  const T=THREE;
+  const T=THREE,tv=R3.tv=TV();
   const old=$('#gl'),gl=old.cloneNode();old.replaceWith(gl);
+  /* diagnostic seulement : Three.js gère déjà la perte et le retour du contexte */
+  for(const k of['lost','restored','creationerror'])gl.addEventListener('webglcontext'+k,e=>{if(k==='lost'&&gl.jete)return;PERF.ctx.push({t:G?+G.time.toFixed(1):0,k,m:e.statusMessage||''});if(PERF.ctx.length>20)PERF.ctx.shift();console.warn('WebGL',k,e.statusMessage||'')});
+ 
   const rd=new T.WebGLRenderer({canvas:gl,antialias:!ECO(),powerPreference:'high-performance'});
-  rd.setPixelRatio(Math.min(2,devicePixelRatio||1));rd.outputColorSpace=T.SRGBColorSpace;rd.toneMapping=T.ACESFilmicToneMapping;rd.toneMappingExposure=1.1;rd.shadowMap.enabled=true;rd.shadowMap.type=ECO()?T.BasicShadowMap:T.PCFSoftShadowMap;
+  rd.setPixelRatio(Math.min(2,devicePixelRatio||1));rd.outputColorSpace=T.SRGBColorSpace;rd.toneMapping=T.ACESFilmicToneMapping;rd.toneMappingExposure=1.1;rd.shadowMap.enabled=!tv;rd.shadowMap.type=ECO()?T.BasicShadowMap:T.PCFSoftShadowMap;
   const sc=new T.Scene();R3.sc=sc;sc.background=new T.Color(0x060a14);sc.fog=new T.Fog(0x060a14,110,260);
   const cam=new T.PerspectiveCamera(32,1,.5,500);R3.cam=cam;
   /* r170 : post-traitement (sauf mode Éco, qui garde le rendu direct pour la télé) : rendu HDR anti-crénelé (MSAA x4),
@@ -182,24 +186,24 @@ function initR3(){
   {const rc=new T.Raycaster(),pl=new T.Plane(new T.Vector3(0,1,0),0),v=new T.Vector3(),n=new T.Vector2();R3.pick=(cx,cy)=>{const el=document.getElementById('gl'),r=el.getBoundingClientRect();n.set((cx-r.left)/r.width*2-1,-((cy-r.top)/r.height)*2+1);rc.setFromCamera(n,cam);if(!rc.ray.intersectPlane(pl,v))return null;return{x:v.x+52.5,y:v.z+34}}}
   const W=(x,y,z=0)=>new T.Vector3(x-52.5,z,y-34);
   const MATS=new Map();const lam=(c,o)=>{const k=c+(o?JSON.stringify(o):'');if(!MATS.has(k))MATS.set(k,new T.MeshLambertMaterial(Object.assign({color:c},o||{})));return MATS.get(k)};
-  const ctex=(w,h,fn,rx,ry)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=rd.capabilities.getMaxAnisotropy();if(rx){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry||1)}t.canvas=c;return t};
+  const ctex=(w,h,fn,rx,ry)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=tv?2:rd.capabilities.getMaxAnisotropy();if(rx){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry||1)}t.canvas=c;return t};
   const glow=ctex(128,128,(c,w,h)=>{const g=c.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.2,'rgba(255,250,225,.7)');g.addColorStop(1,'rgba(255,240,200,0)');c.fillStyle=g;c.fillRect(0,0,w,h)});
   const soft=ctex(64,64,(c,w,h)=>{const g=c.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,w,h)});
   // lumières
   const hemi=new T.HemisphereLight(0xc8d8ff,0x203a20,.62*T.LI);sc.add(hemi);
-  const sun=new T.DirectionalLight(0xfff6e8,.85*T.LI);sun.castShadow=true;R3.sun=sun;const sm=ECO()?1024:!hooks.TOUCH&&rd.capabilities.maxTextureSize>=8192?4096:2048;sun.shadow.mapSize.set(sm,sm);
+  const sun=new T.DirectionalLight(0xfff6e8,.85*T.LI);sun.castShadow=!tv;R3.sun=sun;const sm=ECO()?1024:!hooks.TOUCH&&rd.capabilities.maxTextureSize>=8192?4096:2048;sun.shadow.mapSize.set(sm,sm);
   Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:10,far:140});sun.shadow.bias=-.0003;sun.shadow.normalBias=.02;sc.add(sun);sc.add(sun.target);R3.sunOff=new T.Vector3(22,55,18);R3.sunDir=new T.Vector3();
   const fill=new T.DirectionalLight(0xdde6ff,.35*T.LI);fill.position.set(-40,50,-30);sc.add(fill);
   /* projecteurs des 3 autres pylônes (sans ombre), éteints le jour ; pas en mode Éco (télé) */
   const flood=ECO()?[]:[[PW+14,-16],[-14,PH+16],[PW+14,PH+16]].map(([x,y])=>{const l=new T.DirectionalLight(0xfff4e0,0);l.position.copy(W(x,y,41));l.target.position.copy(W(52.5,34,0));sc.add(l);sc.add(l.target);return l});
   // pelouse
-  const grass=ctex(2048,1390,(c,w,h)=>{const k=w/115,k0=k;c.fillStyle='#1e5e32';c.fillRect(0,0,w,h);
+  const grass=ctex(tv?1024:2048,tv?695:1390,(c,w,h)=>{const k=w/115,k0=k;c.fillStyle='#1e5e32';c.fillRect(0,0,w,h);
     for(let i=0;i<20;i++){c.fillStyle=i%2?'#2e8a46':'#277a3e';c.fillRect((5+i*PW/20)*k,0,PW/20*k+1,h)}
     for(let i=0;i<9;i++){c.fillStyle=i%2?'#ffffff08':'#00000008';c.fillRect(0,(5+i*PH/9)*k,w,PH/9*k)}
     const d=c.getImageData(0,0,w,h),a=d.data;for(let i=0;i<a.length;i+=4){const n=(rnd()-.5)*22;a[i]+=n*.6;a[i+1]+=n;a[i+2]+=n*.4}c.putImageData(d,0,0);
     for(let k=0;k<900;k++){const gx=rnd()<.5?5+rnd()*6:5+PW-rnd()*6,gy=5+34+(rnd()-.5)*(k%3?10:18);c.fillStyle=`rgba(${110+rnd()*30|0},${95+rnd()*20|0},55,${.08+rnd()*.12})`;c.beginPath();c.arc(gx*k0,gy*k0,(.15+rnd()*.5)*k0,0,7);c.fill()}
     for(const[x,y,r]of[[5+3,5+34,6],[5+PW-3,5+34,6],[5+11,5+34,3],[5+PW-11,5+34,3],[5+52.5,5+34,4]]){const g=c.createRadialGradient(x*k,y*k,0,x*k,y*k,r*k);g.addColorStop(0,'rgba(120,105,60,.45)');g.addColorStop(1,'rgba(120,105,60,0)');c.fillStyle=g;c.fillRect((x-r)*k,(y-r)*k,2*r*k,2*r*k)}});
-  const gpm=new T.MeshLambertMaterial({map:grass});gpm.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');
+  const gpm=new T.MeshLambertMaterial({map:grass});if(!tv)gpm.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;float gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}')
     .replace('#include <map_fragment>','#include <map_fragment>\n{vec2 q=vWp.xz;float n=gn(q*.08)*.5+gn(q*.35)*.3+gn(q*2.2)*.2;float fine=gn(q*9.)*.5+gn(q*23.)*.5;diffuseColor.rgb*=.9+.18*n+.07*(fine-.5);float st=mod(floor((vWp.x+60.)/5.25),2.);vec3 vd=normalize(cameraPosition-vWp);diffuseColor.rgb*=1.+(st-.5)*.16*clamp(vd.x*1.6,-1.,1.);float d=length(cameraPosition-vWp);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.93,1.,.95),clamp(d/90.,0.,.5));}');};
   /* G3 (hors Éco) : pelouse PBR procédurale. Même texture, mais MeshStandardMaterial modifié par onBeforeCompile
@@ -236,7 +240,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
 {vec2 q=vWp.xz*14.;float e=.3*(1.-gWear*.5)*(1.-.6*uWet)*clamp(1.-length(cameraPosition-vWp)/45.,0.,1.);vec3 pw=vec3(gn(q+3.1)-.5,0.,gn(q.yx+7.7)-.5)*e;normal=normalize(normal+(viewMatrix*vec4(pw,0.)).xyz);}`)}}
   const gp=new T.Mesh(new T.PlaneGeometry(115,78),gpS||gpm);R3.gp=gp;R3.gpL=gpm;gp.rotation.x=-Math.PI/2;gp.receiveShadow=true;sc.add(gp);
   const det=ctex(256,256,(c,w,h)=>{const d=c.createImageData(w,h),a=d.data;for(let i=0;i<a.length;i+=4){const v=rnd();a[i]=v<.5?8:130;a[i+1]=v<.5?38:175;a[i+2]=v<.5?8:70;a[i+3]=rnd()*70}c.putImageData(d,0,0)},46,31);
-  const dpl=new T.Mesh(new T.PlaneGeometry(115,78),new T.MeshBasicMaterial({map:det,transparent:true,depthWrite:false,opacity:.5}));dpl.rotation.x=-Math.PI/2;dpl.position.y=.005;if(ECO())sc.add(dpl);
+  const dpl=new T.Mesh(new T.PlaneGeometry(115,78),new T.MeshBasicMaterial({map:det,transparent:true,depthWrite:false,opacity:.5}));dpl.rotation.x=-Math.PI/2;dpl.position.y=.005;if(ECO()&&!tv)sc.add(dpl);
   const sur=new T.Mesh(new T.PlaneGeometry(300,240),lam('#173b24'));sur.rotation.x=-Math.PI/2;sur.position.y=-.02;sur.receiveShadow=true;sc.add(sur);
   const track=new T.Mesh(new T.PlaneGeometry(131,94),lam('#1b4a2b'));track.rotation.x=-Math.PI/2;track.position.y=-.015;sc.add(track);
   // lignes
@@ -435,6 +439,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
     const rf=new T.Mesh(new T.BoxGeometry(6,.08,1.9),new T.MeshLambertMaterial({color:'#9fc3e6',transparent:true,opacity:.45}));rf.position.set(0,2.2,0);g.add(rf);
     const st=new T.Mesh(new T.BoxGeometry(5.6,.45,.6),lam('#b3261e'));st.position.set(0,.5,-.5);g.add(st)}
   // personnages
+  const decor=sc.children.slice();
   const CY=(rt,rb,h,seg)=>new T.CylinderGeometry(rt,rb,h,seg||10);
   const LA=(pts,seg)=>{const g=new T.LatheGeometry(pts.map(([r,y])=>new T.Vector2(r,y)),seg||12);g.computeVertexNormals();return g};
   const GEO={torso:LA([[.001,-.29],[.158,-.29],[.162,-.2],[.178,-.05],[.205,.08],[.222,.17],[.215,.24],[.17,.285],[.08,.3],[.001,.3]],16),shoulder:new T.SphereGeometry(.082,12,10),shorts:LA([[.001,.135],[.18,.135],[.19,.05],[.205,-.08],[.215,-.135],[.001,-.135]],16),
@@ -532,7 +537,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
     if(m.head)m.head.rotation.x=-m.body.rotation.x*.6;
   }
 
-  function mxHuman(pal,num,name){if(HM.ok)return hmBuild(T,sc,pal,num,name,ctex,GEO,cd,{eco:ECO(),hi:!hooks.TOUCH,rd});const root=T.SkeletonUtils.clone(MX.tpl),s=1.8/MX.H*(.95+rnd()*.1);root.scale.setScalar(s);const cols=pal.map(c=>new T.Color(c));
+  function mxHuman(pal,num,name){if(HM.ok)return hmBuild(T,sc,pal,num,name,ctex,GEO,cd,{eco:ECO(),tv,hi:!hooks.TOUCH,rd});const root=T.SkeletonUtils.clone(MX.tpl),s=1.8/MX.H*(.95+rnd()*.1);root.scale.setScalar(s);const cols=pal.map(c=>new T.Color(c));
     root.traverse(o=>{if(!o.isSkinnedMesh)return;const R=MX.reg[o.userData.mi],src=o.geometry,ge=new T.BufferGeometry();for(const k in src.attributes)ge.setAttribute(k,src.attributes[k]);ge.setIndex(src.index);
       const ca=new Float32Array(R.length*3);for(let i=0;i<R.length;i++){const c=cols[R[i]];ca[i*3]=c.r;ca[i*3+1]=c.g;ca[i*3+2]=c.b}ge.setAttribute('color',new T.BufferAttribute(ca,3));o.geometry=ge;o.material=MX.mat;o.castShadow=true;o.frustumCulled=false});
     const g=new T.Group();g.rotation.order='YXZ';g.add(root);sc.add(g);const mixer=new T.AnimationMixer(root),act={};for(const n in MX.clips)act[n]=mixer.clipAction(MX.clips[n]);
@@ -579,7 +584,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
   const bsh=new T.Mesh(new T.CircleGeometry(BRAD,16),new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.35,depthWrite:false}));bsh.rotation.x=-Math.PI/2;sc.add(bsh);
   // buts
   const postM=ECO()?new T.MeshLambertMaterial({color:0xffffff,emissive:0x333333}):new T.MeshStandardMaterial({color:0xffffff,emissive:0x222222,roughness:.25,metalness:.35});const netM=new T.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.42});
-  const bar=(a,b,r,m)=>{const d=b.clone().sub(a),o=new T.Mesh(new T.CylinderGeometry(r,r,d.length(),10),m);o.position.copy(a).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());o.castShadow=true;sc.add(o);return o};
+  const bar=(a,b,r,m)=>{const d=b.clone().sub(a),o=new T.Mesh(new T.CylinderGeometry(r,r,d.length(),10),m);o.position.copy(a).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());o.castShadow=true;sc.add(o);decor.push(o);return o};
   const grid=(p0,pu,pv,nu,nv)=>{const g=new T.PlaneGeometry(1,1,nu,nv),pa=g.attributes.position;for(let i=0;i<pa.count;i++){const u=pa.getX(i)+.5,v=pa.getY(i)+.5;pa.setXYZ(i,p0.x+u*pu.x+v*pv.x,p0.y+u*pu.y+v*pv.y,p0.z+u*pu.z+v*pv.z)}const m=new T.Mesh(g,netM);sc.add(m);return m};
   const nets=[];
   for(const s of[1,-1]){const x=s>0?0:PW,H=2.44,d=2.1,hb=1.8;
@@ -600,8 +605,18 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
   const ctrlM=G.ctl.map(([tm,,j,s=0])=>{const col=j===1?'#3ad0ff':'#ff6b5a';const r=new T.Mesh(new T.RingGeometry(.85,1.05,32),new T.MeshBasicMaterial({color:col,transparent:true,opacity:.9,depthWrite:false}));r.rotation.x=-Math.PI/2;sc.add(r);
     const c=new T.Mesh(new T.ConeGeometry(.22,.4,12),new T.MeshBasicMaterial({color:col}));c.rotation.x=Math.PI;sc.add(c);const h=new T.Mesh(new T.RingGeometry(.6,.78,28),new T.MeshBasicMaterial({color:'#ffe14d',transparent:true,opacity:.8,depthWrite:false}));h.rotation.x=-Math.PI/2;h.visible=false;sc.add(h);return{tm,s,r,c,h}});
   const tgt=new T.Vector3(0,0,0),tmpV=new T.Vector3();R3.tgt=tgt;let scrKey='';
-  R3.setPR=pr=>{rd.setPixelRatio(pr);R3.resize()};
-  R3.resize=()=>{rd.setSize(CW,CH,false);if(fx){fx.setPixelRatio(rd.getPixelRatio());fx.setSize(CW,CH)}cam.aspect=CW/CH;{let vf=cfg.cam==='near'?(hooks.TOUCH||CW<900?31:33):(hooks.TOUCH||CW<900?29:31.5);const as=CW/CH;if(as<1.6){const hf=2*Math.atan(Math.tan(vf*Math.PI/360)*1.6);const need=2*Math.atan(Math.tan(hf/2)/as),cap=46*Math.PI/180;if(need>cap){R3.dm=Math.min(2.2,Math.tan(need/2)/Math.tan(cap/2));vf=46}else{R3.dm=1;vf=need*180/Math.PI}}else R3.dm=1;cam.fov=vf}cam.updateProjectionMatrix()};
+  /* profil Télé : pas de carte d'ombre ; une ombre douce au sol par joueur, arbitre et ballon, en un seul appel de dessin */
+  let omb=null;const oM=new T.Matrix4();if(tv){const g=new T.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);omb=new T.InstancedMesh(g,new T.MeshBasicMaterial({color:0,map:soft,transparent:true,opacity:.6,depthWrite:false,fog:false}),40);omb.frustumCulled=false;omb.renderOrder=1;sc.add(omb)}
+  const ombres=()=>{let n=0;const met=(x,z,r,k)=>{if(n<40){oM.makeScale(r*k,1,r);oM.setPosition(x,.02,z);omb.setMatrixAt(n++,oM)}};
+    for(const tm of G.teams)for(const p of tm.pl)if(p.m3.g.visible){const q=p.m3.g.position,al=p.dive>0||p.slide>0;met(q.x,q.z,al?1.7:1.15,1)}for(const r of refs)if(r.m.g.visible)met(r.m.g.position.x,r.m.g.position.z,1.15,1);
+    const b=G.ball;met(b.x-52.5,b.y-34,.42+Math.min(.5,b.z*.05),1);omb.count=n;omb.instanceMatrix.needsUpdate=true};
+  if(tv)fuseDecor(T,sc,decor);
+  /* écrire la taille de la toile efface son image : resize() et setPR() notent seulement la demande, R3.render l'applique juste avant de
+     dessiner, en une seule écriture et seulement si la taille change (issue 58) */
+  let prV=rd.getPixelRatio(),prS='';
+  R3.setPR=pr=>{prV=pr;R3.attente=true};
+  R3.resize=()=>{R3.attente=true};
+  const taille=()=>{R3.attente=false;const s=CW+'x'+CH+'x'+prV;if(s!==prS){prS=s;rd.setDrawingBufferSize(CW,CH,prV);if(fx){fx.setPixelRatio(prV);fx.setSize(CW,CH)}}cam.aspect=CW/CH;{let vf=cfg.cam==='near'?(hooks.TOUCH||CW<900?31:33):(hooks.TOUCH||CW<900?29:31.5);const as=CW/CH;if(as<1.6){const hf=2*Math.atan(Math.tan(vf*Math.PI/360)*1.6);const need=2*Math.atan(Math.tan(hf/2)/as),cap=46*Math.PI/180;if(need>cap){R3.dm=Math.min(2.2,Math.tan(need/2)/Math.tan(cap/2));vf=46}else{R3.dm=1;vf=need*180/Math.PI}}else R3.dm=1;cam.fov=vf}cam.updateProjectionMatrix()};
   R3.proj=(x,y,z)=>{tmpV.copy(W(x,y,z)).project(cam);return[(tmpV.x+1)/2*CW,(1-tmpV.y)/2*CH,tmpV.z<1]};
   // météo et moment de la journée
   const WXo=G.wx||{w:'beau',night:true};let wxP=null,wxV=null,wxN=0,wxK=0;
@@ -618,6 +633,8 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
     else{if(rain){sc.background=new T.Color(0x05070b);sc.fog=new T.Fog(0x070a10,60,200)}if(w==='froid'){sc.fog=new T.Fog(0x0a1220,90,240)}
       hemi.intensity=.32*T.LI;hemi.color.set(0x9fb4ff);hemi.groundColor.set(0x1c3018);sun.intensity=(rain?.85:1.1)*T.LI;sun.color.set(w==='chaud'?0xffe6c0:0xfff1dc);fill.intensity=.15*T.LI;
       R3.sunOff.set(-38,48,-30);for(const f of flood)f.intensity=.3*T.LI}
+    /* profil Télé : une seule lumière directionnelle, l'appoint passe dans la lumière d'ambiance */
+    if(tv){hemi.intensity+=fill.intensity*.5;sc.remove(fill)}
     R3.sunDir.copy(R3.sunOff).normalize();
     /* boîte d'ombre resserrée sur l'axe incliné : l'empreinte au sol reste de ±32 m quel que soit l'angle de la lumière */
     {const sh=R3.shS=R3.sunDir.y,c=sun.shadow.camera;c.top=32*sh;c.bottom=-32*sh;c.far=160;c.updateProjectionMatrix()}
@@ -635,7 +652,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
       for(let i=0;i<wxN;i++){const x=(rnd()-.5)*80,y=rnd()*28,z=(rnd()-.5)*60;wxV[i*3]=x;wxV[i*3+1]=y;wxV[i*3+2]=z}
       const gm=new T.BufferGeometry();gm.setAttribute('position',new T.BufferAttribute(pos,3));
       wxP=rain?new T.LineSegments(gm,new T.LineBasicMaterial({color:0xb8cce4,transparent:true,opacity:WXo.night?.45:.35,depthWrite:false})):new T.Points(gm,new T.PointsMaterial({color:0xffffff,size:.26,map:soft,transparent:true,depthWrite:false,opacity:.9}));wxP.frustumCulled=false;sc.add(wxP)}}
-  R3.render=dt=>{
+  R3.render=dt=>{const p0=PERF.on?performance.now():0;let pj=0;if(R3.attente)taille();
     if(wxP){const pa=wxP.geometry.attributes.position.array,ox=tgt.x,oz=tgt.z,t=G.time;
       for(let i=0;i<wxN;i++){let x=wxV[i*3],y=wxV[i*3+1],z=wxV[i*3+2];if(wxK){y-=24*dt;x-=3*dt}else{y-=1.4*dt;x+=Math.sin(t*.8+i)*.4*dt}if(y<0){y+=28;x=(rnd()-.5)*80;z=(rnd()-.5)*60}if(x<-40)x+=80;wxV[i*3]=x;wxV[i*3+1]=y;
         if(wxK){const j=i*6;pa[j]=x+ox;pa[j+1]=y;pa[j+2]=z+oz;pa[j+3]=x+ox+.12;pa[j+4]=y+.9;pa[j+5]=z+oz}else{const j=i*3;pa[j]=x+ox;pa[j+1]=y;pa[j+2]=z+oz}}
@@ -668,7 +685,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
     // joueurs
     for(const tm of G.teams)for(const p of tm.pl){const m=p.m3,sp=Math.hypot(p.vx,p.vy);
       if(m.mx){m.g.position.copy(W(p.x,p.y,0));const h=Math.atan2(p.fx,p.fy);let dh=h-(m.h0??h);if(dh>Math.PI)dh-=2*Math.PI;if(dh<-Math.PI)dh+=2*Math.PI;m.h0=h;const lt=clamp(-dh/(dt||.016)*sp*.02,-.22,.22);m.lean=(m.lean||0)+(lt-(m.lean||0))*Math.min(1,dt*6);{if(m.yw==null||p.dive>0||G.phase==='replay'&&!dt)m.yw=h;let d=h-m.yw;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;const own=G.ball.owner===p,k=Math.min(1,dt*(sp>4?11:own?10:7)),st=d*k,mx=dt*(sp>4?8:own?10:8);m.yw+=Math.abs(st)>mx?Math.sign(st)*mx:st;if(Math.abs(d)<.002)m.yw=h}m.g.rotation.y=m.yw;m.g.rotation.z=m.one?0:m.lean;m.g.position.y=p.role==='GK'&&p.dive>0&&p.dvT?(p.dvh||0)*(m.hm?.3:.65)*Math.sin(Math.min(1,(1-p.dive/p.dvT)*1.7)*Math.PI):0;
-        if(p.jmp&&G.time>=p.jmp&&G.time-p.jmp<.7)m.g.position.y+=.45*Math.sin((G.time-p.jmp)/.7*Math.PI);mxUpdate(p,m,sp,dt,sp>.5?(p.vx*p.fy-p.vy*p.fx)/sp:0);hmAnchor(p,m,dt);hmIK(p,m,dt);if(p.skill&&p.skill.type!=='roulette'){const k=p.skill,q=Math.min(1,k.t/k.dur);m.g.rotation.z+=(k.type==='crochet'?.3:k.type==='passement'?.18*Math.sin(q*Math.PI*4):0)}
+        if(p.jmp&&G.time>=p.jmp&&G.time-p.jmp<.7)m.g.position.y+=.45*Math.sin((G.time-p.jmp)/.7*Math.PI);const p1=PERF.on?performance.now():0;mxUpdate(p,m,sp,dt,sp>.5?(p.vx*p.fy-p.vy*p.fx)/sp:0);const p2=PERF.on?performance.now():0;hmAnchor(p,m,dt);hmIK(p,m,dt);if(PERF.on){PERF.add('ik',p2);pj+=performance.now()-p1;PERF.add('mix',p1+performance.now()-p2)}if(p.skill&&p.skill.type!=='roulette'){const k=p.skill,q=Math.min(1,k.t/k.dur);m.g.rotation.z+=(k.type==='crochet'?.3:k.type==='passement'?.18*Math.sin(q*Math.PI*4):0)}
         if(G.phase==='goal')mxCel(p,m,tm,sp,t);continue}
       anim(m,sp,dt);
       m.g.position.copy(W(p.x,p.y,0));{const h=Math.atan2(p.fx,p.fy);let dh=h-(m.h0??h);if(dh>Math.PI)dh-=2*Math.PI;if(dh<-Math.PI)dh+=2*Math.PI;m.h0=h;const lt=clamp(-dh/(dt||.016)*sp*.03,-.32,.32);m.lean=(m.lean||0)+(lt-(m.lean||0))*Math.min(1,dt*6);m.g.rotation.y=h;m.g.rotation.z=m.lean}
@@ -712,6 +729,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
       if(age>=0&&age<2.2){const A=(net.a||1)*.75*Math.exp(-age*2.1);for(let i=0;i<pa.count;i++){const yy=n.base[i*3+2]+34,zz=n.base[i*3+1],r=Math.hypot(yy-net.y,(zz-Math.min(net.z,1.8))*1.3);const k=Math.exp(-r*r/4.5),w=Math.cos(age*14-r*2.6)*Math.exp(-r*.35);pa.array[i*3]=n.base[i*3]-n.s*A*(k*(age<.12?age/.12:1)+.35*w*(1-k))}pa.needsUpdate=true;
         for(let i=0;i<ra.count;i++){const yy=n.rbase[i*3+2]+34,r=Math.abs(yy-net.y);ra.array[i*3+1]=n.rbase[i*3+1]+A*.28*Math.cos(age*12-r*2.2)*Math.exp(-r*.4)}ra.needsUpdate=true;n.dirty=true}
       else if(n.dirty){pa.array.set(n.base);pa.needsUpdate=true;ra.array.set(n.rbase);ra.needsUpdate=true;n.dirty=false}}
+    if(omb)ombres();
     // foule
     fanU.uT.value=t;fanU.uEx.value=G.ex||0;if(G.cm){const a=G.cm.A,b2=G.cm.B;fanU.uMA.value.set(a.m,a.pm,t-a.t0,a.w);fanU.uMB.value.set(b2.m,b2.pm,t-b2.t0,b2.w)}{const k=G.tifoT!=null?t-G.tifoT:99;fanU.uTifo.value=k<0||k>12?0:Math.min(1,k/1.5,(12-k)/1.5)}if(R3.flagU){R3.flagU.uT.value=t;R3.flagU.uEx.value=G.ex||0}fanU.uWave.value=G.wave!=null?G.wave:-999;fanU.uH.value=rd.domElement.height;
     led.offset.x=(t*.04)%1;
@@ -731,9 +749,15 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
       else{c.textAlign='center';c.textBaseline='middle';c.font='800 64px "Saira Condensed",Impact,sans-serif';c.fillStyle='#fff';c.fillText(G.A.T.c,100,95);c.fillText(G.B.T.c,412,95);c.fillStyle='#ffd23f';c.font='800 96px "Saira Condensed",Impact,sans-serif';c.fillText(`${G.A.score} - ${G.B.score}`,256,100);
         c.fillStyle=G.A.sh;c.fillRect(40,150,120,14);c.fillStyle=G.B.sh;c.fillRect(352,150,120,14);c.fillStyle='#9fb8a7';c.font='600 44px Barlow,sans-serif';c.fillText(Math.min(G.half>2?120:90,Math.floor(G.t/G.dur*90))+"'",256,200)}
       scr.needsUpdate=true}
-    if(!R3.noGL){if(G&&G.teams)shakeWatch();applyShake(cam,dt);if(fx)fx.render(dt);else rd.render(sc,cam);restoreShake(cam)}
+    if(!R3.noGL){if(G&&G.teams)shakeWatch();applyShake(cam,dt);const p3=PERF.on?performance.now():0;if(PERF.on){PERF.add('prep',p0+pj);rd.info.autoReset=false;rd.info.reset();R3.gpuT(1)}if(fx)fx.render(dt);else rd.render(sc,cam);if(PERF.on){R3.gpuT(0);PERF.add('gl',p3)}restoreShake(cam)}
   };
-  R3.dispose=()=>{try{rd.dispose();rd.forceContextLoss();sc.traverse(o=>{if(o.geometry)o.geometry.dispose()})}catch(e){}};
+  /* diagnostic (core/perf.js) : compteurs du rendu, et temps de la carte graphique quand l'extension existe */
+  R3.info=()=>({profil:R3.tv?'Télé':ECO()?'Éco':'Normal',toile:gl.width+'x'+gl.height,ratio:+rd.getPixelRatio().toFixed(2),appels:rd.info.render.calls,triangles:rd.info.render.triangles,geometries:rd.info.memory.geometries,textures:rd.info.memory.textures});
+  {let ex,q=null,act=false;R3.gpuT=deb=>{const c=rd.getContext();if(ex===undefined)ex=c.getExtension('EXT_disjoint_timer_query_webgl2');if(!ex)return;
+    if(!deb){if(act){c.endQuery(ex.TIME_ELAPSED_EXT);act=false}return}
+    if(q){if(!c.getQueryParameter(q,c.QUERY_RESULT_AVAILABLE))return;if(!c.getParameter(ex.GPU_DISJOINT_EXT))PERF.push('gpu',c.getQueryParameter(q,c.QUERY_RESULT)/1e6);c.deleteQuery(q)}
+    q=c.createQuery();c.beginQuery(ex.TIME_ELAPSED_EXT,q);act=true}}
+  R3.dispose=()=>{try{gl.jete=true;rd.dispose();rd.forceContextLoss();sc.traverse(o=>{if(o.geometry)o.geometry.dispose()})}catch(e){}};
   /* pré-chauffage (appelé à la fin de startGame, avant la 1re image jouable) : envoi au GPU de toutes les textures de la scène
      (maillots CanvasTexture compris) puis compilation de tous les shaders (pelouse onBeforeCompile, joueurs, maillots),
      et un rendu à blanc complet (R3.render : caméra et ombre déjà placées sur la scène du coup d'envoi, composer + bloom) pour compiler aussi les passes et les matériaux d'ombre des joueurs. */
@@ -776,13 +800,15 @@ function draw(dt=1/60){
   if(G.comUntil&&G.time>G.comUntil){G.comUntil=0;$('#com').classList.add('hidden')}
 }
 // ordinateur : grande fenêtre Retina = trop de pixels à calculer ; on plafonne à ~2,3 millions de pixels rendus
-const ECO=()=>cfg.gfx==='eco'||cfg.gfxA==='eco'||(hooks.TVUA&&cfg.gfx!=='hd');
-function prCap(){const d=Math.min(2,devicePixelRatio||1);if(ECO())return Math.min(d,hooks.TVUA&&cfg.gfx!=='hd'?.75:1);if(hooks.TOUCH)return d;return Math.max(1,Math.min(d,Math.sqrt(2.3e6/Math.max(1,CW*CH))))}
+const ECO=()=>cfg.gfx==='eco'||cfg.gfx==='tv'||cfg.gfxA==='eco'||(hooks.TVUA&&cfg.gfx!=='hd');
+/* profil Télé (ultra-éco) : choisi dans les réglages (cfg.gfx='tv'), ou par « Auto » sur un navigateur de télé reconnu ; construit sur Éco, il le prolonge */
+const TV=()=>cfg.gfx==='tv'||(hooks.TVUA&&cfg.gfx!=='hd'&&cfg.gfx!=='eco');
+function prCap(){const d=Math.min(2,devicePixelRatio||1);if(TV())return Math.min(d,720/Math.max(1,CH));if(ECO())return Math.min(d,hooks.TVUA&&cfg.gfx!=='hd'?.75:1);if(hooks.TOUCH)return d;return Math.max(1,Math.min(d,Math.sqrt(2.3e6/Math.max(1,CW*CH))))}
 
 /* écritures depuis les autres modules (une liaison importée est en lecture seule) */
 export function setFX(v){ FX = v; return v; }
 
-export { cv, ctx, S, DPR, CW, CH, noiseP, crowdP, cam, TY, ZK, SKIN, FANC, FANS, FX, mkPat, resize, SX, SY, worldT, facadeT, drawWorld, goalNet, post, shadowPl, limb, drawPl, shadeC, rr, pattern, drawBall, drawMini, updFX, flashes, flares, R3, initR3, draw, ECO, prCap };
+export { cv, ctx, S, DPR, CW, CH, noiseP, crowdP, cam, TY, ZK, SKIN, FANC, FANS, FX, mkPat, resize, SX, SY, worldT, facadeT, drawWorld, goalNet, post, shadowPl, limb, drawPl, shadeC, rr, pattern, drawBall, drawMini, updFX, flashes, flares, R3, initR3, draw, ECO, TV, prCap };
 
 /* erreur de chargement du modèle 3D du ballon, exposée par main.js sous window.__ballErr */
 export const BALLERR = { v: undefined };
