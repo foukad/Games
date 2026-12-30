@@ -27,14 +27,16 @@ function hmIK(p,m,dt){if(!HMIK||!m.hm||!(dt>0)||!m.B||!m.B.LeftUpLeg)return;cons
   const off=p.dive>0||g.y>.01||p.slide||G.phase==='replay'||m.one&&m.one.n==='celA';if(!IKV.h)ikInit();
   // joueurs loin de la caméra : pas d'IK (économie de calcul, le glissement ne s'y voit pas)
   if(hooks.R3.tgt&&Math.abs(p.x-52.5-hooks.R3.tgt.x)>34&&G.phase!=='test'){for(const L of S){L.lk=false;L.ox=L.oz=0}return}
-  const ks=piedArme(p);
+  const ks=piedArme(p),vp=Math.hypot(p.vx,p.vy);
   for(const L of S){const B=m.B,toe=B[L.s+'ToeBase'];if(!toe)continue;const P=toe.getWorldPosition(IKV.w);L.mn=Math.min(L.mn+dt*.05,P.y);
     // posé = orteil au plus bas ET quasi immobile dans l'animation (le pied qui frappe rase le sol mais va vite : jamais verrouillé)
     const av=L.px==null?0:Math.hypot(P.x-L.px,P.z-L.pz)/dt;L.px=P.x;L.pz=P.z;const pl=!off&&P.y<L.mn+.025&&L.s!==ks;
     if(pl&&!L.lk&&av<2.5){L.lk=true;L.x=P.x+L.ox;L.z=P.z+L.oz}else if(!pl)L.lk=false;
     if(L.lk){const ox=L.x-P.x,oz=L.z-P.z;const R=m.one?HMIKR1:HMIKR;if(ox*ox+oz*oz>R*R)L.lk=false;else{L.ox=ox;L.oz=oz}}
+    // pied qui avance (plus vite que le corps) : il passe à 6 cm du sol, sinon certains clips le font racler le gazon comme un pied d'appui qui glisse
+    const up=!off&&!m.one&&!L.lk&&L.s!==ks&&vp>.3&&vp<5.5&&av>1.4*vp?Math.max(0,.06-(P.y-L.mn)):0;L.oy=(L.oy||0)+(up-(L.oy||0))*(1-Math.exp(-dt/.012));
     if(!L.lk){const k=Math.exp(-dt/.06);L.ox*=k;L.oz*=k}
-    if(Math.abs(L.ox)+Math.abs(L.oz)>.002)ikLeg(B[L.s+'UpLeg'],B[L.s+'Leg'],B[L.s+'Foot'],L.ox,L.oz)}}
+    if(Math.abs(L.ox)+Math.abs(L.oz)+L.oy>.002)ikLeg(B[L.s+'UpLeg'],B[L.s+'Leg'],B[L.s+'Foot'],L.ox,L.oz,L.oy)}}
 /* bras du gardien en plongeon : les mains vont au point d'interception prévu (b : position et délai, fixés par gkPlonge), dans la limite
    du bras tendu, puis reviennent au clip en 0,2 s. Affichage seulement : la physique utilise la même portée (gkEcart). */
 function gkBras(p,m,dt){const o=m.one,b=o&&o.b;if(!b||!(dt>0)||!m.B.LeftForeArm)return;const s=G.time-o.t0,k=s<b.t?s/b.t:1-(s-b.t-.08)/.2,w=clamp(k,0,1)*clamp(k,0,1)*(3-2*clamp(k,0,1));if(w<=.01)return;if(!IKV.h)ikInit();const V=IKV;m.g.updateMatrixWorld(true);

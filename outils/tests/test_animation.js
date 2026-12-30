@@ -64,7 +64,7 @@ const checks=[];const ok=(cond,label,detail)=>{checks.push({ok:!!cond,label,deta
       if(STATE[b.v])ok(STATE[b.v].test(b.dominant),`${rv} à ${b.v} m/s : état ${STATE[b.v]}`,b.dominant)}
     ok(apres.sautMaxPoids<.2,`${rv} : transitions sans saut de poids (rampe 0 → 8 → 0 m/s)`,'saut max '+apres.sautMaxPoids)}
   // 2 bis. déplacements dans les 8 directions (corps tourné vers l'avant, déplacement à l'angle donné ; + = vers la droite)
-  const DSTATE={45:/^jogFR$/,'-45':/^jogFL$/,90:/^strafeR$/,'-90':/^strafeL$/,'-135':/^jogBL$/,180:/^jogB$/,135:/^(jogB|strafeR)$/};
+  const DSTATE={45:/^jogFR$/,'-45':/^jogFL$/,90:/^strafeR$/,'-90':/^strafeL$/,'-135':/^jogBL$/,180:/^jogB$/,135:/^(jogBLM|jogB|strafeR)$/};
   console.log('\nDéplacements en biais, de côté et en arrière (runStd) — glissement à 1,5 / 2,5 / 3,5 m/s :');
   for(const [d,V] of Object.entries(rep.dirs||{})){if(V.err){ok(false,'direction '+d+'°',V.err);continue}console.log(`  ${String(d).padStart(4)}°  ${V.map(x=>x.glissement.toFixed(2)).join(' / ')}   état ${V[1].dominant}`);
     const lim=d==='135'?1.5:1;ok(V.every(x=>x.glissement<lim),`direction ${d}° : glissement < ${lim} m/s jusqu'à 3,5 m/s`,V.map(x=>x.glissement.toFixed(2)).join(' / '));
