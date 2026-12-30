@@ -147,3 +147,9 @@ jobs:
         env:
           CHROME: ${{ steps.chrome.outputs.chrome-path }}
         run: node outils/tests/test_profils.js
+
+      - name: test_memoire
+        if: ${{ !cancelled() }}
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: node outils/tests/test_memoire.js

@@ -46,8 +46,11 @@ provideHooks({
   get wxLabel() { return wxLabel; }
 });
 
+function attente(on){let e=$('#chg');if(!on){if(e)e.remove();return}if(e)return;e=document.createElement('div');e.id='chg';e.setAttribute('role','status');e.textContent='Chargement du match…';e.style.cssText='position:fixed;left:50%;bottom:12%;transform:translateX(-50%);z-index:90;padding:12px 22px;border-radius:10px;background:#000d;color:#fff;font:600 18px Barlow,sans-serif;pointer-events:none';document.body.appendChild(e)}
 function startGame(){
-  if((MX.st==="loading"||HM.st==="loading")&&!startGame.w){startGame.w=1;audio();const t0=Date.now(),wt=()=>{if((MX.st!=="loading"&&HM.st!=="loading")||Date.now()-t0>8000){startGame.w=0;startGame()}else setTimeout(wt,80)};wt();return}
+  /* match demandé avant l'arrivée des modèles : on patiente (8 s au plus après la fin du téléchargement de la page), un second appui ne lance rien de plus */
+  if(startGame.w===1)return;
+  if((MX.st==="loading"||HM.st==="loading")&&!startGame.w){startGame.w=1;audio();attente(true);let t0=Date.now();const wt=()=>{if(document.readyState==='loading')t0=Date.now();if((MX.st!=="loading"&&HM.st!=="loading")||Date.now()-t0>8000){attente(false);startGame.w=2;try{startGame()}finally{startGame.w=0}}else setTimeout(wt,80)};wt();return}
   audio();
   const TA=TEAMS[cfg.a],TB=TEAMS[cfg.b];
   const awayB=cfg.a===cfg.b||cd(TA.k[0],TB.k[0])<130;

@@ -18,9 +18,14 @@ return{pret:Math.round(t),etat:__anim.HM.st,b64:__c.b64,b64Mo:+__c.b64Mo.toFixed
 const MATCH=`(async()=>{const S=await import('/js/core/state.js'),L=await import('/js/core/loop.js'),V=await import('/js/rendering/scene.js');document.querySelector('#intro')?.classList.add('hidden');
 const b0=__c.b64;if(S.G)L.toMenu();__graine();const t=performance.now();L.startGame();const ms=performance.now()-t;cancelAnimationFrame(S.raf);await new Promise(r=>setTimeout(r,600));cancelAnimationFrame(S.raf);S.G.lu=null;
 for(let i=0;i<8;i++)L.step(1/120,i===0);S.G.spC={L:[{x:50,y:30},{x:55,y:30}],sel:0};V.draw(1/60);const racine=o=>{while(o.parent)o=o.parent;return o},m=V.R3.spM||[];
-const o={ms:Math.round(ms),b64:__c.b64-b0,reperes:m.length>0&&m.every(g=>racine(g)===V.R3.sc),reperesVus:m.filter(g=>g.visible).length,ballon:!!V.R3.sc.getObjectByName&&!window.__ballErr,rendu:V.R3.info()};S.G.spC=null;return o})()`;
-async function mesure(o={}){const ROOT=path.resolve(o.racine||path.join(__dirname,'../..')),N=+o.matchs||4,[w,h]=(o.taille||'960x540').split('x').map(Number);
- const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]),f=path.join(ROOT,u==='/'?'index.html':u);if(f.startsWith(ROOT)&&fs.existsSync(f)&&fs.statSync(f).isFile()){r.writeHead(200,{'content-type':MIME[path.extname(f)]||'application/octet-stream'});return r.end(fs.readFileSync(f))}r.writeHead(404);r.end()});
+const boule=()=>{let n=0;V.R3.sc.traverse(x=>{if(x.isMesh&&x.geometry.type==="SphereGeometry"&&!x.material.visible&&x.children.length)n++});return n};for(let i=0;i<100&&!boule();i++)await new Promise(r=>setTimeout(r,50));
+/* cinq remplacements de suite : les maillots des sortants ne doivent pas s'accumuler dans la carte graphique */
+const dess=()=>{V.draw(1/60);return V.R3.info().textures},p=S.G.A.pl[5];V.R3.rebuild(p);const t0=dess();for(let i=0;i<5;i++){V.R3.rebuild(p);dess()}
+const o={ms:Math.round(ms),remplacements:dess()-t0,b64:__c.b64-b0,reperes:m.length>0&&m.every(g=>racine(g)===V.R3.sc),reperesVus:m.filter(g=>g.visible).length,ballon:boule()===1&&!window.__ballErr,rendu:V.R3.info()};S.G.spC=null;return o})()`;
+const TOT=`(async()=>{for(let i=0;i<400&&!window.__fc;i++)await new Promise(r=>setTimeout(r,25));const menuPendant=document.readyState==='loading';__fc.startGame();__fc.startGame();await new Promise(r=>setTimeout(r,300));return{menuPendant,attend:!__fc.G&&!!document.querySelector('#chg')}})()`;
+const TOT2=`(async()=>{for(let i=0;i<400&&!__fc.G;i++)await new Promise(r=>setTimeout(r,25));await new Promise(r=>setTimeout(r,800));return{joueurs:__fc.G.teams.flatMap(t=>t.pl).filter(p=>p.m3&&p.m3.hm).length,sonsDecodes:__c.sons,message:!!document.querySelector('#chg')}})()`;
+async function mesure(o={}){const ROOT=path.resolve(o.racine||path.join(__dirname,'../..')),N=o.matchs==null?4:+o.matchs,[w,h]=(o.taille||'960x540').split('x').map(Number);
+ const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]),f=path.join(ROOT,u==='/'?'index.html':u);if(f.startsWith(ROOT)&&fs.existsSync(f)&&fs.statSync(f).isFile()){r.writeHead(200,{'content-type':MIME[path.extname(f)]||'application/octet-stream'});if(o.retard&&f.endsWith('index.html')){const t=fs.readFileSync(f),k=t.indexOf('<script type="application/octet-stream"');r.write(t.subarray(0,k));return void setTimeout(()=>r.end(t.subarray(k)),+o.retard)}return r.end(fs.readFileSync(f))}r.writeHead(404);r.end()});
  await new Promise(r=>srv.listen(0,'127.0.0.1',r));const port=srv.address().port,dbg=9300+Math.floor(Math.random()*600),dir=fs.mkdtempSync(path.join(os.tmpdir(),'mem-'));let ch;
  for(const c of CHROMES){ch=spawn(c,['--headless=new','--no-sandbox','--user-data-dir='+dir,'--remote-debugging-port='+dbg,'--use-angle=swiftshader','--enable-unsafe-swiftshader','--enable-precise-memory-info','about:blank'],{stdio:'ignore'});if(await new Promise(r=>{ch.once('error',()=>r(false));ch.once('spawn',()=>r(true))}))break;ch=null}
  if(!ch)throw new Error('Chrome introuvable (variable CHROME)');
@@ -35,8 +40,10 @@ async function mesure(o={}){const ROOT=path.resolve(o.racine||path.join(__dirnam
       ...await vivants('HTMLCanvasElement.prototype','function(){let s=0;for(const c of this)s+=c.width*c.height*4;return{canvas:this.length,canvasMo:+(s/1048576).toFixed(1)}}')};
     o.donneesMo=+(await ev(`[...document.querySelectorAll('script[type="application/octet-stream"]')].reduce((s,e)=>s+e.textContent.length,0)/1048576`)).toFixed(2);return o};
   await send('Page.enable');await send('HeapProfiler.enable');await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:false});await send('Page.addScriptToEvaluateOnNewDocument',{source:avant(o.profil||'auto')});await send('Page.navigate',{url:`http://127.0.0.1:${port}/`});
+  /* retard : la page s'arrête avant les modèles ; un match demandé deux fois pendant ce temps doit attendre, puis démarrer une seule fois, complet */
+  let tot;if(o.retard)tot=await ev(TOT);
   for(let i=0;i<240&&!await ev('document.readyState==="complete"&&!!window.__anim').catch(()=>false);i++)await sleep(250);
-  const R={chargement:await ev(PRET),matchs:[]};R.accueil=await etat();
+  const R={chargement:await ev(PRET),matchs:[]};if(tot)R.tot={...tot,...await ev(TOT2),...await etat()};R.accueil=await etat();
   for(let i=0;i<N;i++){const m=await ev(MATCH);R.matchs.push({...m,...await etat()})}
   await ev('import("/js/core/loop.js").then(L=>{L.toMenu()})');R.menu=await etat();if(o.apres)R.apres=await ev(o.apres);R.erreurs=await ev('__errs');ws.close();return R}
  finally{ch.kill();srv.close()}}
