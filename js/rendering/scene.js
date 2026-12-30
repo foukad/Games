@@ -5,7 +5,7 @@ import { GY0, GY1, PH, PW } from '../config/constants.js';
 import { G, cfg, ctlP } from '../core/state.js';
 import { cd, hx } from '../data/teams.js';
 import { hmAnchor, hmIK } from '../animation/ik.js';
-import { ADBG, HM, MX, mxAim, mxPlay, mxUpdate } from '../animation/mixer.js';
+import { ADBG, HM, MX, b64buf, mxAim, mxPlay, mxUpdate } from '../animation/mixer.js';
 import { PERF } from '../core/perf.js';
 import { BDBG } from '../physics/ball.js';
 import { fuseDecor, hmBuild, hmLibere } from './playerMesh.js';
@@ -166,7 +166,7 @@ function updFX(dt){
 function flashes(n){if(R3.ok)return R3.flash(n);for(let i=0;i<n;i++)FX.push({k:'flash',x:cam.x+(rnd()-.5)*CW/S,h:1+rnd()*8.5,l:.05+rnd()*.12})}
 function flares(){if(R3.ok)return R3.flare();for(let i=0;i<6;i++)FX.push({k:'flare',x:cam.x+(rnd()-.5)*CW/S*1.2,h:1+rnd()*7,l:4+rnd()*2,c:rnd()<.5?'#ff3b1f':'#ffb300'})}
 /* ---------- rendu 3D (Three.js) ---------- */
-const R3={ok:false};
+const R3={ok:false};let BALL3D=null;
 /* libère le rendu du match (match suivant ou retour aux menus) ; les fonctions de R3 gardent toute la scène, on les retire aussi */
 function libere3D(){if(!R3.ok)return;R3.dispose();for(const k in R3)if(k!=='noGL')delete R3[k];R3.ok=false}
 function initR3(){
@@ -580,9 +580,10 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
   // ballon
   const btex=ctex(256,128,(c,w,h)=>{c.fillStyle='#f4f4f4';c.fillRect(0,0,w,h);c.fillStyle='#1d2126';for(let i=0;i<12;i++){const x=(i%6)*w/6+(i>5?w/12:0),y=i>5?h*.7:h*.3;c.beginPath();for(let k=0;k<5;k++){const a=k*1.2566;c.lineTo(x+14*Math.cos(a),y+14*Math.sin(a))}c.fill()}});
   const BRAD=.115,ball=new T.Mesh(new T.SphereGeometry(BRAD,24,16),new T.MeshLambertMaterial({map:btex}));ball.castShadow=true;sc.add(ball);
-  try{const be=document.getElementById('ball3d');let bb=null;if(be){const z=atob(be.textContent.trim()),u=new Uint8Array(z.length);for(let i=0;i<z.length;i++)u[i]=z.charCodeAt(i);bb=u.buffer}if(bb&&T.GLTFLoader)new T.GLTFLoader().parse(bb,'',g=>{const o=g.scene,bx=new T.Box3().setFromObject(o),c=bx.getCenter(new T.Vector3()),sz=bx.getSize(new T.Vector3()).x||1,k=2*BRAD/sz;
+  /* modèle du ballon décodé et analysé une seule fois, puis cloné à chaque match (géométries et texture communes) */
+  try{const bb=BALL3D||!T.GLTFLoader?null:b64buf('ball3d');if(bb)BALL3D=new Promise((ok,ko)=>new T.GLTFLoader().parse(bb,'',g=>ok(g.scene),ko));if(BALL3D)BALL3D.then(src=>{const o=src.clone(),bx=new T.Box3().setFromObject(o),c=bx.getCenter(new T.Vector3()),sz=bx.getSize(new T.Vector3()).x||1,k=2*BRAD/sz;
     o.traverse(m=>{if(m.isMesh){const mt=m.material;m.material=ECO()?new T.MeshPhongMaterial({map:mt.map,shininess:40,specular:0x222222}):new T.MeshStandardMaterial({map:mt.map,roughness:.36,metalness:0});m.castShadow=true}});
-    const pv=new T.Group();o.position.sub(c);pv.add(o);pv.scale.setScalar(k);ball.add(pv);ball.material.visible=false},e=>{BALLERR.v=''+e})}catch(e){BALLERR.v=e.message}
+    const pv=new T.Group();o.position.sub(c);pv.add(o);pv.scale.setScalar(k);ball.add(pv);ball.material.visible=false}).catch(e=>{BALLERR.v=''+e})}catch(e){BALLERR.v=e.message}
   const bsh=new T.Mesh(new T.CircleGeometry(BRAD,16),new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.35,depthWrite:false}));bsh.rotation.x=-Math.PI/2;sc.add(bsh);
   // buts
   const postM=ECO()?new T.MeshLambertMaterial({color:0xffffff,emissive:0x333333}):new T.MeshStandardMaterial({color:0xffffff,emissive:0x222222,roughness:.25,metalness:.35});const netM=new T.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.42});

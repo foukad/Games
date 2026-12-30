@@ -8,7 +8,7 @@ import { HMANC, HMIK, hmIK, setHMANC, setHMIK } from './ik.js';
 /* ---------- joueurs Mixamo (Y Bot) : modèle skinné + animations, recoloré par équipe ---------- */
 const MX={ok:false,st:'none'};
 function loadMX(){if(MX.st!=='none'||!window.THREE||!THREE.GLTFLoader||!THREE.SkeletonUtils)return;MX.st='loading';
-  new Promise(r=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',r):r()).then(()=>{const el=document.getElementById('ybot');if(!el)throw new Error('no model');const s=atob(el.textContent.trim()),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer}).then(buf=>new THREE.GLTFLoader().parse(buf,'',g=>{try{prepMX(g);MX.ok=true;MX.st='ok'}catch(e){MX.err=e.message;MX.st='fail'}},e=>{MX.err=''+(e&&e.message||e);MX.st='fail'})).catch(e=>{MX.err=''+(e&&e.message||e);MX.st='fail'})}
+  new Promise(r=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',r):r()).then(()=>{const buf=b64buf('ybot');if(!buf)throw new Error('no model');return buf}).then(buf=>new THREE.GLTFLoader().parse(buf,'',g=>{try{prepMX(g);MX.ok=true;MX.st='ok'}catch(e){MX.err=e.message;MX.st='fail'}},e=>{MX.err=''+(e&&e.message||e);MX.st='fail'})).catch(e=>{MX.err=''+(e&&e.message||e);MX.st='fail'})}
 function prepMX(g){const T=THREE,sc=g.scene;sc.updateMatrixWorld(true);const B={};sc.traverse(o=>{if(/^mixamorig/.test(o.name))B[o.name.replace('mixamorig','')]=o});
   const wp=n=>B[n].getWorldPosition(new T.Vector3());const head=wp('Head'),top=wp('HeadTop_End'),hips=wp('Hips');MX.H=top.y;
   const seg=(a,b,v)=>{const A=wp(a),Bv=wp(b),d=Bv.clone().sub(A),l=d.lengthSq()||1;return v.clone().sub(A).dot(d)/l};
@@ -42,7 +42,8 @@ function mxAim(bone,child,x,y,z){bone.updateWorldMatrix(true,false);child.update
 const HM={ok:false,st:'none'};
 const HMC={strike:[['strike',.04],['strike2',.03],['strikeO',.33],['powerK',.8]],pass:[['pass',.3],['sideK',.32]],throwIn:[['throwIn',1.15]],receive:[['receive',.55]],head:[['head',1.28],['head2',.08]],tackle:[['tackle',0],['defLA',.25],['defLB',.3]],tackleS:[['tackleS',.18],['tackle2',.45],['slideR',.12]],clap:[['clap',0]],stumble:[['stumble',0]],fallen:[['fallen',0]],
   gkcatch:[['gkcatchO',.55],['gkscoop',1.05]],gkcatchH:[['gkcatch',1.0,1.8],['gkHigh',.35]],gkscoop:[['gkscoop',1.05],['gkLow',.5]],gksmother:[['gkLow',.75],['gkscoop',.9]],gkhigh:[['gkHigh',.35]],gkblock:[['diveL',1.0]],gkbody:[['gkblock',.25]],gkmiss:[['gkmiss',.1]],gkplace:[['gkplace',0]],gkthrow:[['gkthrow',1.5]],gkdrop:[['gkdrop',1.8]],gkthrowW:[['gkthrow',1.08]],gkkick:[['powerK',.8],['strikeO',.33]],gkdropW:[['gkdrop',1.3]],pen:[['pen',.55],['penA',1.0],['penB',.73]],scissor:[['scissor',.55]],spin:[['spin',0]],skill:[['skill',.9],['dribA',0],['dribB',.5],['dribC',.3]],headc:[['head2',.05]],chestc:[['receive2',.2]],thighc:[['knee',.2]]};
-function b64buf(id){const el=document.getElementById(id);if(!el)return null;const s=atob(el.textContent.trim()),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer}
+/* chaque ressource n'est décodée qu'une fois : son texte base64 est aussitôt retiré de la page (5,8 Mo au total) */
+function b64buf(id){const el=document.getElementById(id);if(!el)return null;const s=atob(el.textContent.trim()),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);el.remove();return u.buffer}
 
 /* tête en l'air : certaines animations (course, réception) relèvent la tête. On corrige image par image le cou et la tête pour garder le regard vers le jeu */
 const HMLO={};
@@ -56,7 +57,7 @@ function hmHeadFix(){const T=THREE,root=T.SkeletonUtils.clone(HM.tpl),B={};root.
     for(const k of tr){if(k.times.length!==times.length)continue;const vv=k.values;for(let i=0;i<times.length;i++){if(!fixA[i])continue;r.setFromAxisAngle(ax,fixA[i]);t.fromArray(vv,i*4).multiply(r).toArray(vv,i*4)}}}}
 function loadHM(){if(HM.st!=='none'||!window.THREE||!THREE.GLTFLoader||!THREE.SkeletonUtils)return;HM.st='loading';
   new Promise(r=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',r):r()).then(()=>{const buf=b64buf('ch38');if(!buf)throw new Error('no model');
-    const tex=id=>{const el=document.getElementById(id);const t=new THREE.TextureLoader().load('data:image/'+(id.endsWith('hair')?'jpeg':'jpeg')+';base64,'+el.textContent.trim());t.flipY=true;t.colorSpace=id.endsWith('hair')?THREE.NoColorSpace:THREE.SRGBColorSpace;t.anisotropy=4;return t};
+    const tex=id=>{const el=document.getElementById(id);const t=new THREE.TextureLoader().load('data:image/'+(id.endsWith('hair')?'jpeg':'jpeg')+';base64,'+el.textContent.trim());el.remove();t.flipY=true;t.colorSpace=id.endsWith('hair')?THREE.NoColorSpace:THREE.SRGBColorSpace;t.anisotropy=4;return t};
     HM.tBody=tex('ch38-body');HM.tHair=tex('ch38-hair');
     new THREE.GLTFLoader().parse(buf,'',g=>{try{prepHM(g)}catch(e){HM.err=e.message;HM.st='fail';return}
       const fin=()=>{try{hmHeadFix()}catch(e){console.warn('headfix',e)}try{for(const n of HMKM)if(HM.clips[n]&&!HM.clips[n+'M'])HM.clips[n+'M']=hmMirror(HM.clips[n],n+'M')}catch(e){console.warn('mirror',e)}try{hmCalib()}catch(e){console.warn('calib',e)}HM.ok=true;HM.st='ok'};
