@@ -108,7 +108,10 @@ function kitMat(T,ctex,o,part,pal,num,name,opt){const B=kitBounds(o,part),sz=par
       .replace('#include <map_fragment>','vec4 tx=texture2D(map,vMapUv);float lu=dot(tx.rgb,vec3(.299,.587,.114));float kS=step(vKZ,0.);float kU=(vKP.x-kB.x)/(2.*kB.y)*(1.-2.*kS)+.5;vec4 kc=texture2D(kitMap,vec2((clamp(kU,.001,.999)+kS)*.5,clamp((vKP.y-kB.z)/kB.w,.002,.998)));diffuseColor.rgb*=kc.rgb*clamp(lu/.78,.35,1.3);')};
   m.customProgramCacheKey=()=>'hmKitG4';return m}
 
-export { hmBuild };
+/* fin de match : HM.numT garde la fabrique de textures du match, KC jusqu'à 2 Mo par maillot ; mat(m) libère un matériau et ses textures */
+function hmLibere(mat){HM.numT=null;for(const K of KC.values())if(K.tex)K.tex.dispose();KC.clear();if(HM.mBody)mat(HM.mBody);for(const k in HM.mats||{})mat(HM.mats[k])}
+
+export { hmBuild, hmLibere };
 
 /* Profil Télé : réunit les objets immobiles et opaques du décor (lignes, poteaux, gradins, murs) qui partagent texture et type de matériau
    en un seul objet ; leurs couleurs unies passent dans les sommets. Un décor de 170 objets se dessine ainsi en une vingtaine d'appels. */
