@@ -10,8 +10,8 @@ import { G } from '../core/state.js';
 let HMIK=1,HMIKR=.26,HMIKR1=.4;const IKV={};
 function ikInit(){const T=THREE;for(const k of['h','k','a','t','u','v','w','n'])IKV[k]=new T.Vector3();for(const k of['q','q1','pq','fq'])IKV[k]=new T.Quaternion()}
 function ikRot(b,q){/* applique la rotation monde q à l'os b */const V=IKV;b.parent.getWorldQuaternion(V.pq);b.getWorldQuaternion(V.q1);V.q1.premultiply(q);b.quaternion.copy(V.pq.invert().multiply(V.q1))}
-function ikLeg(up,lo,ft,ox,oz){const V=IKV;if(!V.h)ikInit();const H=up.getWorldPosition(V.h),Kn=lo.getWorldPosition(V.k),A=ft.getWorldPosition(V.a);ft.getWorldQuaternion(V.fq);
-  const T=V.t.set(A.x+ox,A.y,A.z+oz),a=H.distanceTo(Kn),b=Kn.distanceTo(A),d0=H.distanceTo(A),c=clamp(H.distanceTo(T),Math.abs(a-b)+.01,a+b-.005);
+function ikLeg(up,lo,ft,ox,oz,oy=0){const V=IKV;if(!V.h)ikInit();const H=up.getWorldPosition(V.h),Kn=lo.getWorldPosition(V.k),A=ft.getWorldPosition(V.a);ft.getWorldQuaternion(V.fq);
+  const T=V.t.set(A.x+ox,A.y+oy,A.z+oz),a=H.distanceTo(Kn),b=Kn.distanceTo(A),d0=H.distanceTo(A),c=clamp(H.distanceTo(T),Math.abs(a-b)+.01,a+b-.005);
   // 1) angle du genou pour que la distance hanche-cheville vaille c
   const th0=Math.acos(clamp((a*a+b*b-d0*d0)/(2*a*b),-1,1)),th=Math.acos(clamp((a*a+b*b-c*c)/(2*a*b),-1,1));
   V.u.subVectors(H,Kn);V.v.subVectors(A,Kn);V.n.crossVectors(V.u,V.v);if(V.n.lengthSq()<1e-8)return;V.n.normalize();
@@ -32,6 +32,14 @@ function hmIK(p,m,dt){if(!HMIK||!m.hm||!(dt>0)||!m.B||!m.B.LeftUpLeg)return;cons
     if(L.lk){const ox=L.x-P.x,oz=L.z-P.z;const R=m.one?HMIKR1:HMIKR;if(ox*ox+oz*oz>R*R)L.lk=false;else{L.ox=ox;L.oz=oz}}
     if(!L.lk){const k=Math.exp(-dt/.06);L.ox*=k;L.oz*=k}
     if(Math.abs(L.ox)+Math.abs(L.oz)>.002)ikLeg(B[L.s+'UpLeg'],B[L.s+'Leg'],B[L.s+'Foot'],L.ox,L.oz)}}
+/* bras du gardien en plongeon : les mains vont au point d'interception prévu (b : position et délai, fixés par gkPlonge), dans la limite
+   du bras tendu, puis reviennent au clip en 0,2 s. Affichage seulement : la physique utilise la même portée (gkEcart). */
+function gkBras(p,m,dt){const o=m.one,b=o&&o.b;if(!b||!(dt>0)||!m.B.LeftForeArm)return;const s=G.time-o.t0,k=s<b.t?s/b.t:1-(s-b.t-.08)/.2,w=clamp(k,0,1)*clamp(k,0,1)*(3-2*clamp(k,0,1));if(w<=.01)return;if(!IKV.h)ikInit();const V=IKV;m.g.updateMatrixWorld(true);
+  const sh=['Left','Right'].map(n=>m.B[n+'Arm'].getWorldPosition(new THREE.Vector3())),T=new THREE.Vector3(b.x-52.5,b.z,b.y-34),D=sh.map(h=>h.distanceTo(T)),nr=D[0]<D[1]?0:1,ux=sh[1].x-sh[0].x,uz=sh[1].z-sh[0].z,un=Math.hypot(ux,uz)||1;
+  for(const i of[0,1]){if(i!==nr&&D[i]>.95)continue;const n=i?'Right':'Left',up=m.B[n+'Arm'],lo=m.B[n+'ForeArm'],ha=m.B[n+'Hand'],q0=up.quaternion.clone(),q1=lo.quaternion.clone();
+    // poignets de part et d'autre du ballon, 9 cm en deçà (la paume touche le ballon)
+    const e=i?.07:-.07,A=ha.getWorldPosition(new THREE.Vector3()),C=T.clone();C.x+=ux/un*e;C.z+=uz/un*e;C.addScaledVector(V.u.subVectors(C,sh[i]).normalize(),-.16);
+    ikLeg(up,lo,ha,C.x-A.x,C.z-A.z,C.y-A.y);const r0=up.quaternion.clone(),r1=lo.quaternion.clone();up.quaternion.copy(q0).slerp(r0,w);lo.quaternion.copy(q1).slerp(r1,w);up.updateMatrixWorld(true)}}
 /* ancrage du pied d'appui : quand un pied est posé, le corps entier est décalé (quelques cm, borné) pour que ce pied reste fixe au sol
    pendant les virages, les gestes ponctuels joués sur place et les images où l'animation est mise à jour à mi-cadence. Le décalage
    revient vers la position de jeu surtout pendant les phases de vol (aucun pied posé), là où il ne se voit pas.
@@ -51,4 +59,4 @@ function hmAnchor(p,m,dt){if(!HMANC||!m.hm||!(dt>0)||!m.B||!m.B.LeftToeBase)retu
 export function setHMIK(v){ HMIK = v; return v; }
 export function setHMANC(v){ HMANC = v; return v; }
 
-export { HMIK, HMIKR, HMIKR1, IKV, ikInit, ikRot, ikLeg, hmIK, HMANC, HMANCMAX, HAV, hmAnchor };
+export { HMIK, HMIKR, HMIKR1, IKV, ikInit, ikRot, ikLeg, gkBras, hmIK, HMANC, HMANCMAX, HAV, hmAnchor };

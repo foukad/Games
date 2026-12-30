@@ -94,8 +94,9 @@ const HM2RUN=['runStd','run0','run2','runB','sprint','strafeRL','strafeRR','stop
 const LOCOCAL=['walk','jog','jogB','jogFL','jogFR','jogBL','jogBR','strafeL','strafeR','strafeRL','strafeRR','run','runStd','run2','run0','runB','sprint','dribble'];
 let HMTS0=.5,HMTS1=1.7,HMRUNMIN=3,HMDRP=.12;
 /* miroir d'un clip (gauche <-> droite) : pistes Left/Right échangées, rotations symétrisées par le plan sagittal.
-   Sert à frapper du pied gauche avec les clips enregistrés du pied droit, et inversement. */
-const HMKM=['pass','sideK','strike','strike2','strikeO','powerK'];
+   Sert à frapper du pied gauche avec les clips enregistrés du pied droit, et inversement ; les plongeons gkDiveJ et diveR servent
+   aussi de l'autre côté. */
+const HMKM=['pass','sideK','strike','strike2','strikeO','powerK','gkDiveJ','diveR'];
 function hmMirror(c,name){const sw=s=>s.replace(/Left|Right/g,w=>w==='Left'?'Right':'Left');
   return new THREE.AnimationClip(name,c.duration,c.tracks.map(t=>{const u=t.clone();u.name=sw(t.name);const v=u.values;if(/\.quaternion$/.test(t.name))for(let i=0;i<v.length;i+=4){v[i+1]=-v[i+1];v[i+2]=-v[i+2]}else if(/\.position$/.test(t.name))for(let i=0;i<v.length;i+=3)v[i]=-v[i];return u}))}
 function hmCalib(){const T=THREE,root=T.SkeletonUtils.clone(HM.tpl),s0=1.8/HM.H;root.scale.setScalar(s0);const B={};root.traverse(o=>{if(/^mixamorig/.test(o.name))B[o.name.replace(/^mixamorig\d*:?/,'')]=o});if(!B.LeftToeBase||!B.RightToeBase)return;
@@ -229,7 +230,7 @@ function hmKickFoot(p,m,cn){const K=G.kq,own=K&&K.p===p&&K.t0===p.anim.t,f=own&&
   const c=HM.kf[cn];KFS[c.f]++;if(c.f!==pFoot(p))KFS.weak++;
   if(own)K.cp={lat:c.tx*.9,fw:clamp(c.tz+.04,.22,.48)};return cn}
 function mxUpdate(p,m,sp,dt,lat){
-  if(m.hm&&p.anim&&p.anim.t!==m.lastA){m.lastA=p.anim.t;let q=p.anim.n;if(q==='gkcatch'&&(p.anim.z??G.ball.z)<.45&&rnd()<.6)q='gkscoop';if(q==='gkcatch'&&(p.anim.z??G.ball.z)>1.5&&!(p.dive>0))q='gkcatchH';const skipD=(q==='gkcatch'||q==='gkscoop'||q==='gkhigh'||q==='gkcatchH')&&p.dive>0&&m.one&&/^dive|gkDive/.test(m.one.n);const L0=skipD?null:HMC[q],L=L0&&L0.filter(e=>m.act[e[0]]);if(L&&L.length){let e=L[(rnd()*L.length)|0];let cn=e[0];if(q==='skill'&&p.anim.c&&m.act[p.anim.c[0]]){e=p.anim.c;cn=e[0]}if(q==='gkblock'){cn=p.anim.left?'diveL':'diveR';if(m.act.gkDiveJ&&p.dvh===1&&rnd()<.6){cn='gkDiveJ';e=[cn,.45]}}if((q==='pass'||q==='strike')&&HM.kf&&HM.kf[cn])cn=hmKickFoot(p,m,cn);const spd=q==='gkblock'?1+rnd()*.3:(e[3]||1.05);mxPlay(m,cn,e[1],spd,p.anim.hold,e[2]);
+  if(m.hm&&p.anim&&p.anim.t!==m.lastA){m.lastA=p.anim.t;let q=p.anim.n;if(q==='gkcatch'&&(p.anim.z??G.ball.z)<.45&&rnd()<.6)q='gkscoop';if(q==='gkcatch'&&(p.anim.z??G.ball.z)>1.5&&!(p.dive>0))q='gkcatchH';const skipD=(q==='gkcatch'||q==='gkscoop'||q==='gkhigh'||q==='gkcatchH')&&p.dive>0&&m.one&&/^dive|gkDive/.test(m.one.n);const L0=skipD?null:HMC[q],L=L0&&L0.filter(e=>m.act[e[0]]);if(L&&L.length){let e=L[(rnd()*L.length)|0];let cn=e[0];if(q==='skill'&&p.anim.c&&m.act[p.anim.c[0]]){e=p.anim.c;cn=e[0]}if(q==='gkblock'){const c=p.anim.c;cn=p.anim.left?'diveL':'diveR';if(c&&m.act[c[0]+(c[2]?'M':'')]){cn=c[0]+(c[2]?'M':'');e=[cn,c[1],undefined,c[3]]}}if((q==='pass'||q==='strike')&&HM.kf&&HM.kf[cn])cn=hmKickFoot(p,m,cn);const spd=e[3]||(q==='gkblock'?1+rnd()*.3:1.05);mxPlay(m,cn,e[1],spd,p.anim.hold,e[2]);if(q==='gkblock'&&p.anim.b&&m.one){m.one.b=p.anim.b;/* clip pris plus tôt pour l'envol : le gardien n'est pas au sol plus longtemps pour autant */m.one.end=Math.min(m.one.end,G.time+(m.one.a.getClip().duration-(/^gkDive/.test(cn)?.45:1))/spd)}
     {const K=G.kq;if(K&&K.p===p&&K.t0===p.anim.t&&!G.kwOff&&HM.kc&&HM.kc[cn]!=null)K.rel=Math.max(K.t0,G.time-.004)+clamp((HM.kc[cn]-(e[1]||0))/spd,.04,.22)}}}
   if(!m.hm&&p.anim&&p.anim.t!==m.lastA){m.lastA=p.anim.t;const n=p.anim.n,S={strike:[.36,1.1],pass:[.36,1.15],receive:[.25,1.3],spin:[0,1.25],head:[.25,1.1],tackle:[.35,1.25],fallen:[0,1],gkcatch:[.55,1.2],gkblock:[.75,1.5],gkplace:[0,1]}[n]||[0,1];
     if(n==='gkblock')m.root.scale.x=Math.abs(m.root.scale.x)*(p.anim.left?1:-1);mxPlay(m,n,S[0],S[1],p.anim.hold)}

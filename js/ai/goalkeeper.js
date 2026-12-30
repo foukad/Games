@@ -3,7 +3,7 @@ import { hooks, provideHooks } from '../core/state.js';
 import { clamp, dist, rnd } from '../core/utils.js';
 import { GY0, GY1, PH, PW } from '../config/constants.js';
 import { G, KF, any, cfg, edge, other } from '../core/state.js';
-import { ballStep, gkReach, kick, passTo, possess, predict } from '../physics/ball.js';
+import { ballStep, gkEcart, gkReach, gkSaut, kick, passTo, possess, predict } from '../physics/ball.js';
 import { sprM, steer } from '../physics/movement.js';
 
 /* noms lus par des modules de couche inférieure via state.hooks (accès paresseux : pas de dépendance circulaire) */
@@ -82,8 +82,16 @@ function gkCross(b,lx){const now=G.time,h=1/120,key=Math.round(lx*4);
   for(let i=1;i<=192;i++){const x0=c.x,y0=c.y,z0=c.z;ballStep(c,h);S.push(c.x,c.y,c.z,c.vx,c.vy,c.vz,c.spin);if((x0-lx)*(c.x-lx)<=0&&c.x!==x0){const u=(lx-x0)/(c.x-x0);r={I:i-1+u,y:y0+(c.y-y0)*u,z:z0+(c.z-z0)*u,va:Math.abs(c.vx)};break}if(!c.vx&&!c.vy)break}
   GKX.key=b.owner?null:key;GKX.t0=now;GKX.S=S;GKX.r=r;GKX.n=(GKX.n||0)+1;return r?{...r,t:r.I*h}:null}
 /* gestes du gardien : plongeon et sortie dans les pieds */
-function gkPlonge(p,dy,t,za,spd){const dur=clamp(Math.max(t/.7,.45+Math.abs(dy)*.05),.5,.9);p.dive=p.dvT=dur;p.dvs=Math.sign(dy);p.dvV=clamp((Math.abs(dy)-.35)/(.413*dur),2.5,8.6)*Math.min(1.08,spd);p.dvh=za>1.55?1:za<.55?0:.5;p.diveT=G.time;
-  p.anim={n:'gkblock',t:G.time,left:-p.dvs*p.fx>0};p.vy=p.dvs*p.dvV*.55;p.dvy=p.vy;p.dvx=0}
+/* clip du plongeon et instant de départ : celui dont l'enveloppe est la plus proche du ballon à son arrivée (0,5 m devant le gardien).
+   Ballon haut : détente gkDiveJ 6 fois sur 10 et plongeon classique sinon, tant que le clip tiré atteint le ballon.
+   Variété tirée de l'instant et de l'écart, sans rnd() : les tirages des arrêts ne sont pas décalés. */
+function gkClip(p,left,t,za,va,dy){const h=1/120,tc=Math.max(.05,t-.5/Math.max(va||20,8)),al=k=>{const x=Math.sin(G.time*91.7+dy*47.3+k)*43758.5;return x-Math.floor(x)},v=1+al(0)*.3;let y=0,vy=p.dvs*p.dvV*.55;
+  for(let s=h;s<=tc;s+=h){const q=Math.min(1,s/p.dvT),w=p.dvs*p.dvV*(q<.14?.55+q/.14*.45:Math.pow(Math.max(0,1-(q-.14)/.7),1.3));vy+=clamp(w-vy,-11.5*h,11.5*h);y+=vy*h}
+  const f=Math.hypot(p.fx,p.fy)||1,X=.5*Math.sign(p.fx||p.team.dir),Y=dy-y,av=(X*p.fx+Y*p.fy)/f,lat=(Y*p.fx-X*p.fy)/f,z=za+.115-gkSaut(p.dvh,tc/p.dvT);
+  const cale=(n,m)=>{let b=null,e=9;for(let c=.6;c<=1.4;c+=.05){const s=c-tc*v;if(s<.4)continue;const d=gkEcart([n,s,m,v],tc,av,lat,z);if(d<e-.01){e=d;b=s}}return{c:[n,b??.4,m,v],e}};
+  let D=cale(left?'diveL':'diveR',0);if(left&&D.e>0){const R=cale('diveR',1);if(R.e<D.e)D=R}if(p.dvh<1)return D.c;const J=cale('gkDiveJ',left?0:1),A=al(9)<.6?J:D,Z=A===J?D:J;return A.e<=0||A.e<=Z.e?A.c:Z.c}
+function gkPlonge(p,dy,t,za,spd,va){const dur=clamp(Math.max(t/.7,.45+Math.abs(dy)*.05),.5,.9);p.dive=p.dvT=dur;p.dvs=Math.sign(dy);p.dvV=clamp((Math.abs(dy)-.35)/(.413*dur),2.5,8.6)*Math.min(1.08,spd);p.dvh=za>1.55?1:za<.55?0:.5;p.diveT=G.time;
+  const left=-p.dvs*p.fx>0;p.dvC=gkClip(p,left,t,za,va,dy);p.anim={n:'gkblock',t:G.time,left,c:p.dvC,b:{x:p.x+.45*Math.sign(p.fx||p.team.dir),y:p.y+dy,z:za+.115,t:Math.max(.06,t-.45/Math.max(va||20,8))}};p.vy=p.dvs*p.dvV*.55;p.dvy=p.vy;p.dvx=0}
 function gkPieds(p,o,heavy){const b=G.ball,tm=p.team;if(!(dist(p,o)<1.9&&G.time-(p.smT||-9)>1.4&&gkReach(p,b,tm)))return false;
   p.smT=G.time;p.anim={n:'gksmother',t:G.time};if(rnd()<(heavy?.75:.5)+(tm.T.s[4]-75)*.015){possess(p);p.hand=true;hooks.sfxKick(.3)}else p.stun=.45;return true}
 /* placement sur la ligne ballon-but */
@@ -101,7 +109,7 @@ function gkSortie(p,bA,spd){const tm=p.team,b=G.ball,o=b.owner;if(!tm.human||!(G
   p.claim=o?p.claim:G.time;steer(p,tm.dir>0?a:PW-a,clamp(q.y,15,53),1.25*spd);p.ready=1;return true}
 function gkReflexe(p,X,spd){const b=G.ball,dy=clamp(X.y,GY0-1.5,GY1+1.5)-p.y,a=Math.abs(dy),t=X.t;
   if(b.shot&&!(G.time-G.lastShot>clamp(.22-(p.team.T.s[4]-75)*.006,.1,.28))||!(t>0)||!(X.va>6.5&&(X.va>10||a>1.3)&&t<Math.min(.5,.3+a*.05)&&a>1&&a<5.2&&X.z<2.7))return false;
-  gkPlonge(p,dy,t,X.z,spd);return true}
+  gkPlonge(p,dy,t,X.z,spd,X.va);return true}
 /* équipe du joueur, ballon au pied (passe en retrait) : le gardien contrôle puis dégage de lui-même vers l'avant, plus vite s'il est
    pressé, sauf si le joueur prépare sa relance ou charge son dégagement (gkHuman). Vrai si le ballon est parti */
 function gkDegage(p,h){const tm=p.team;if(!tm.human||p.locked||G.phase!=='play'||(!G.meP&&(tm.gkCh!=null||tm.gkPre)))return false;
@@ -109,7 +117,7 @@ function gkDegage(p,h){const tm=p.team;if(!tm.human||p.locked||G.phase!=='play'|
   tm.gkRelT=tm.gkDg=G.time;const L=gkLongT(p,28);if(L){passTo(p,L,'lob');G.skTxt={p,txt:'Dégagement vers '+(L.name||'un coéquipier'),t:G.time}}else gkSpace(p,.95*tm.dir,.31*(Math.sign(p.y-34)||1),45);return true}
 function gkAI(p,dt){
   const tm=p.team,b=G.ball,gx=tm.dir>0?0:PW,S4=tm.T.s[4];p.faceB=0;
-  if(b.owner===p){{const mo=p.m3&&p.m3.one;if(mo&&/^(dive[LR]|gkblock|gkDiveJ|gkLow|gkmiss)$/.test(mo.n)&&G.time<mo.end-.2){p.dvx=p.dvy=0;p.vx*=.7;p.vy*=.7;if(G.time-mo.t0>.9)mo.a.timeScale=Math.max(mo.a.timeScale,1.5);return}}p.hold+=dt;const h=p.hold;
+  if(b.owner===p){{const mo=p.m3&&p.m3.one;if(mo&&/^(dive[LR]M?|gkblock|gkDiveJM?|gkLow|gkmiss)$/.test(mo.n)&&G.time<mo.end-.2){p.dvx=p.dvy=0;p.vx*=.7;p.vy*=.7;if(G.time-mo.t0>.9)mo.a.timeScale=Math.max(mo.a.timeScale,1.5);return}}p.hold+=dt;const h=p.hold;
     if(!p.hand){p.dvx=p.dvy=0;if(gkDegage(p,h))return;if(h>(tm.human&&!G.meP?6:1.1+(p.i%3)*.2))gkRelease(p,false);return}
     if(h<.15)p.gkRel=tm.human&&!G.meP?7:2.6+rnd()*1.4;const up=p.stun>0||h<.85;
     const fx=gx+tm.dir*(10.5+(p.i%3)),fy=clamp(34+(p.y-34)*.45,24,44),d=Math.hypot(fx-p.x,fy-p.y);
@@ -119,7 +127,7 @@ function gkAI(p,dt){
   const bA=tm.dir>0?b.x:PW-b.x,spd=1+(S4-75)*.012;
   if(G.pen&&G.pen.team!==tm){if(G.penDive&&G.time-G.lastShot>.12)steer(p,gx+(tm.dir>0?.4:-.4),G.penDive.y,2*spd);else{p.dvx=p.dvy=0;p.vx=p.vy=0;p.x=gx+(tm.dir>0?.3:-.3);p.y=34;p.ready=1;{const k=G.ball,dx=k.x-p.x,dy=k.y-p.y,d=Math.hypot(dx,dy)||1;p.fx=dx/d;p.fy=dy/d}}return}
   // au sol après un plongeon : il se relève d'abord (geste accéléré), sans courir pendant qu'il est encore par terre
-  {const mo=p.m3&&p.m3.one;if(!(p.dive>0)&&mo&&/^(dive[LR]|gkblock|gkDiveJ|gkLow|gkmiss)$/.test(mo.n)&&G.time<mo.end-.2&&b.owner!==p){p.dvx=p.dvy=0;p.vx*=.7;p.vy*=.7;mo.a.timeScale=Math.max(mo.a.timeScale,1.6);return}}
+  {const mo=p.m3&&p.m3.one;if(!(p.dive>0)&&mo&&/^(dive[LR]M?|gkblock|gkDiveJM?|gkLow|gkmiss)$/.test(mo.n)&&G.time<mo.end-.2&&b.owner!==p){p.dvx=p.dvy=0;p.vx*=.7;p.vy*=.7;mo.a.timeScale=Math.max(mo.a.timeScale,1.6);return}}
   if(p.dive>0){p.dive-=dt;const q=1-Math.max(0,p.dive)/p.dvT,v=p.dvV*(q<.14?.55+q/.14*.45:Math.pow(Math.max(0,1-(q-.14)/.7),1.3));p.dvx=0;p.dvy=p.dvs*v;p.vy=p.dvy;p.vx*=.9;p.ready=0;if(p.dive<=0){p.dive=0;p.stun=(p.m3&&p.m3.hm?.85:.55)+rnd()*.25}return}
   p.ready=0;p.faceB=1;
   if(!b.owner&&b.vx*-tm.dir>3){const X=gkCross(b,p.x),t=X?X.t:-1;if(t>0&&t<1.6){const py=clamp(X.y,GY0-1.5,GY1+1.5);

@@ -4,7 +4,7 @@ import { $, clamp, dist, rnd } from '../core/utils.js';
 import { GY0, GY1, PH, PW } from '../config/constants.js';
 import { G, cfg, ctlP } from '../core/state.js';
 import { cd, hx } from '../data/teams.js';
-import { hmAnchor, hmIK } from '../animation/ik.js';
+import { gkBras, hmAnchor, hmIK } from '../animation/ik.js';
 import { ADBG, HM, MX, b64buf, mxAim, mxPlay, mxUpdate } from '../animation/mixer.js';
 import { PERF } from '../core/perf.js';
 import { BDBG } from '../physics/ball.js';
@@ -688,7 +688,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
     // joueurs
     for(const tm of G.teams)for(const p of tm.pl){const m=p.m3,sp=Math.hypot(p.vx,p.vy);
       if(m.mx){m.g.position.copy(W(p.x,p.y,0));const h=Math.atan2(p.fx,p.fy);let dh=h-(m.h0??h);if(dh>Math.PI)dh-=2*Math.PI;if(dh<-Math.PI)dh+=2*Math.PI;m.h0=h;const lt=clamp(-dh/(dt||.016)*sp*.02,-.22,.22);m.lean=(m.lean||0)+(lt-(m.lean||0))*Math.min(1,dt*6);{if(m.yw==null||p.dive>0||G.phase==='replay'&&!dt)m.yw=h;let d=h-m.yw;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;const own=G.ball.owner===p,k=Math.min(1,dt*(sp>4?11:own?10:7)),st=d*k,mx=dt*(sp>4?8:own?10:8);m.yw+=Math.abs(st)>mx?Math.sign(st)*mx:st;if(Math.abs(d)<.002)m.yw=h}m.g.rotation.y=m.yw;m.g.rotation.z=m.one?0:m.lean;m.g.position.y=p.role==='GK'&&p.dive>0&&p.dvT?(p.dvh||0)*(m.hm?.3:.65)*Math.sin(Math.min(1,(1-p.dive/p.dvT)*1.7)*Math.PI):0;
-        if(p.jmp&&G.time>=p.jmp&&G.time-p.jmp<.7)m.g.position.y+=.45*Math.sin((G.time-p.jmp)/.7*Math.PI);const p1=PERF.on?performance.now():0;mxUpdate(p,m,sp,dt,sp>.5?(p.vx*p.fy-p.vy*p.fx)/sp:0);const p2=PERF.on?performance.now():0;hmAnchor(p,m,dt);hmIK(p,m,dt);if(PERF.on){PERF.add('ik',p2);pj+=performance.now()-p1;PERF.add('mix',p1+performance.now()-p2)}if(p.skill&&p.skill.type!=='roulette'){const k=p.skill,q=Math.min(1,k.t/k.dur);m.g.rotation.z+=(k.type==='crochet'?.3:k.type==='passement'?.18*Math.sin(q*Math.PI*4):0)}
+        if(p.jmp&&G.time>=p.jmp&&G.time-p.jmp<.7)m.g.position.y+=.45*Math.sin((G.time-p.jmp)/.7*Math.PI);const p1=PERF.on?performance.now():0;mxUpdate(p,m,sp,dt,sp>.5?(p.vx*p.fy-p.vy*p.fx)/sp:0);const p2=PERF.on?performance.now():0;hmAnchor(p,m,dt);hmIK(p,m,dt);gkBras(p,m,dt);if(PERF.on){PERF.add('ik',p2);pj+=performance.now()-p1;PERF.add('mix',p1+performance.now()-p2)}if(p.skill&&p.skill.type!=='roulette'){const k=p.skill,q=Math.min(1,k.t/k.dur);m.g.rotation.z+=(k.type==='crochet'?.3:k.type==='passement'?.18*Math.sin(q*Math.PI*4):0)}
         if(G.phase==='goal')mxCel(p,m,tm,sp,t);continue}
       anim(m,sp,dt);
       m.g.position.copy(W(p.x,p.y,0));{const h=Math.atan2(p.fx,p.fy);let dh=h-(m.h0??h);if(dh>Math.PI)dh-=2*Math.PI;if(dh<-Math.PI)dh+=2*Math.PI;m.h0=h;const lt=clamp(-dh/(dt||.016)*sp*.03,-.32,.32);m.lean=(m.lean||0)+(lt-(m.lean||0))*Math.min(1,dt*6);m.g.rotation.y=h;m.g.rotation.z=m.lean}

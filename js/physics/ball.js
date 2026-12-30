@@ -1,5 +1,6 @@
 /* Ballon : frappes (kick, passTo, shoot), maintien au pied jusqu'au contact, conduite libre (dribFree),
    physique (ballStep pas fixe, rebonds, effet Magnus), prise de balle (possess), debug F9 (BDBG) et API window.__ball (BALL_API). */
+import { PLDT, PLONGEONS, PLT0 } from '../data/plongeons.js';
 import { hooks } from '../core/state.js';
 import { clamp, dist, rnd } from '../core/utils.js';
 import { GY0, GY1, PH, PW } from '../config/constants.js';
@@ -222,11 +223,26 @@ function dribFree(o,b,dt,sp,tch,m3){
   // (portée de touche élargie à 0,4 m ci-dessus) ; à défaut, la touche forcée le ramène
   {const f=Math.exp(-KF*dt);b.vx*=f;b.vy*=f;b.x+=b.vx*dt;b.y+=b.vy*dt}
   if(d>DRLOSS){Object.assign(b,{owner:null,kicker:o,kt:G.time,touch:o,lastTeam:o.team,target:null,shot:false,lost:G.time});b.lk=null;b.dtO=null;G.skTxt={p:o,txt:'Touche trop longue',t:G.time};BDBG.contact(b,'ballon perdu')}}
+const BRAD=.115; // rayon du ballon affiché (scene.js)
+/* plongeon : écart (m) entre le ballon et le corps du gardien, t secondes après le départ du clip C=[nom, départ, miroir, vitesse].
+   av, lat, z : centre du ballon dans le repère du gardien. Volumes : segments de la table PLONGEONS (bras, tête, buste, jambes ; rayon =
+   ballon + membre + 8 cm de tolérance), et portée des bras tendus vers le ballon depuis chaque épaule (l'affichage tend les bras jusque-là,
+   gkBras), atteinte en 0,12 s et jamais dans le dos. Négatif ou nul : contact. */
+const PLSEG=[[3,0,.34],[4,1,.34],[3,2,.32],[4,2,.32],[3,5,.33],[4,5,.33],[5,6,.29],[5,7,.29]],PLBRAS=.8;
+function gkEcart(C,t,av,lat,z){const L=PLONGEONS[C[0]],f=clamp((C[1]+t*C[3]-PLT0)/PLDT,0,L.length-1.001),i=Math.floor(f),u=f-i,A=L[i],B=L[i+1],s=C[2]?-1:1,P=k=>(A[k]+(B[k]-A[k])*u)/100;let r=9;
+  for(const[a,b,R]of PLSEG){const x=P(a*3),y=P(a*3+1)*s,h=P(a*3+2),dx=P(b*3)-x,dy=P(b*3+1)*s-y,dz=P(b*3+2)-h,q=clamp(((av-x)*dx+(lat-y)*dy+(z-h)*dz)/(dx*dx+dy*dy+dz*dz||1),0,1);r=Math.min(r,Math.hypot(av-x-dx*q,lat-y-dy*q,z-h-dz*q)-R)}
+  const R=PLBRAS*Math.min(1,.4+t*5);for(const a of[3,4]){const x=av-P(a*3);if(x>-.1)r=Math.min(r,Math.hypot(x,lat-P(a*3+1)*s,z-P(a*3+2))-R)}return r}
+/* élévation du corps pendant un plongeon haut (même formule que l'affichage, scene.js) */
+function gkSaut(h,q){return(h||0)*.3*Math.sin(Math.min(1,q*1.7)*Math.PI)}
 /* contact gardien-ballon (après la présélection par rayon) : volumes du corps orientés dans le repère du gardien
    (av = vers son camp adverse, lat = sur le côté, z = hauteur). Debout : corps ± 0,35 m, bras jusqu'à 1,05 m de côté
    entre 0,55 et 2 m, mains levées jusqu'à 2,45 m près de l'axe. Plongeon : le corps s'allonge du côté du plongeon (p.dvs)
-   jusqu'à 1,9 m selon la progression, dans une bande de hauteur fixée par p.dvh ; de l'autre côté, seul le corps (0,4 m). */
-function gkReach(gk,b,tm){const av=(b.x-gk.x)*tm.dir,ly=b.y-gk.y,z=b.z;if(Math.abs(av)>.9)return false;
+   jusqu'à 1,9 m selon la progression, dans une bande de hauteur fixée par p.dvh ; de l'autre côté, seul le corps (0,4 m).
+   Dès que le clip du plongeon est connu (p.dvC, choisi par gkPlonge), c'est l'enveloppe de ce clip qui décide. */
+function gkReach(gk,b,tm){const av=(b.x-gk.x)*tm.dir,ly=b.y-gk.y,z=b.z;
+  if(gk.dive>0&&gk.dvT&&gk.dvC){const E=s=>{const X=b.x-gk.x+(b.vx-gk.vx)*s,Y=ly+(b.vy-gk.vy)*s;return gkEcart(gk.dvC,G.time-gk.diveT+s,X*gk.fx+Y*gk.fy,Y*gk.fx-X*gk.fy,Math.max(0,z+(b.vz||0)*s)+BRAD-gkSaut(gk.dvh,1-(gk.dive-s)/gk.dvT))},e=E(0);
+    return e<=0&&(e<-.12||E(1/120)>=e)} // le ballon est touché au plus près du corps, pas dès l'entrée dans le volume
+  if(Math.abs(av)>.9)return false;
   if(gk.dive>0&&gk.dvT){const q=1-gk.dive/gk.dvT,ext=.5+1.4*Math.min(1,q/.4),s=ly*gk.dvs,h=gk.dvh||0;
     return s>-.4&&s<ext&&z<.9+h*1.5&&z>=(h>=1?.4:0)}
   const a=Math.abs(ly);
@@ -235,7 +251,6 @@ function gkReach(gk,b,tm){const av=(b.x-gk.x)*tm.dir,ly=b.y-gk.y,z=b.z;if(Math.a
   if(z<.55)return av>=-.15&&av<=.6&&a<.55; // jambes et pieds
   if(av<-.1)return false; // bras et mains devant le corps
   return z<2?a<1.05:z<2.45&&a<.6}
-const BRAD=.115; // rayon du ballon affiché (scene.js)
 function ballPhys(dt,live){
   const b=G.ball,x0=b.x,y0=b.y;{const o=b.owner;if(o&&o.wu){if(G.phase!=='play'||!o.hand)o.wu=null;else{o.vx*=.85;o.vy*=.85;if(G.time>=o.wu.t){const w=o.wu;o.wu=null;o.wuF=1;try{passTo(o,w.m,w.type)}finally{o.wuF=0}}}}}if(G.kq&&live&&kickHold(dt))return;
   if(b.owner){b.spin=0;const o=b.owner,sp=Math.hypot(o.vx,o.vy),m3=o.m3,syn=m3&&m3.hm&&m3.lph!=null&&HM.cyc&&sp>.6&&!o.locked&&!o.hand&&!G.drOff;const dr0=o.dr||0;if(syn){let f=m3.lph+HMDRP;o.dr=Math.floor(dr0)+(f-Math.floor(f));if(o.dr<dr0-.5)o.dr+=1}else o.dr=dr0+dt*(sp>.6?1.3+sp*.13:0);const tch=Math.floor(o.dr)>Math.floor(dr0)&&sp>.6;
@@ -293,4 +308,4 @@ function ballPhys(dt,live){
   }else{b.gl=null;b.owner=null;const tm=other(b.lastTeam),x=clamp(b.x,1,PW-1),y=b.y<0?0:PH;b.vx=b.vy=0;hooks.dead('throw',tm,x,y)}
 }
 
-export { gkReach, BDBG, kick, powPass, passTo, fkPw, fkSim, shoot, predict, intercept, possess, KWN, kickHold, kickRel, ballStep, DRN, DRLOSS, DRLEAD, DRV, DRS, KST, dribFree, ballPhys };
+export { gkReach, gkEcart, gkSaut, BDBG, kick, powPass, passTo, fkPw, fkSim, shoot, predict, intercept, possess, KWN, kickHold, kickRel, ballStep, DRN, DRLOSS, DRLEAD, DRV, DRS, KST, dribFree, ballPhys };
