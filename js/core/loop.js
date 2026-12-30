@@ -8,7 +8,7 @@ import { HM, MX, loadHM, loadMX } from '../animation/mixer.js';
 import { ballPhys } from '../physics/ball.js';
 import { autoSteal, movePl, steer } from '../physics/movement.js';
 import { aiPlayer, aiTac, homePos, tacLbl, think } from '../ai/tactical.js';
-import { FX, R3, cam, draw, flares, flashes, initR3, prCap, resize, setFX } from '../rendering/scene.js';
+import { FX, R3, cam, draw, flares, flashes, initR3, libere3D, prCap, resize, setFX } from '../rendering/scene.js';
 import { attackSwell, audio, boo, chant, cheer, claps, com, comBusy, consult, crowdOn, crowdUpd, drums, horn, hush, ooh, pick, say, sbPlay, setSnd, setVoiceOn, sfxKick, shout, snd, voiceOn, voxLoad, whistle } from '../audio/soundEngine.js';
 import { REFON, coachTick, padPressed, protStep, refAskOff, refHud, refInc, refInit, refReact, refRec, refStep, refTick, refVarPen, replayTick, startReplay } from './referee.js';
 import { banner, luTick, setTbMode, showEnd, showLineups, tbMode, ticker, tkSub } from '../ui/hud.js';
@@ -46,8 +46,11 @@ provideHooks({
   get wxLabel() { return wxLabel; }
 });
 
+function attente(on){let e=$('#chg');if(!on){if(e)e.remove();return}if(e)return;e=document.createElement('div');e.id='chg';e.setAttribute('role','status');e.textContent='Chargement du match…';e.style.cssText='position:fixed;left:50%;bottom:12%;transform:translateX(-50%);z-index:90;padding:12px 22px;border-radius:10px;background:#000d;color:#fff;font:600 18px Barlow,sans-serif;pointer-events:none';document.body.appendChild(e)}
 function startGame(){
-  if((MX.st==="loading"||HM.st==="loading")&&!startGame.w){startGame.w=1;audio();const t0=Date.now(),wt=()=>{if((MX.st!=="loading"&&HM.st!=="loading")||Date.now()-t0>8000){startGame.w=0;startGame()}else setTimeout(wt,80)};wt();return}
+  /* match demandé avant l'arrivée des modèles : on patiente (8 s au plus après la fin du téléchargement de la page), un second appui ne lance rien de plus */
+  if(startGame.w===1)return;
+  if((MX.st==="loading"||HM.st==="loading")&&!startGame.w){startGame.w=1;audio();attente(true);let t0=Date.now();const wt=()=>{if(document.readyState==='loading')t0=Date.now();if((MX.st!=="loading"&&HM.st!=="loading")||Date.now()-t0>8000){attente(false);startGame.w=2;try{startGame()}finally{startGame.w=0}}else setTimeout(wt,80)};wt();return}
   audio();
   const TA=TEAMS[cfg.a],TB=TEAMS[cfg.b];
   const awayB=cfg.a===cfg.b||cd(TA.k[0],TB.k[0])<130;
@@ -73,10 +76,10 @@ function startGame(){
   ['#menu','#home','#set','#cup','#car'].forEach(s=>$(s).classList.add('hidden'));syncSB();$('#match').classList.remove('hidden');$('#tc').classList.toggle('hidden',!TOUCH||!!(G&&G.ref));$('#rot').classList.toggle('show',TOUCH);TJ.on=false;TJ.x=TJ.y=0;setTbMode('');$('#ov').classList.add('hidden');
   if(document.activeElement)document.activeElement.blur();
   A.tac=cfg.tac||'eq';B.tac=B.human?(cfg.tac2||'eq'):'eq';tacLbl();
-  setFX([]);hush();if(cfg.vox!==false)try{voxLoad()}catch(e){}if(R3.ok){R3.dispose();R3.ok=false}initR3();resize();if(R3.ok){const pr=prCap();G.perf={a:16,t:0,pr};R3.setPR(pr)}kickoff(A);if(R3.ok&&R3.warm)R3.warm();cam.x=52.5;cam.y=34;crowdOn(true);try{showLineups()}catch(e){}
+  setFX([]);hush();if(cfg.vox!==false)try{voxLoad()}catch(e){}libere3D();initR3();resize();if(R3.ok){const pr=prCap();G.perf={a:16,t:0,pr};R3.setPR(pr)}kickoff(A);if(R3.ok&&R3.warm)R3.warm();cam.x=52.5;cam.y=34;crowdOn(true);try{showLineups()}catch(e){}
   cancelAnimationFrame(raf);G.last=performance.now();setRaf(requestAnimationFrame(loop));
 }
-function toMenu(t){hush();setG(null);refHud();cancelAnimationFrame(raf);crowdOn(false);carApply(false);if(t==='menu')openMenu();else showHome()}
+function toMenu(t){hush();setG(null);refHud();cancelAnimationFrame(raf);libere3D();crowdOn(false);carApply(false);if(t==='menu')openMenu();else showHome()}
 function maxSpd(p){let s=(5.3+(p.team.T.s[3]-70)*.07)*(1-.14*(p.fat||0))*(p.inj?.82:1);if(p.me&&cfg.pc)s*=.95+(cfg.pc.ovr-60)*.004;if(p.role==='GK')s*=.92;if(G.ball.owner===p)s*=.95;if(!p.team.human)s*=[.9,1,1.06][G.diff];return s}
 function nearestOut(tm,x,y,excl,excl2){let b=null,bd=1e9;for(const p of tm.pl){if(p.role==='GK'||p===excl||excl2&&p===excl2)continue;const d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;b=p}}return b}
 function switchCtrl(tm,manual){if(G.meP&&tm===G.meP.team&&tm.pl.includes(G.meP)){tm.ctrl=G.meP;return}

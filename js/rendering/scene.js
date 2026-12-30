@@ -5,10 +5,10 @@ import { GY0, GY1, PH, PW } from '../config/constants.js';
 import { G, cfg, ctlP } from '../core/state.js';
 import { cd, hx } from '../data/teams.js';
 import { hmAnchor, hmIK } from '../animation/ik.js';
-import { ADBG, HM, MX, mxAim, mxPlay, mxUpdate } from '../animation/mixer.js';
+import { ADBG, HM, MX, b64buf, mxAim, mxPlay, mxUpdate } from '../animation/mixer.js';
 import { PERF } from '../core/perf.js';
 import { BDBG } from '../physics/ball.js';
-import { fuseDecor, hmBuild } from './playerMesh.js';
+import { fuseDecor, hmBuild, hmLibere } from './playerMesh.js';
 import { refCam, rpCam, bcastAim, bcastZoom, bcastZoomStep, bcastSpring, applyShake, restoreShake, shakeWatch } from './camera.js';
 
 /* noms lus par des modules de couche inférieure via state.hooks (accès paresseux : pas de dépendance circulaire) */
@@ -166,7 +166,9 @@ function updFX(dt){
 function flashes(n){if(R3.ok)return R3.flash(n);for(let i=0;i<n;i++)FX.push({k:'flash',x:cam.x+(rnd()-.5)*CW/S,h:1+rnd()*8.5,l:.05+rnd()*.12})}
 function flares(){if(R3.ok)return R3.flare();for(let i=0;i<6;i++)FX.push({k:'flare',x:cam.x+(rnd()-.5)*CW/S*1.2,h:1+rnd()*7,l:4+rnd()*2,c:rnd()<.5?'#ff3b1f':'#ffb300'})}
 /* ---------- rendu 3D (Three.js) ---------- */
-const R3={ok:false};
+const R3={ok:false};let BALL3D=null;
+/* libère le rendu du match (match suivant ou retour aux menus) ; les fonctions de R3 gardent toute la scène, on les retire aussi */
+function libere3D(){if(!R3.ok)return;R3.dispose();for(const k in R3)if(k!=='noGL')delete R3[k];R3.ok=false}
 function initR3(){
   if(R3.ok)return true;if(!window.THREE)return false;
   try{
@@ -551,7 +553,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
     return{mx:true,g,root,mixer,act,B,ph:0}}
   R3.mxHuman=mxHuman;
   const mkP=p=>{const tm=p.team;const gk=p.role==='GK';if(MX.ok){const h=(p.i*7+tm.T.c.charCodeAt(1))%13,st=hooks.pskin(tm.T.c,p.i),sk=hooks.SKT[st-1],sh=gk?tm.gkc:tm.sh;if(st>=4&&!p.hairSet){p.hair=['#111111','#1b120c','#2c1b10'][p.i%3];p.hairSet=1}const tp=G.wx?G.wx.temp:20,ls=gk||tp<11||(tp<16&&(p.i*5+tm.T.c.charCodeAt(0))%3===0);p.m3=mxHuman([sh,gk?'#1a1a1a':tm.so,gk?'#222':(tm.pat==='str'?tm.so:tm.sh),sk,BOOTS[h%BOOTS.length],p.hair,gk?'#f0f0f0':sk,gk?sh:sk,ls,gk?'':tm.pat,tm.pc],p.num,p.name);return}const h=(p.i*7+tm.T.c.charCodeAt(1))%13;p.m3=human(gk?tm.gkc:tm.sh,gk?'#1a1a1a':tm.so,gk?'#222':(tm.pat==='str'?tm.so:tm.sh),hooks.SKT[hooks.pskin(tm.T.c,p.i)-1],p.hair,p.num,gk,p.name,h,BOOTS[h%BOOTS.length],!gk&&tm.pat==='str'?tm.pc:null)};
-  for(const tm of G.teams)for(const p of tm.pl)mkP(p);R3.rebuild=p=>{if(p.m3)sc.remove(p.m3.g);mkP(p)};
+  for(const tm of G.teams)for(const p of tm.pl)mkP(p);/* remplaçant : le maillot du sortant (textures propres à lui) est rendu à la carte graphique */R3.rebuild=p=>{if(p.m3){sc.remove(p.m3.g);p.m3.g.traverse(o=>{const m=o.material,k=m&&m.userData&&(m.userData.kit||m.userData.nt);if(k){k.dispose();m.dispose()}if(o.skeleton)o.skeleton.dispose()})}mkP(p)};
   const refC=[G.A.sh,G.B.sh].some(c=>cd(c,'#d7ff3a')<140)?'#151515':'#d7ff3a';
   const RH=(c,sk,hr)=>MX.ok?mxHuman([c,'#111','#111',sk,'#111',hr,sk,sk],null):human(c,'#111','#111',sk,hr,null);
   const refs=[{m:RH(refC,'#c68642','#1b120c'),x:45,y:40,k:'ref'},{m:RH(refC,'#e0ac69','#3b2416'),x:70,y:-.6,k:'l1'},{m:RH(refC,'#8d5524','#111'),x:35,y:PH+.6,k:'l2'}];R3.refs=refs;
@@ -578,9 +580,10 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
   // ballon
   const btex=ctex(256,128,(c,w,h)=>{c.fillStyle='#f4f4f4';c.fillRect(0,0,w,h);c.fillStyle='#1d2126';for(let i=0;i<12;i++){const x=(i%6)*w/6+(i>5?w/12:0),y=i>5?h*.7:h*.3;c.beginPath();for(let k=0;k<5;k++){const a=k*1.2566;c.lineTo(x+14*Math.cos(a),y+14*Math.sin(a))}c.fill()}});
   const BRAD=.115,ball=new T.Mesh(new T.SphereGeometry(BRAD,24,16),new T.MeshLambertMaterial({map:btex}));ball.castShadow=true;sc.add(ball);
-  try{const be=document.getElementById('ball3d');let bb=null;if(be){const z=atob(be.textContent.trim()),u=new Uint8Array(z.length);for(let i=0;i<z.length;i++)u[i]=z.charCodeAt(i);bb=u.buffer}if(bb&&T.GLTFLoader)new T.GLTFLoader().parse(bb,'',g=>{const o=g.scene,bx=new T.Box3().setFromObject(o),c=bx.getCenter(new T.Vector3()),sz=bx.getSize(new T.Vector3()).x||1,k=2*BRAD/sz;
+  /* modèle du ballon décodé et analysé une seule fois, puis cloné à chaque match (géométries et texture communes) */
+  try{const bb=BALL3D||!T.GLTFLoader?null:b64buf('ball3d');if(bb)BALL3D=new Promise((ok,ko)=>new T.GLTFLoader().parse(bb,'',g=>ok(g.scene),ko));if(BALL3D)BALL3D.then(src=>{const o=src.clone(),bx=new T.Box3().setFromObject(o),c=bx.getCenter(new T.Vector3()),sz=bx.getSize(new T.Vector3()).x||1,k=2*BRAD/sz;
     o.traverse(m=>{if(m.isMesh){const mt=m.material;m.material=ECO()?new T.MeshPhongMaterial({map:mt.map,shininess:40,specular:0x222222}):new T.MeshStandardMaterial({map:mt.map,roughness:.36,metalness:0});m.castShadow=true}});
-    const pv=new T.Group();o.position.sub(c);pv.add(o);pv.scale.setScalar(k);ball.add(pv);ball.material.visible=false},e=>{BALLERR.v=''+e})}catch(e){BALLERR.v=e.message}
+    const pv=new T.Group();o.position.sub(c);pv.add(o);pv.scale.setScalar(k);ball.add(pv);ball.material.visible=false}).catch(e=>{BALLERR.v=''+e})}catch(e){BALLERR.v=e.message}
   const bsh=new T.Mesh(new T.CircleGeometry(BRAD,16),new T.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.35,depthWrite:false}));bsh.rotation.x=-Math.PI/2;sc.add(bsh);
   // buts
   const postM=ECO()?new T.MeshLambertMaterial({color:0xffffff,emissive:0x333333}):new T.MeshStandardMaterial({color:0xffffff,emissive:0x222222,roughness:.25,metalness:.35});const netM=new T.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.42});
@@ -757,7 +760,13 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
     if(!deb){if(act){c.endQuery(ex.TIME_ELAPSED_EXT);act=false}return}
     if(q){if(!c.getQueryParameter(q,c.QUERY_RESULT_AVAILABLE))return;if(!c.getParameter(ex.GPU_DISJOINT_EXT))PERF.push('gpu',c.getQueryParameter(q,c.QUERY_RESULT)/1e6);c.deleteQuery(q)}
     q=c.createQuery();c.beginQuery(ex.TIME_ELAPSED_EXT,q);act=true}}
-  R3.dispose=()=>{try{gl.jete=true;rd.dispose();rd.forceContextLoss();sc.traverse(o=>{if(o.geometry)o.geometry.dispose()})}catch(e){}};
+  /* fin de match : tout objet partagé entre deux matchs (textures, matériaux et géométries Ch38) garde un écouteur vers ce rendu ;
+     dispose() le retire, sinon l'ancien rendu, sa scène et ses canvas restent en mémoire. Le canvas #gl est remplacé pour la même raison. */
+  R3.dispose=()=>{try{gl.jete=true;const vu=new Set(),jette=x=>{if(x&&x.dispose&&!vu.has(x)){vu.add(x);x.dispose()}},mat=m=>{for(const k in m)if(m[k]&&m[k].isTexture)jette(m[k]);jette(m.userData.kit);jette(m)};
+      sc.traverse(o=>{jette(o.geometry);if(o.material)[].concat(o.material).forEach(mat)});hmLibere(mat);if(MX.mat)mat(MX.mat);jette(R3.envRT);
+      /* triangle plein écran commun à toutes les passes de Three.js */if(fx){fx.passes.forEach(jette);jette(fx)}
+      rd.dispose();rd.forceContextLoss()}catch(e){console.warn('dispose',e)}
+    const n=gl.cloneNode();n.width=n.height=1;gl.replaceWith(n)};
   /* pré-chauffage (appelé à la fin de startGame, avant la 1re image jouable) : envoi au GPU de toutes les textures de la scène
      (maillots CanvasTexture compris) puis compilation de tous les shaders (pelouse onBeforeCompile, joueurs, maillots),
      et un rendu à blanc complet (R3.render : caméra et ombre déjà placées sur la scène du coup d'envoi, composer + bloom) pour compiler aussi les passes et les matériaux d'ombre des joueurs. */
@@ -808,7 +817,7 @@ function prCap(){const d=Math.min(2,devicePixelRatio||1);if(TV())return Math.min
 /* écritures depuis les autres modules (une liaison importée est en lecture seule) */
 export function setFX(v){ FX = v; return v; }
 
-export { cv, ctx, S, DPR, CW, CH, noiseP, crowdP, cam, TY, ZK, SKIN, FANC, FANS, FX, mkPat, resize, SX, SY, worldT, facadeT, drawWorld, goalNet, post, shadowPl, limb, drawPl, shadeC, rr, pattern, drawBall, drawMini, updFX, flashes, flares, R3, initR3, draw, ECO, TV, prCap };
+export { cv, ctx, S, DPR, CW, CH, noiseP, crowdP, cam, TY, ZK, SKIN, FANC, FANS, FX, mkPat, resize, SX, SY, worldT, facadeT, drawWorld, goalNet, post, shadowPl, limb, drawPl, shadeC, rr, pattern, drawBall, drawMini, updFX, flashes, flares, R3, initR3, libere3D, draw, ECO, TV, prCap };
 
 /* erreur de chargement du modèle 3D du ballon, exposée par main.js sous window.__ballErr */
 export const BALLERR = { v: undefined };

@@ -47,8 +47,9 @@ function crowdOn(on){if(crowd){try{crowd.s.stop();crowd.s2&&crowd.s2.stop();crow
 
 /* sons réels (Mixkit, licence libre) décodés depuis la page + couches synthétisées */
 const SB={st:0};
-function loadSB(){if(!AC||SB.st)return;SB.st=1;const ids=['amb','yell','joy','cheer','k1','k2','k3'];let n=0;
-  for(const id of ids){const el=document.getElementById('snd-'+id);if(!el){n++;continue}try{const s=atob(el.textContent.trim()),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
+function loadSB(){if(!AC||SB.st||document.readyState==='loading')return; // page incomplète : les sons ne sont pas tous arrivés, prochain appel
+  SB.st=1;const ids=['amb','yell','joy','cheer','k1','k2','k3'];let n=0;
+  for(const id of ids){const el=document.getElementById('snd-'+id);if(!el){n++;continue}try{const s=atob(el.textContent.trim()),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);el.remove();
     AC.decodeAudioData(u.buffer,b=>{SB[id]=b;if(++n===ids.length)sbReady()},()=>{if(++n===ids.length)sbReady()})}catch(e){if(++n===ids.length)sbReady()}}}
 function sbReady(){SB.st=2;if(G&&snd&&crowd&&crowd.synth&&SB.amb)crowdOn(true)}
 function sbPlay(id,vol,o={}){if(!AC||!snd||!SB[id])return null;const s=AC.createBufferSource();s.buffer=SB[id];s.playbackRate.value=o.rate||1;const g=AC.createGain();g.gain.value=vol;let last=g;s.connect(g);

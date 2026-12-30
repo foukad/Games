@@ -6,7 +6,7 @@ import { E, G, K, U, cfg, ctlP, other, padSeen, raf, setG } from '../core/state.
 import { benchName, cd, flag } from '../data/teams.js';
 import { fkSim } from '../physics/ball.js';
 import { cycleTac } from '../ai/tactical.js';
-import { CH, CW, DPR, R3, ctx, cv, resize } from '../rendering/scene.js';
+import { CH, CW, DPR, R3, ctx, cv, libere3D, resize } from '../rendering/scene.js';
 import { AC, audio, audioWake, crowd, crowdOn, hush, pick, setSnd, setVoiceOn, snd, voiceOn } from '../audio/soundEngine.js';
 import { padPressed, refSummary } from '../core/referee.js';
 
@@ -136,9 +136,9 @@ $('#box').addEventListener('click',e=>{const bt=e.target.closest('button'),a=bt?
   if(a==='subx'&&G){G.teams[+bt.dataset.t].subReq=null;subMenu();return}
   if(a==='quitq'&&G){box(`<h2>Quitter le match ?</h2><p class="keys">${G.run?'Le match ne sera pas comptabilisé : tu reviendras à la compétition.':'Tu reviendras au menu.'}</p><div class="btns"><button class="pri" data-a="pback">Continuer le match</button><button data-a="menu">Quitter</button></div>`);$('#box button').focus();return}
   if(a==='pback'&&G){G.paused=false;togglePause();return}
-  if(a==='resume')togglePause();else if(a==='restart'){hooks.RUNM=G&&G.run;hooks.RUNO=G&&G.runObj;hooks.PJ=G&&G.pj;hooks.startGame()}else if(a==='teams')hooks.toMenu('menu');else if(a==='menu'){const r=G&&G.run;if(r){hush();setG(null);cancelAnimationFrame(raf);crowdOn(false);r==='car'?hooks.showCareer():r==='pc'?hooks.showPC():hooks.showCup()}else hooks.toMenu()}
-  else if(a==='cont'&&G.run==='pc'){const sc=[G.A.score,G.B.score],ro=G.runObj,m=G.meP?Object.assign({},hooks.MS(G.meP)):{g:0,a:0,sh:0,pa:0,tk:0};hush();setG(null);cancelAnimationFrame(raf);crowdOn(false);hooks.pcResult(cfg.pc,ro,sc,m);hooks.showPC()}
-  else if(a==='cont'){const sc=[G.A.score,G.B.score,G.runT,G.half>2],car=G.run==='car',ro=G.runObj,pj=G.pj,nm=Object.entries(G.sc||{}).flatMap(([n,k])=>Array(k).fill(n));hush();setG(null);cancelAnimationFrame(raf);crowdOn(false);if(car)hooks.careerResult(sc,ro,nm);else if(pj){hooks.duoRes(cfg.run,pj.k,sc,pj.a);hooks.showCup()}else{hooks.recordRound(cfg.run,sc);hooks.showCup()}}});
+  if(a==='resume')togglePause();else if(a==='restart'){hooks.RUNM=G&&G.run;hooks.RUNO=G&&G.runObj;hooks.PJ=G&&G.pj;hooks.startGame()}else if(a==='teams')hooks.toMenu('menu');else if(a==='menu'){const r=G&&G.run;if(r){hush();setG(null);cancelAnimationFrame(raf);libere3D();crowdOn(false);r==='car'?hooks.showCareer():r==='pc'?hooks.showPC():hooks.showCup()}else hooks.toMenu()}
+  else if(a==='cont'&&G.run==='pc'){const sc=[G.A.score,G.B.score],ro=G.runObj,m=G.meP?Object.assign({},hooks.MS(G.meP)):{g:0,a:0,sh:0,pa:0,tk:0};hush();setG(null);cancelAnimationFrame(raf);libere3D();crowdOn(false);hooks.pcResult(cfg.pc,ro,sc,m);hooks.showPC()}
+  else if(a==='cont'){const sc=[G.A.score,G.B.score,G.runT,G.half>2],car=G.run==='car',ro=G.runObj,pj=G.pj,nm=Object.entries(G.sc||{}).flatMap(([n,k])=>Array(k).fill(n));hush();setG(null);cancelAnimationFrame(raf);libere3D();crowdOn(false);if(car)hooks.careerResult(sc,ro,nm);else if(pj){hooks.duoRes(cfg.run,pj.k,sc,pj.a);hooks.showCup()}else{hooks.recordRound(cfg.run,sc);hooks.showCup()}}});
 $('#pauseBtn').addEventListener('click',e=>{e.currentTarget.blur();togglePause()});
 function toggleFS(){const d=document,el=d.documentElement;try{if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}else{const r=(el.requestFullscreen||el.webkitRequestFullscreen);if(r){const pr=r.call(el);if(pr&&pr.catch)pr.catch(()=>{})}}}catch(e){}}
 $('#fsBtn').addEventListener('click',e=>{e.currentTarget.blur();toggleFS()});
