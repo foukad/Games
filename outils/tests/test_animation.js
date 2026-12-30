@@ -43,7 +43,8 @@ const checks=[];const ok=(cond,label,detail)=>{checks.push({ok:!!cond,label,deta
     out.dirs={};for(const d of [45,-45,90,-90,135,-135,180]){const r=__anim.selfTest({rv:'runStd',ang:d*Math.PI/180,speeds:[1.5,2.5,3.5]});out.dirs[d]=r.err?r:r.vitesses}
     // match IA contre IA image par image (30 i/s, sans dessin GPU) : sans puis avec synchronisation ballon-pied
     // match reproductible : boucle temps réel arrêtée par run(0) (nombre d'images variable selon la machine), hasard remis à la graine avant le départ
-    __fc.cfg.dur=3;const match=async off=>{__graine();const sv={nat:H.nat,cyc:H.cyc,runv:H.runv};if(off)H.nat=H.cyc=H.runv=null;__anim.setAnchor(!off);__anim.setIK(!off);__fc.startGame();__anim.run(0);const G=__fc.G;await new Promise(r=>setTimeout(r,1500));__graine();G.kwOff=G.drOff=off;__anim.noGL=true;__anim.ADBG.on=false;__anim.ADBG.toggle();__anim.run(170,30);const st=__anim.stats();Object.assign(H,sv);return{phase:G.phase,score:[G.A.score,G.B.score],...st}};
+    // les deux équipes à l'IA (human=0) : sinon le joueur commandé, sans touche appuyée, garde le ballon sur place des dizaines de secondes
+    __fc.cfg.dur=3;const match=async off=>{__graine();const sv={nat:H.nat,cyc:H.cyc,runv:H.runv};if(off)H.nat=H.cyc=H.runv=null;__anim.setAnchor(!off);__anim.setIK(!off);__fc.startGame();__anim.run(0);const G=__fc.G;await new Promise(r=>setTimeout(r,1500));__graine();G.A.human=0;G.ctl=[];G.kwOff=G.drOff=off;__anim.noGL=true;__anim.ADBG.on=false;__anim.ADBG.toggle();__anim.run(170,30);const st=__anim.stats();Object.assign(H,sv);return{phase:G.phase,score:[G.A.score,G.B.score],...st}};
     out.match={sans:await match(true),avec:await match(false)};out.errs=window.__errs||[];
     return out})()`);
   ws.close();ch.kill();srv.close();
