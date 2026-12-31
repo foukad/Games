@@ -243,7 +243,7 @@ function showCup(){
   if(run.done){const won=moi(run.champ)&&(!run.lib||!!run.tro);h+=`<div class="cupres ${won?'win':''}">${won?'🏆 Champion ! ':'Vainqueur : '}${tn(run.champ)}</div>`}
   else if(run.out)h+=`<div class="cupres">${run.duo?(run.co?'Votre équipe est éliminée':'Vos deux équipes sont éliminées')+'. La compétition continue sans vous':'Éliminé. La compétition continue sans toi'}.</div>`;
   if(fx){const opp=fx[0]===u?fx[1]:fx[0];h+=`<div class="next"><small>${run.ko?koN(run,run.round)||'Match':run.grp?'Phase de groupes · journée '+(run.round+1)+' sur 3':'Journée '+(run.round+1)+' sur '+run.sched.length}</small><div>${tn(u)}<b>contre</b>${tn(opp)}</div>
-    <div class="btns"><button class="pri" data-c="play">Jouer le match</button><button data-c="sim">Simuler le match</button><button data-c="menu">Menu</button></div></div>`}
+    <div class="btns"><button class="pri" data-c="play">Jouer le match</button><button data-c="sim">Simuler le match</button><button data-c="menu">Sauvegarder et quitter</button></div><p class="keys">Ta progression est gardée après chaque match. Tu pourras reprendre plus tard depuis l'accueil.</p></div>`}
   else if(run.duo&&!run.done&&!run.out)h+=duoNext(run);
   else h+=`<div class="btns"><button class="pri" data-c="end">Terminer la compétition</button><button data-c="menu">Menu</button></div>`;
   if(run.grp){const GL='ABCDEFGHIJKL';h+=`<h2 class="rh">Phase de groupes</h2><div class="grps">${run.grp.map((g,k)=>`<table class="lt"><thead><tr><th colspan="2">Groupe ${GL[k]}</th><th>J</th><th>Diff.</th><th>Pts</th></tr></thead><tbody>${gtable(run,g).map((r,q)=>`<tr class="${moi(r.i)?'me':''}${q<2?' qual':''}"><td>${q+1}</td><td>${tn(r.i)}</td><td>${r.j}</td><td>${r.bp-r.bc>0?'+':''}${r.bp-r.bc}</td><td><b>${r.pts}</b></td></tr>`).join('')}</tbody></table>`).join('')}</div>`;
@@ -262,7 +262,7 @@ function duoNext(run){const D=duoDus(run);if(!LIB||LIB.run!==run||LIB.round!==ru
   return`<div class="next duo"><small>${run.ko?koN(run,run.round)||'Match':run.grp?'Phase de groupes · journée '+(run.round+1)+' sur 3':'Journée '+(run.round+1)+' sur '+run.sched.length}${D.length>1?` · ${D.length} matchs à ${run.lib?'jouer ou simuler':'jouer'}`:''}</small><div>${qui(0)}${tn(p[0])}<b>contre</b>${tn(p[1])}${qui(1)}</div>
     ${hors.map(([t,j])=>`<p class="keys">J${j} : ${TEAMS[t].n} est éliminé, il est spectateur.</p>`).join('')}
     ${run.lib?`<div class="btns"><button data-c="lk" data-d="-1">‹ Affiche précédente</button><button data-c="lk" data-d="1">Affiche suivante ›</button></div>${[0,1].map(j=>`<div class="opt">Joueur ${j+1} <div class="seg">${[0,1,null].map(c=>`<button data-c="ls" data-j="${j}" data-v="${c}" aria-pressed="${s[j]===c}">${c==null?'Ne joue pas':TEAMS[p[c]].n}</button>`).join('')}</div></div>`).join('')}`:''}
-    ${joue?cmdDuo():''}<div class="btns">${joue?'<button class="pri" data-c="dplay">Jouer le match</button>':''}<button data-c="dsim">Simuler le match</button>${run.lib&&D.length>1?'<button data-c="dtour">Simuler le reste du tour</button>':''}<button data-c="menu">Menu</button></div></div>`}
+    ${joue?cmdDuo():''}<div class="btns">${joue?'<button class="pri" data-c="dplay">Jouer le match</button>':''}<button data-c="dsim">Simuler le match</button>${run.lib&&D.length>1?'<button data-c="dtour">Simuler le reste du tour</button>':''}<button data-c="menu">Sauvegarder et quitter</button></div><p class="keys">Ta progression est gardée après chaque match. Tu pourras reprendre plus tard depuis l'accueil.</p></div>`}
 function playRun(){RUNO=PJ=null;const run=cfg.run,fx=userFix(run);if(!fx)return;const opp=fx[0]===run.user?fx[1]:fx[0];cfg.a=run.user;cfg.b=opp;cfg.mode='cpu';RUNM=true;$('#cup').classList.add('hidden');hooks.startGame()}
 const refoc=q=>{const b=$('#cupc '+q);b&&b.focus()};
 $('#cup').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.c,run=cfg.run;
@@ -274,7 +274,7 @@ $('#cup').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   else if(a==='ls'){LIB.s[+b.dataset.j]=b.dataset.v==='null'?null:+b.dataset.v;showCup();refoc(`[data-c="ls"][data-j="${b.dataset.j}"][data-v="${b.dataset.v}"]`)}
   else if(a==='sim'){const fx=userFix(run);const opp=fx[0]===run.user?fx[1]:fx[0];const s=simMatch(run.user,opp);let t=null;if(run.ko&&s[0]===s[1])t=shootout(run.user,opp);recordRound(run,[s[0],s[1],t]);showCup()}
   else if(a==='end'){if(run&&cfg.runs)delete cfg.runs[run.comp];cfg.run=null;save();$('#cup').classList.add('hidden');hooks.toMenu()}
-  else if(a==='menu'){$('#cup').classList.add('hidden');hooks.toMenu()}});
+  else if(a==='menu'){save();$('#cup').classList.add('hidden');hooks.toMenu();focPad('#hRes:not(.hidden)')}});
 
 /* ---------- mode carrière ---------- */
 let RUNO=null,CARV=false;const STK=['att','mil','def','vit','gar'],ROLEST={GK:4,DF:2,MF:1,FW:0};

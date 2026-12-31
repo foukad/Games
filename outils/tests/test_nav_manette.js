@@ -27,6 +27,7 @@ const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[
   const vu=q=>ev(`!document.querySelector('${q}').classList.contains('hidden')`);
   /* appui d'une manette : tenu puis relâché, chaque état lu par au moins deux images */
   const im=(n=2)=>ev(`(async()=>{for(let i=0;i<${n};i++)await new Promise(r=>requestAnimationFrame(r))})()`);
+  const photo=async n=>{const r=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(process.env.CAPTURE.replace('.png','-'+n+'.png'),Buffer.from(r.result.data,'base64'))};
   let P0=0;const bouton=async(j,tenu=2)=>{await ev(`__pads[${P0}].buttons[${j}].pressed=true`);await im(tenu);await ev(`__pads[${P0}].buttons[${j}].pressed=false`);await im(3)};
   const X=0,O=1,DIR={'0,-1':12,'0,1':13,'-1,0':14,'1,0':15};
   const pos=q=>ev(`(()=>{const c=e=>{const r=e.getBoundingClientRect();return[r.x+r.width/2,r.y+r.height/2]},t=[...document.querySelectorAll(${JSON.stringify(q)})].find(e=>e.getBoundingClientRect().width>0),a=document.activeElement;return{t:t?c(t):null,a:a&&a!==document.body?c(a):null,la:!!t&&a===t,n:a&&a.outerHTML.slice(0,90)}})()`);
@@ -49,5 +50,21 @@ const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[
     const q=await aller(`#home [data-h="comp:${cp}"]`);await bouton(X);if(await vu('#ov')){ok(await ev("(()=>{const a=document.activeElement,r=a.getBoundingClientRect();return a.dataset.rs==='"+cp+"'&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===a})()"),l+' : fenêtre de reprise visible, focus sur Reprendre');if(process.env.CAPTURE){const r=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(process.env.CAPTURE,Buffer.from(r.result.data,'base64'))}await bouton(DIR['1,0']);ok(await ev("!!document.activeElement.closest('#box')"),l+' : la croix reste dans la fenêtre');const r=await aller(`#box [data-rs="${cp}"]`);await bouton(X)}ok(q&&await vu('#cup')&&await actif()==='play',l+' : compétition reprise, focus sur Jouer',await actif());
     if(n===1&&cp==='wc'){ok(await aller('#cupc [data-c="sim"]'),l+' : la croix atteint Simuler');await bouton(X);ok(await ev('S.cfg.run.res.length')===1&&/play|end/.test(await actif()),l+' : match simulé, focus gardé sur l\'action suivante',await actif());if(await actif()!=='play')await lance()}
     if(cp==='wc'){await bouton(X);for(let i=0;i<300&&!await ev('!!S.G');i++)await sleep(100);ok(await ev('!!S.G&&S.G.run===true')&&(await ev('__clics')).at(-1)==='play',l+' : Jouer lance le match')}}
+  /* après un vrai match de poules : fin de match, écran des poules, sauvegarde, reprise. Le score est posé puis le moteur finit la période */
+  for(const n of[1,2])for(const q of['cont','contq']){const l=`${n} manette${n>1?'s':''}, fin de match, ${q==='cont'?'Continuer':'Sauvegarder et quitter'}`;P0=n-1;
+    await ouvre(n);await ev("(async()=>{window.L=await import('/js/core/loop.js');S.cfg.comp='wc';S.cfg.a=0;M.startRun()})()");await im(3);await bouton(DIR['0,-1']);await bouton(DIR['0,-1']);await aller('#cupc [data-c="play"]');await bouton(X);for(let i=0;i<300&&!await ev('!!S.G');i++)await sleep(100);
+    await ev("(()=>{const G=S.G;G.lu=null;G.half=2;G.A.score=2;G.B.score=0;L.endPeriod()})()");await im(3);
+    if(process.env.CAPTURE&&n===1&&q==='cont')await photo('fin');
+    ok(await aller(`#box [data-a="${q}"]`),l+' : bouton atteint à la croix');await bouton(X);await im(3);
+    if(q==='contq'){const r=await ev("(()=>{const s=JSON.parse(localStorage.fcstar27).runs.wc;return!!s&&s.res.length===1})()");ok(r&&await vu('#home')&&!await vu('#ov'),l+' : résultat sauvegardé, accueil sans fenêtre restée ouverte');await bouton(DIR['0,1']);await bouton(DIR['0,1']);ok(await aller('#home [data-h="comp:wc"]'),l+' : l\'accueil se parcourt à la croix');continue}
+    ok(await vu('#cup')&&!await vu('#ov')&&await actif()==='play',l+' : écran des poules, focus sur Jouer',await actif());
+    if(process.env.CAPTURE&&n===1)await photo('poules');
+    ok(await aller('#cupc [data-c="sim"]')&&await aller('#cupc [data-c="menu"]'),l+' : tous les boutons atteints à la croix');
+    const y0=await ev('scrollY');for(let i=0;i<4;i++)await bouton(DIR['0,1']);await sleep(500);const y1=await ev('scrollY');for(let i=0;i<8;i++)await bouton(DIR['0,-1']);await sleep(500);const y2=await ev('scrollY');ok(y1>y0+300&&y2===0,l+' : la croix fait défiler les poules et remonte',[y0,y1,y2].join(' '));
+    ok(await aller('#cupc [data-c="menu"]')&&/Sauvegarder/.test(await ev('document.activeElement.textContent')),l+' : « Sauvegarder et quitter » proposé');await bouton(X);await im(3);
+    ok(await vu('#home')&&await ev("document.activeElement.dataset.h")==='resume',l+' : retour à l\'accueil, focus sur Reprendre',await actif());
+    // page rechargée : la partie reprend au même point
+    await send('Page.navigate',{url:`http://127.0.0.1:${PORT}/?v=${Math.random()}`});await sleep(300);await ev("(async()=>{for(let i=0;i<150&&!(window.__anim&&__anim.HM.ok);i++)await new Promise(r=>setTimeout(r,200));window.S=await import('/js/core/state.js')})()");await ev(`__pads=Array.from({length:${n}},(_,i)=>__pad(i))`);await im(4);
+    const t=await aller('#hRes');await bouton(X);await im(3);ok(t&&await vu('#cup')&&await ev('S.cfg.run.res.length===1&&S.cfg.run.round===1'),l+' : page rechargée, Reprendre retrouve la journée 2')}
   ok(!(await ev('__err')).length,'aucune erreur dans la page',(await ev('__err')).join(' ; '));
   ws.close();ch.kill();srv.close();console.log(fails?fails+' échec(s)':'Tout est bon');process.exit(fails?1:0)})().catch(e=>{console.error(e);process.exit(1)});

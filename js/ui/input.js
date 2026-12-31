@@ -251,6 +251,8 @@ function padMove(dx,dy){
   const a=document.activeElement;if(!a||!els.includes(a)){const pr=[...document.querySelectorAll('#menu .ch[aria-pressed="true"],#box button.pri')].find(e=>els.includes(e));(pr||els[0]).focus();return}
   const r=a.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bs=1e9;
   for(const e of els){if(e===a)continue;const q=e.getBoundingClientRect(),ex=q.left+q.width/2,ey=q.top+q.height/2,vx=ex-cx,vy=ey-cy;const along=vx*dx+vy*dy;if(along<=4)continue;const perp=Math.abs(vx*dy-vy*dx);const sc=along+perp*2.2;if(sc<bs){bs=sc;best=e}}
+  // rien à atteindre dans ce sens (tableaux, résultats) : la page défile
+  if(!best&&dy&&!bx)scrollBy({top:dy*innerHeight*.4,behavior:'smooth'});
   if(best){const m=best.closest('#menu .mrub');if(m){menuFocus(m);return}best.focus();best.scrollIntoView({block:'nearest'})}
 }
 /* diagnostic manettes : la fenêtre intégrée peut bloquer l'API Gamepad */
