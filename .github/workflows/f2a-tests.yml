@@ -159,3 +159,23 @@ jobs:
         env:
           CHROME: ${{ steps.chrome.outputs.chrome-path }}
         run: node outils/tests/test_memoire.js
+
+      - name: test_tirs_brefs
+        if: ${{ !cancelled() }}
+        run: node outils/tests/test_tirs_brefs.mjs
+
+      - name: test_selection
+        if: ${{ !cancelled() }}
+        run: node outils/tests/test_selection.mjs
+
+      - name: test_tactile
+        if: ${{ !cancelled() }}
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: node outils/tests/test_tactile.js
+
+      - name: test_nav_manette
+        if: ${{ !cancelled() }}
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: node outils/tests/test_nav_manette.js

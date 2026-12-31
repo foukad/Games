@@ -234,6 +234,8 @@ function runPh(r){if(r.done)return'terminée';if(r.grp&&!r.ko)return`groupes, jo
 document.addEventListener('click',e=>{const b=e.target.closest('#box button[data-rs],#box button[data-rn],#box button[data-rx]');if(!b)return;e.stopPropagation();$('#ov').classList.add('hidden');
   if(b.dataset.rs){cfg.run=cfg.runs[b.dataset.rs];save();showCup()}
   else if(b.dataset.rn){const t=document.querySelector(`#home [data-h="comp:${b.dataset.rn}"]`);if(t){t.dataset.nw=1;t.click();delete t.dataset.nw}}},true);
+/* à la manette, l'action principale reçoit le focus : la première validation n'est pas perdue et rien ne part derrière une fenêtre */
+const focPad=q=>{const b=padSeen&&$(q);b&&b.focus()};
 function showCup(){
   const run=cfg.run;if(!run){hooks.toMenu();return}
   ['#menu','#match','#home','#set','#car'].forEach(s=>$(s).classList.add('hidden'));$('#cup').classList.remove('hidden');
@@ -251,6 +253,7 @@ function showCup(){
     if(run.res.length){h+=`<h2 class="rh">Résultats de la journée ${run.res.length}</h2><ul class="rl">${run.res[run.res.length-1].map(m=>`<li>${tn(m.a)}<b>${m.ga} - ${m.gb}</b>${tn(m.b)}</li>`).join('')}</ul>`}}
   else{run.sched.forEach((rd,r)=>{const res=run.res[r]||(r===run.round?run.pre:null);h+=`<h2 class="rh">${koN(run,r)}</h2><ul class="rl">${rd.map((p,k)=>{const m=res&&res[k];return`<li class="${p.some(moi)?'me':''}">${tn(p[0])}<b>${m?`${m.ga} - ${m.gb}${m.ap?' <small>a.p.</small>':''}${m.pa!=null?` <small>(${m.pa}-${m.pb} t.a.b.)</small>`:''}`:'–'}</b>${tn(p[1])}</li>`}).join('')}</ul>`})}
   $('#cupc').innerHTML=h;window.scrollTo(0,0);
+  focPad('#cupc button.pri,#cupc [data-c="dsim"]');
 }
 /* prochain match à deux : équipes fixes, la première affiche d'un des deux clubs ; équipes libres, le choix de l'affiche et des camps */
 function duoNext(run){const D=duoDus(run);if(!LIB||LIB.run!==run||LIB.round!==run.round||!D.includes(LIB.k)){const k=D.find(k=>run.sched[run.round][k].some(t=>hums(run).includes(t)))??D[0];LIB={run,round:run.round,k,s:duoCamps(run,k)}}
@@ -514,11 +517,11 @@ $('#home').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   setREFON(h==='ref'||(h==='set'&&REFON));
   if(h==='quick'||h==='ref'){setMM('quick');cfg.mode='cpu';openMenu()}
   else if(h==='pvp'){setMM('quick');cfg.mode='pvp';openMenu()}
-  else if(h&&h.startsWith('comp:')&&cfg.runs&&cfg.runs[h.slice(5)]&&!cfg.runs[h.slice(5)].done&&!b.dataset.nw){const r=cfg.runs[h.slice(5)];box(`<h2>${COMPS[r.comp].run}</h2><p class="keys">Une compétition est sauvegardée avec <b>${TEAMS[r.user].n}</b>${r.co?', en coopération':r.duo?` et <b>${TEAMS[r.u2].n}</b>, à deux joueurs`:''} (${runPh(r)}).</p><div class="btns"><button class="pri" data-rs="${r.comp}">Reprendre</button><button data-rn="${r.comp}">Nouvelle compétition</button></div>`)}
+  else if(h&&h.startsWith('comp:')&&cfg.runs&&cfg.runs[h.slice(5)]&&!cfg.runs[h.slice(5)].done&&!b.dataset.nw){const r=cfg.runs[h.slice(5)];box(`<h2>${COMPS[r.comp].run}</h2><p class="keys">Une compétition est sauvegardée avec <b>${TEAMS[r.user].n}</b>${r.co?', en coopération':r.duo?` et <b>${TEAMS[r.u2].n}</b>, à deux joueurs`:''} (${runPh(r)}).</p><div class="btns"><button class="pri" data-rs="${r.comp}">Reprendre</button><button data-rn="${r.comp}">Nouvelle compétition</button></div>`);focPad('#box button')}
   else if(h&&h.startsWith('comp:')){setMM('comp');cfg.mode='cpu';cfg.comp=h.slice(5);const P=pool();if(!P.includes(cfg.a))cfg.a=P[0];if(!P.includes(cfg.b)||cfg.b===cfg.a)cfg.b=P.find(i=>i!==cfg.a);openMenu()}
   else if(h==='car'){showCareer()}
   else if(h==='pc'){showPC()}else if(h==='tro'){showTro()}else if(h==='db'){showDB()}else if(h==='my'){MYED=null;showMy(null)}
-  else if(h==='resume'){const L=Object.values(cfg.runs||{}).filter(r=>r&&!r.done);if(L.length===1){cfg.run=L[0];showCup()}else box(`<h2>Sauvegardes</h2><p class="keys">Choisis la compétition à reprendre.</p><div class="btns" style="flex-direction:column">${L.map(r=>`<button data-rs="${r.comp}">${COMPS[r.comp].run} · ${TEAMS[r.user].n} · ${runPh(r)}</button>`).join('')}</div><div class="btns"><button data-rx="1">Fermer</button></div>`)}
+  else if(h==='resume'){const L=Object.values(cfg.runs||{}).filter(r=>r&&!r.done);if(L.length===1){cfg.run=L[0];showCup()}else box(`<h2>Sauvegardes</h2><p class="keys">Choisis la compétition à reprendre.</p><div class="btns" style="flex-direction:column">${L.map(r=>`<button data-rs="${r.comp}">${COMPS[r.comp].run} · ${TEAMS[r.user].n} · ${runPh(r)}</button>`).join('')}</div><div class="btns"><button data-rx="1">Fermer</button></div>`);focPad('#box button')}
   else if(h==='set'){showSet()}
   save()});
 
