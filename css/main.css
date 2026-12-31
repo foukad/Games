@@ -141,6 +141,8 @@ canvas{display:block;width:100%;height:100%;border-radius:10px}
 .fs svg{width:42px;height:28px;border-radius:3px}
 .btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}
 .btns button{border:1px solid var(--line);background:#0a1c12;border-radius:10px;padding:10px 18px;min-height:44px}
+.btns.fin{position:sticky;bottom:-20px;background:var(--panel);padding:10px 0;margin-bottom:-10px}/* fin de match : boutons toujours visibles, même si les statistiques défilent */
+@media (max-height:500px){.btns.fin{flex-wrap:nowrap;gap:6px;bottom:-12px;padding:6px 0}.btns.fin button{padding:6px 8px;font-size:14px;white-space:nowrap}}
 .btns .pri{background:var(--acc);color:#14200f;border:0;font-weight:600}
 .st{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:10px}
 .st td{padding:5px 8px;border-bottom:1px solid var(--line);width:33%}

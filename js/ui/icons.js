@@ -48,7 +48,7 @@ const COMPI={wc:['cup'],nat:['globe'],euro:['cup'],can:['cup'],copa:['cup'],ldc:
   cdf:['cup','FRA'],cdr:['cup','ESP'],cit:['cup','ITA'],fac:['cup','ENG'],dfb:['cup','GER']};
 const HOMEI={quick:'ball',resume:'save',pvp:'duo',ref:'whistle',car:'board',pc:'shirt',my:'shield',tro:'cup',db:'list'};
 const SETI={dur:'clock',diff:'bars',asv:'hand',tacv:'board',d2v:'shield',subv:'swap',wxv:'cloud',todv:'sun',camv:'cam',dispv:'tv',gfxv:'spark',radv:'radar',sndv:'sound',voxv:'mic',introv:'film'};
-const BTNI={'a:resume':'play','a:pback':'play','a:restart':'redo','a:teams':'shirt','a:menu':'exit','a:subx':'cross','a:subm':'swap','a:quitq':'exit',
+const BTNI={'a:resume':'play','a:pback':'play','a:restart':'redo','a:teams':'shirt','a:menu':'exit','a:subx':'cross','a:subm':'swap','a:quitq':'exit','a:contq':'exit',
   'c:play':'ball','c:sim':'ff','c:end':'check','c:menu':'home','k:play':'ball','k:next':'ball','k:sim':'ff','k:menu':'home','k:reset':'redo',
   'x:mysave':'save','x:pcplay':'ball','x:pcsim':'ff','x:pcreset':'redo','x:pcstay':'heart','x:pcmove':'pen','x:myauto':'spark','x:mydel':'cross','x:myedit':'pen','x:mynew':'plus','x:myplay':'ball'};
 const RHI=[[/^Match/,'ball'],[/^Ambiance/,'sun'],[/^Son /,'sound'],[/^Commandes/,'pad'],[/^Crédits/,'heart'],[/buteurs|^Derniers|^Résultats/,'ball'],[/^Ligue des/,'star'],[/^Palmarès|^Compétition/,'cup'],[/^Mercato/,'coin'],[/^Effectif|intéressés/,'shirt'],[/^Historique/,'clock'],[/^Mes équipes/,'shield'],[/^Statistiques/,'bars'],[/roupe/,'list'],[/^Carrière/,'board']];
