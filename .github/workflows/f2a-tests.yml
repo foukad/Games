@@ -167,3 +167,9 @@ jobs:
       - name: test_selection
         if: ${{ !cancelled() }}
         run: node outils/tests/test_selection.mjs
+
+      - name: test_tactile
+        if: ${{ !cancelled() }}
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: node outils/tests/test_tactile.js

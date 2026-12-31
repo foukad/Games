@@ -2,7 +2,7 @@
 import { hooks, provideHooks } from '../core/state.js';
 import { $, clamp, dist, rnd } from '../core/utils.js';
 import { GAMEKEYS, KACT, KB, KDEF, PBN, PDEF, PH, PW, mkMap } from '../config/constants.js';
-import { BREF, E, G, K, U, any, appui, bref, cfg, edge, padSeen, rel, relache, save, setPadSeen } from '../core/state.js';
+import { BREF, E, G, K, U, any, appui, bref, cfg, edge, oublie, padSeen, rel, relache, save, setPadSeen } from '../core/state.js';
 import { pool } from '../data/teams.js';
 import { intercept, kick, passTo, powPass, shoot } from '../physics/ball.js';
 import { sprM, steer, tackle } from '../physics/movement.js';
@@ -15,6 +15,7 @@ import { GP, PADPREV, banner, padNavT, padUIprev, setPadNavT, setPadUIprev, togg
 /* noms lus par des modules de couche inférieure via state.hooks (accès paresseux : pas de dépendance circulaire) */
 provideHooks({
   get annuleTous() { return annuleTous; },
+  get annuleTouche() { return annuleTouche; },
   get PADN() { return PADN; },
   get TJ() { return TJ; },
   get TOUCH() { return TOUCH; },
@@ -54,6 +55,12 @@ const clavierSeul=()=>KBOK&&!matchMedia('(pointer:coarse)').matches&&(G.ref?!pad
 /* action en cours annulée (rien ne part tout seul) ; s : rang du joueur dans l'équipe */
 const annule=(tm,s)=>{tm.gkCh=tm.gkPre=tm.gkAim=null;const q=s?tm.ctrl2:tm.ctrl;if(q){q.charge=0;q.pch=null;q.qs=0}};
 const annuleTous=()=>{for(const[tm,,,s=0]of G.ctl||[])annule(tm,s)};
+/* doigt annulé par le système (pointercancel, capture perdue) : bouton oublié sans relâchement, et seule l'action de ce bouton est annulée */
+function annuleTouche(k){oublie(k);const e=G&&G.ctl&&G.ctl.find(([,m])=>m.touch);if(!e)return;const[tm,m,,s=0]=e,q=s?tm.ctrl2:tm.ctrl,Q=tm.gkPre,est=a=>!!m[a]&&m[a].includes(k);
+  if(est('pass')){if(q)q.pch=null;if(Q&&Q.k==='pass')tm.gkPre=null}
+  if(est('shoot')&&q){q.charge=0;q.qs=0}
+  if(est('shoot')||est('lob')||est('thru')){tm.gkCh=null;if(Q&&Q.k==='long')tm.gkPre=null}
+  if(est('skill')){tm.secT=null;if(Q&&Q.k==='foot')tm.gkPre=null}}
 const auClavier=k=>!/^(Pad\d|Touch)/.test(k);
 let blurT=0;
 addEventListener('blur',()=>{if(G&&G.ctl)for(const[tm,m,,s=0]of G.ctl)if(Object.values(m).some(a=>Array.isArray(a)&&a.some(k=>K[k]&&auClavier(k))))annule(tm,s);

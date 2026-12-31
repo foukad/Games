@@ -164,9 +164,12 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,()=>{if(
   const end=e=>{if(e.pointerId!==hooks.TJ.id)return;hooks.TJ.on=false;hooks.TJ.x=hooks.TJ.y=0;hooks.TJ.id=null;jb.style.display='none';jk.style.transform=''};
   ['pointerup','pointercancel','lostpointercapture'].forEach(t=>jz.addEventListener(t,end));
   document.querySelectorAll('#tb button').forEach(b=>{const k=b.dataset.k;
-    b.addEventListener('pointerdown',e=>{e.preventDefault();audio();appui(k,e.timeStamp);b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}});
-    const up=e=>{if(K[k])relache(k,e.timeStamp);b.classList.remove('on')};
-    ['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,up));
+    // doigt qui tient le bouton (le dernier posé). Seul son pointerup est un relâchement ; la capture perdue juste après n'a plus d'effet
+    let doigt=null;
+    b.addEventListener('pointerdown',e=>{e.preventDefault();audio();doigt=e.pointerId;appui(k,e.timeStamp);b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}});
+    const fin=f=>e=>{if(e.pointerId!==doigt)return;doigt=null;f(e);b.classList.remove('on')},annule=fin(()=>hooks.annuleTouche(k));
+    b.addEventListener('pointerup',fin(e=>{if(K[k])relache(k,e.timeStamp)}));
+    b.addEventListener('pointercancel',annule);b.addEventListener('lostpointercapture',annule);
     b.addEventListener('contextmenu',e=>e.preventDefault())});
 }
 /* ---------- manettes (Gamepad API, PS4) ---------- */

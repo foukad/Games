@@ -19,6 +19,7 @@ const K={},E={},U={};
 const T={},BREF={};
 const appui=(k,t)=>{if(!K[k]){E[k]=true;T[k]=t}K[k]=true};
 const relache=(k,t)=>{if(K[k]&&E[k])BREF[k]=Math.max(1/120,(t-T[k])/1000||0);K[k]=false;U[k]=true};
+const oublie=k=>{for(const o of[K,E,U,BREF])delete o[k]};
 const bref=a=>a.reduce((m,k)=>Math.max(m,BREF[k]||0),0);
 const any=a=>a.some(k=>K[k]),edge=a=>a.some(k=>E[k]),rel=a=>a.some(k=>U[k]);
 const other=tm=>G.teams[0]===tm?G.teams[1]:G.teams[0];
@@ -46,7 +47,7 @@ export function setSETFROM(v){ SETFROM = v; return v; }
 export function setG(v){ G = v; return v; }
 export function setRaf(v){ raf = v; return v; }
 
-export { KF, padSeen, MM, SETFROM, cfg, save, G, raf, K, E, U, BREF, appui, relache, bref, any, edge, rel, other, isCtrl, ctlP, donne };
+export { KF, padSeen, MM, SETFROM, cfg, save, G, raf, K, E, U, BREF, appui, relache, oublie, bref, any, edge, rel, other, isCtrl, ctlP, donne };
 
 /* state.hooks : appels vers les couches supérieures (son, HUD, règles, rendu...).
    Chaque module propriétaire y déclare ses fonctions avec provideHooks({ get nom() {...} }) à son chargement ;
