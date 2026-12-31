@@ -23,12 +23,12 @@ W.tirs=(e=0,pps=120,mesure=true)=>{const tm=G.teams[e],dir=tm.dir,gk=tm.gk,out=[
    if(i%ev===0)W.pose(gk,h*ev);if((b.x-(dir>0?0:105))*dir<0){const y=Math.abs(b.y-34);r.res=y<3.66&&b.z<2.44?'but':'dehors';r.clip=gk.m3.one&&gk.m3.one.n;break}}
  out.push(r)}return out};
 
-/* ballon au sol pris debout, rendu par V.draw (sans WebGL) : plus grand saut du ballon affiché en une image, et écart mains-ballon quand il quitte le sol */
+/* ballon au sol pris debout, rendu par V.draw (sans WebGL) : plus grand saut du ballon affiché en une image, hauteur minimale de son centre, et écart mains-ballon quand il quitte le sol */
 W.ramasse=(e,s,j,v=20,fps=60)=>{const tm=G.teams[e],dir=tm.dir,gk=tm.gk,opp=G.teams[1-e],n=D/fps,b=G.ball;if(!W.bal)gk.m3.g.parent.traverse(o=>{if(o.isMesh&&o.castShadow&&o.geometry.type==='SphereGeometry'&&Math.abs(o.geometry.parameters.radius-.115)<1e-6)W.bal=o});
  __graine(5500+j);W.reset();W.raz(gk);Object.assign(gk,{x:dir>0?3:102,y:34,fx:dir});Object.assign(b,{x:dir>0?12:93,y:34+s*(1+.16*j)});for(let i=0;i<30;i++){G.time+=1/60;V.draw(1/60)}
- G.lastShot=G.time-1;Object.assign(b,{vx:-v*dir,kicker:opp.pl[9],kt:G.time,touch:opp.pl[9],lastTeam:opp,shot:true});let q=null,saut=0,k=0,leve=null;
- for(let i=0;i<150&&k<.6;i++){for(let a=0;a<n;a++){G.time+=h;GK.gkAI(gk,h);MV.movePl(gk,h);B.ballPhys(h,true)}V.draw(1/fps);const c=W.bal.position.clone();if(b.owner===gk){if(!k&&gk.dive>0)return null;k+=1/fps;saut=Math.max(saut,c.distanceTo(q));if(leve==null&&c.y>.3){const m=['LeftHand','RightHand'].map(x=>W.os(gk,x));leve=Math.hypot((m[0][0]+m[1][0])/2-52.5-c.x,(m[0][2]+m[1][2])/2-c.y,(m[0][1]+m[1][1])/2-34-c.z)}}q=c}
- return k?{e,s,j,v,clip:gk.m3.one&&gk.m3.one.n,saut:+saut.toFixed(2),leve:leve==null?null:+leve.toFixed(2)}:null};
+ G.lastShot=G.time-1;Object.assign(b,{vx:-v*dir,kicker:opp.pl[9],kt:G.time,touch:opp.pl[9],lastTeam:opp,shot:true});let q=null,saut=0,k=0,leve=null,bas=9;
+ for(let i=0;i<150&&k<.6;i++){for(let a=0;a<n;a++){G.time+=h;GK.gkAI(gk,h);MV.movePl(gk,h);B.ballPhys(h,true)}V.draw(1/fps);const c=W.bal.position.clone();if(b.owner===gk){if(!k&&gk.dive>0)return null;k+=1/fps;saut=Math.max(saut,c.distanceTo(q));bas=Math.min(bas,c.y);if(leve==null&&c.y>.3){const m=['LeftHand','RightHand'].map(x=>W.os(gk,x));leve=Math.hypot((m[0][0]+m[1][0])/2-52.5-c.x,(m[0][2]+m[1][2])/2-c.y,(m[0][1]+m[1][1])/2-34-c.z)}}q=c}
+ return k?{e,s,j,v,clip:gk.m3.one&&gk.m3.one.n,saut:+saut.toFixed(2),bas:+bas.toFixed(4),leve:leve==null?null:+leve.toFixed(2)}:null};
 /* lot 2 : 100 frappes isolées (5 gestes, 2 pieds, 10 graines) à pps poses par seconde ; opt.sk taille, opt.ph phase décalée, opt.mir vers x- */
 W.frappes=(pps=120,opt={})=>{const A=G.A,p=A.pl[5],m=p.m3,out=[],ev=D/pps,mate=A.pl[8],cpu={t:0,n:0};
  for(const act of['passe','lob','faible','fort','mouv'])for(const pied of['R','L'])for(let g=0;g<10;g++){__graine(4101+g);W.reset();W.raz(p);if(opt.sk){const s=1.8/M.HM.H*opt.sk;m.root.scale.set(s,s,s);m.sk=opt.sk}m.lph=(opt.ph||0)*g*.1;
