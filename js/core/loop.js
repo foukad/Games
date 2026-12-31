@@ -81,11 +81,15 @@ function startGame(){
 }
 function toMenu(t){hush();setG(null);refHud();cancelAnimationFrame(raf);libere3D();crowdOn(false);carApply(false);if(t==='menu')openMenu();else showHome()}
 function maxSpd(p){let s=(5.3+(p.team.T.s[3]-70)*.07)*(1-.14*(p.fat||0))*(p.inj?.82:1);if(p.me&&cfg.pc)s*=.95+(cfg.pc.ovr-60)*.004;if(p.role==='GK')s*=.92;if(G.ball.owner===p)s*=.95;if(!p.team.human)s*=[.9,1,1.06][G.diff];return s}
-function nearestOut(tm,x,y,excl,excl2){let b=null,bd=1e9;for(const p of tm.pl){if(p.role==='GK'||p===excl||excl2&&p===excl2)continue;const d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;b=p}}return b}
+/* debout : ignore les joueurs au sol, en glissade ou sortis (choix du joueur tenu par une personne) */
+function nearestOut(tm,x,y,excl,excl2,debout){let b=null,bd=1e9;for(const p of tm.pl){if(p.role==='GK'||p===excl||excl2&&p===excl2||debout&&(p.stun>0||p.slide>0||p.off))continue;const d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;b=p}}return b}
 function switchCtrl(tm,manual){if(G.meP&&tm===G.meP.team&&tm.pl.includes(G.meP)){tm.ctrl=G.meP;return}
   // coopération : appel général (hors du tour d'un poste), chaque poste choisit le sien
   if(tm.duo&&!tm.act){for(const s of[0,1])enPoste(tm,s,()=>switchCtrl(tm,manual));return}
-  const b=G.ball,x=b.x+b.vx*.4,y=b.y+b.vy*.4;const n=nearestOut(tm,x,y,manual?tm.ctrl:null,tm.duo?tm.ctrl2:null);if(!n)return;if(manual||!tm.ctrl||dist(n,{x,y})<dist(tm.ctrl,{x,y})-2)tm.ctrl=n;tm.ctrl.charge=0}
+  const b=G.ball,x=b.x+b.vx*.4,y=b.y+b.vy*.4;const res=tm.duo?tm.ctrl2:null;let n=nearestOut(tm,x,y,manual?tm.ctrl:null,res,true);
+  // personne n'est disponible : le joueur courant est gardé, ou à défaut le plus proche est pris
+  if(!n){if(tm.ctrl&&tm.pl.includes(tm.ctrl)){tm.ctrl.charge=0;return}n=nearestOut(tm,x,y,null,res);if(!n)return}
+  if(manual||!tm.ctrl||dist(n,{x,y})<dist(tm.ctrl,{x,y})-2)tm.ctrl=n;tm.ctrl.charge=0}
 
 function subCand(tm){
   if(!G||tm.subs>=5||!tm.bench||!tm.bench.length)return null;

@@ -67,7 +67,7 @@ function enPoste(tm,s,f){const ech=()=>{const c=tm.ctrl;tm.ctrl=tm.ctrl2;tm.ctrl
   if(s)ech();tm.act=s+1;try{f()}finally{tm.act=0;if(s)ech()}}
 function poste(tm,map,dt,first,s=0){if(!tm.duo){human(tm,map,dt,first,0);return}
   // joueur exclu, devenu gardien, ou même joueur pour les deux postes : le plus proche du ballon le remplace
-  const b=G.ball,bon=p=>p&&p.role!=='GK'&&tm.pl.includes(p);if(!bon(tm.ctrl))tm.ctrl=hooks.nearestOut(tm,b.x,b.y,tm.ctrl2);if(!bon(tm.ctrl2)||tm.ctrl2===tm.ctrl)tm.ctrl2=hooks.nearestOut(tm,b.x,b.y,tm.ctrl);
+  const b=G.ball,pres=q=>hooks.nearestOut(tm,b.x,b.y,q,null,true)||hooks.nearestOut(tm,b.x,b.y,q),bon=p=>p&&p.role!=='GK'&&tm.pl.includes(p);if(!bon(tm.ctrl))tm.ctrl=pres(tm.ctrl2);if(!bon(tm.ctrl2)||tm.ctrl2===tm.ctrl)tm.ctrl2=pres(tm.ctrl);
   enPoste(tm,s,()=>human(tm,map,dt,first,s))}
 /* poste qui joue la relance du gardien et choisit le côté sur penalty : le premier présent */
 const gkQui=tm=>tm.abs&1?2:1;
