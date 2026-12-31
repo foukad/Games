@@ -84,18 +84,19 @@ function prepHM(g){const T=THREE,sc=g.scene;sc.updateMatrixWorld(true);const B={
     m.onBeforeCompile=s=>{s.uniforms.numMap={value:m.userData.nt};s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D numMap;').replace('#include <map_fragment>','vec4 tx=texture2D(map,vMapUv);float lu=dot(tx.rgb,vec3(.299,.587,.114));diffuseColor.rgb*=clamp(lu/.78,0.,1.3);vec2 nq=(vMapUv-vec2(.497,.16))/vec2(.112,.162);if(nq.x>0.&&nq.x<1.&&nq.y>0.&&nq.y<1.){vec4 nn=texture2D(numMap,nq);diffuseColor.rgb=mix(diffuseColor.rgb,nn.rgb*clamp(lu/.78,.6,1.1),nn.a);}')};
     m.customProgramCacheKey=()=>'hmShirtN';return m};
   HM.hairM=c=>{const k='h'+c;if(HM.mats[k])return HM.mats[k];return HM.mats[k]=new T.MeshLambertMaterial({color:new T.Color(c||'#2a1c12'),alphaMap:HM.tHair,alphaTest:.42,side:T.DoubleSide})}}
-const LOCO=['idle','walk','run','jog','jogB','jogFL','jogFR','jogBL','jogBR','strafeL','strafeR','dribble','gkidle','stance','def','runStd','run0','run2','runB','sprint','strafeRL','strafeRR','injH','gkRdy','jockB'];
+const LOCO=['idle','walk','run','jog','jogB','jogFL','jogFR','jogBL','jogBR','jogBLM','strafeL','strafeR','dribble','gkidle','stance','def','runStd','run0','run2','runB','sprint','strafeRL','strafeRR','injH','gkRdy','jockB'];
 // nouvelles courses Mixamo : chaque joueur a sa foulée, sprint à pleine vitesse, pas chassés rapides
 const HM2RUN=['runStd','run0','run2','runB','sprint','strafeRL','strafeRR','stop','cut','jockB','gkRdy'],RUNV=['runStd','run2','run0','runB'],RUNNOM={runStd:5.2,run2:5.2,run0:4.6,runB:4.8,run:5.5};
 /* ---------- calibration de la locomotion (anti-patinage) ----------
    Chaque clip de déplacement est « sur place » : le pied d'appui recule dans le clip à une vitesse propre au clip.
    Pour que le pied reste planté, il faut lire le clip à timeScale = vitesse du joueur / vitesse naturelle du clip.
    hmCalib() mesure cette vitesse naturelle au chargement (pied d'appui = orteil à moins de 2,5 cm de son point bas). */
-const LOCOCAL=['walk','jog','jogB','jogFL','jogFR','jogBL','jogBR','strafeL','strafeR','strafeRL','strafeRR','run','runStd','run2','run0','runB','sprint','dribble'];
-let HMTS0=.5,HMTS1=1.7,HMRUNMIN=3,HMDRP=.12;
+const LOCOCAL=['walk','jog','jogB','jogFL','jogFR','jogBL','jogBR','jogBLM','strafeL','strafeR','strafeRL','strafeRR','run','runStd','run2','run0','runB','sprint','dribble'];
+let HMTS0=.5,HMTS1=1.7,HMRUNMIN=3,HMDRP=.12;const HMST=3.2;
 /* miroir d'un clip (gauche <-> droite) : pistes Left/Right échangées, rotations symétrisées par le plan sagittal.
-   Sert à frapper du pied gauche avec les clips enregistrés du pied droit, et inversement. */
-const HMKM=['pass','sideK','strike','strike2','strikeO','powerK'];
+   Sert à frapper du pied gauche avec les clips enregistrés du pied droit, et inversement ; les plongeons gkDiveJ et diveR et la course
+   arrière en biais jogBL servent aussi de l'autre côté. */
+const HMKM=['pass','sideK','strike','strike2','strikeO','powerK','gkDiveJ','diveR','jogBL'];
 function hmMirror(c,name){const sw=s=>s.replace(/Left|Right/g,w=>w==='Left'?'Right':'Left');
   return new THREE.AnimationClip(name,c.duration,c.tracks.map(t=>{const u=t.clone();u.name=sw(t.name);const v=u.values;if(/\.quaternion$/.test(t.name))for(let i=0;i<v.length;i+=4){v[i+1]=-v[i+1];v[i+2]=-v[i+2]}else if(/\.position$/.test(t.name))for(let i=0;i<v.length;i+=3)v[i]=-v[i];return u}))}
 function hmCalib(){const T=THREE,root=T.SkeletonUtils.clone(HM.tpl),s0=1.8/HM.H;root.scale.setScalar(s0);const B={};root.traverse(o=>{if(/^mixamorig/.test(o.name))B[o.name.replace(/^mixamorig\d*:?/,'')]=o});if(!B.LeftToeBase||!B.RightToeBase)return;
@@ -182,10 +183,11 @@ function hmLoco(p,m,v,dt,ow){const A=m.act,k=1-ow,b=G.ball,own=b.owner===p,gk=p.
     if(!own){W[rv]+=rest*wR*(1-wSp);W.sprint+=rest*wR*wSp}else if(A[rv]){W[rv]+=rest*wR*.65;W.dribble-=rest*wR*.65}if(own)W.dribble+=rest*wR;rest*=1-wR;W.walk+=rest*wWk;rest*=1-wWk;
     const S=['jog','jogFL','strafeL','jogBL','jogB','jogBR','strafeR','jogFR'],f=((a/(Math.PI/4))%8+8)%8,i0=Math.floor(f),i1=(i0+1)%8,t=f-i0;
     let n0=S[i0],n1=S[i1];if(own){if(n0==='jog')n0='dribble';if(n1==='jog')n1='dribble'}const wDf=mark?clamp((1.5-v)/.9,0,1):0;if(wDf&&(n0==='strafeL'||n0==='strafeR')){W.def+=rest*(1-t)*wDf;W[n0]+=rest*(1-t)*(1-wDf)}else W[n0]+=rest*(1-t);W[n1]+=rest*t;
-    // clip arrière-droit trop lent (≈0,9 m/s mesuré) : remplacé par arrière + côté droit, qui ont la bonne vitesse
-    if(HM.cdir&&HM.cdir.jogBR&&HM.cdir.jogBR.v<1.5&&W.jogBR){W.jogB+=W.jogBR*.5;W.strafeR+=W.jogBR*.5;W.jogBR=0}
-    if(A.jockB&&(mark||p.jock)&&!own&&v<2){const jk=.85*clamp((2-v)/1,0,1);for(const n of['jogB','jogBL','jogBR']){W.jockB+=W[n]*jk;W[n]*=1-jk}}
-    const wS=A.strafeRL&&!mark?clamp((v-3.6)/1.1,0,1):0;if(wS){W.strafeRL+=W.strafeL*wS;W.strafeL*=1-wS;W.strafeRR+=W.strafeR*wS;W.strafeR*=1-wS}}
+    // clip arrière-droit trop lent (≈0,9 m/s mesuré) : remplacé par le miroir de l'arrière-gauche, sinon par arrière + côté droit
+    if(HM.cdir&&HM.cdir.jogBR&&HM.cdir.jogBR.v<1.5&&W.jogBR){if(A.jogBLM)W.jogBLM+=W.jogBR;else{W.jogB+=W.jogBR*.5;W.strafeR+=W.jogBR*.5}W.jogBR=0}
+    if(A.jockB&&(mark||p.jock)&&!own&&v<2){const jk=.85*clamp((2-v)/1,0,1);for(const n of['jogB','jogBL','jogBR','jogBLM']){W.jockB+=W[n]*jk;W[n]*=1-jk}}
+    // pas chassés rapides : l'un ou l'autre (bascule à 3,2 m/s, retour à 2,8), jamais un mélange durable : leurs foulées ne se superposent pas, le pied glissait
+    m.wSt=v>(m.wSt?HMST-.4:HMST);const wS=A.strafeRL&&!mark&&m.wSt?1:0;if(wS){W.strafeRL+=W.strafeL*wS;W.strafeL*=1-wS;W.strafeRR+=W.strafeR*wS;W.strafeR*=1-wS}}
   // cadence commune : un cycle de course ≈ 0,78 s à 2,4 m/s
   const cyc=clamp(.78*2.4/Math.max(v,1.4),.42,1.1);
   const WS=m.WS||(m.WS={}),wr=Math.min(1,dt*9);let wsum=0;for(const n of LOCO){if(!A[n])continue;WS[n]=(WS[n]??W[n])+(Math.max(0,W[n])-(WS[n]??W[n]))*wr;wsum+=WS[n]}const wn=wsum>.001?1/wsum:1;
@@ -229,7 +231,7 @@ function hmKickFoot(p,m,cn){const K=G.kq,own=K&&K.p===p&&K.t0===p.anim.t,f=own&&
   const c=HM.kf[cn];KFS[c.f]++;if(c.f!==pFoot(p))KFS.weak++;
   if(own)K.cp={lat:c.tx*.9,fw:clamp(c.tz+.04,.22,.48)};return cn}
 function mxUpdate(p,m,sp,dt,lat){
-  if(m.hm&&p.anim&&p.anim.t!==m.lastA){m.lastA=p.anim.t;let q=p.anim.n;if(q==='gkcatch'&&(p.anim.z??G.ball.z)<.45&&rnd()<.6)q='gkscoop';if(q==='gkcatch'&&(p.anim.z??G.ball.z)>1.5&&!(p.dive>0))q='gkcatchH';const skipD=(q==='gkcatch'||q==='gkscoop'||q==='gkhigh'||q==='gkcatchH')&&p.dive>0&&m.one&&/^dive|gkDive/.test(m.one.n);const L0=skipD?null:HMC[q],L=L0&&L0.filter(e=>m.act[e[0]]);if(L&&L.length){let e=L[(rnd()*L.length)|0];let cn=e[0];if(q==='skill'&&p.anim.c&&m.act[p.anim.c[0]]){e=p.anim.c;cn=e[0]}if(q==='gkblock'){cn=p.anim.left?'diveL':'diveR';if(m.act.gkDiveJ&&p.dvh===1&&rnd()<.6){cn='gkDiveJ';e=[cn,.45]}}if((q==='pass'||q==='strike')&&HM.kf&&HM.kf[cn])cn=hmKickFoot(p,m,cn);const spd=q==='gkblock'?1+rnd()*.3:(e[3]||1.05);mxPlay(m,cn,e[1],spd,p.anim.hold,e[2]);
+  if(m.hm&&p.anim&&p.anim.t!==m.lastA){m.lastA=p.anim.t;let q=p.anim.n;if(q==='gkcatch'&&(p.anim.z??G.ball.z)<.45&&rnd()<.6)q='gkscoop';if(q==='gkcatch'&&(p.anim.z??G.ball.z)>1.5&&!(p.dive>0))q='gkcatchH';const skipD=(q==='gkcatch'||q==='gkscoop'||q==='gkhigh'||q==='gkcatchH')&&p.dive>0&&m.one&&/^dive|gkDive/.test(m.one.n);const L0=skipD?null:HMC[q],L=L0&&L0.filter(e=>m.act[e[0]]);if(L&&L.length){let e=L[(rnd()*L.length)|0];let cn=e[0];if(q==='skill'&&p.anim.c&&m.act[p.anim.c[0]]){e=p.anim.c;cn=e[0]}if(q==='gkblock'){const c=p.anim.c;cn=p.anim.left?'diveL':'diveR';if(c&&m.act[c[0]+(c[2]?'M':'')]){cn=c[0]+(c[2]?'M':'');e=[cn,c[1],undefined,c[3]]}}if((q==='pass'||q==='strike')&&HM.kf&&HM.kf[cn])cn=hmKickFoot(p,m,cn);const spd=e[3]||(q==='gkblock'?1+rnd()*.3:1.05);mxPlay(m,cn,e[1],spd,p.anim.hold,e[2]);if(q==='gkblock'&&p.anim.b&&m.one){m.one.b=p.anim.b;/* clip pris plus tôt pour l'envol : le gardien n'est pas au sol plus longtemps pour autant */m.one.end=Math.min(m.one.end,G.time+(m.one.a.getClip().duration-(/^gkDive/.test(cn)?.45:1))/spd)}
     {const K=G.kq;if(K&&K.p===p&&K.t0===p.anim.t&&!G.kwOff&&HM.kc&&HM.kc[cn]!=null)K.rel=Math.max(K.t0,G.time-.004)+clamp((HM.kc[cn]-(e[1]||0))/spd,.04,.22)}}}
   if(!m.hm&&p.anim&&p.anim.t!==m.lastA){m.lastA=p.anim.t;const n=p.anim.n,S={strike:[.36,1.1],pass:[.36,1.15],receive:[.25,1.3],spin:[0,1.25],head:[.25,1.1],tackle:[.35,1.25],fallen:[0,1],gkcatch:[.55,1.2],gkblock:[.75,1.5],gkplace:[0,1]}[n]||[0,1];
     if(n==='gkblock')m.root.scale.x=Math.abs(m.root.scale.x)*(p.anim.left?1:-1);mxPlay(m,n,S[0],S[1],p.anim.hold)}
