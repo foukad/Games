@@ -239,10 +239,10 @@ function padUI1(){
     setPadUIprev(g.buttons.map(b=>b.pressed))}
 }
 function padBack(){if(pickOpen()){pickClose();return}const ov=$('#ov');if(ov&&!ov.classList.contains('hidden')){const c=[...ov.querySelectorAll('button')].filter(padVisible).pop();c&&c.click();return}
-  const bs=[...document.querySelectorAll('button')].filter(b=>padVisible(b)&&!b.closest('#tc')&&(b.dataset.h==='back'||b.dataset.h==='home'||b.dataset.x==='home'||b.dataset.k==='back'||/^\s*(←|‹\s*(Retour|Accueil))/.test(b.textContent)));bs.length&&bs[0].click()}
-function padVisible(el){const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&!el.closest('.hidden')}
+  const bs=[...document.querySelectorAll('button')].filter(b=>padVisible(b)&&!b.closest('#tc')&&(b.dataset.h==='back'||b.dataset.h==='home'||b.dataset.x==='home'||b.dataset.k==='back'||b.dataset.c==='menu'||b.dataset.k==='menu'||/^\s*(←|‹\s*(Retour|Accueil))/.test(b.textContent)));bs.length&&bs[0].click()}
+function padVisible(el){const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&!el.disabled&&!el.closest('.hidden')}
 function padMove(dx,dy){
-  if(typeof hooks.homeOn==='function'&&hooks.homeOn()&&hooks.homeNav(dx,dy))return;
+  if($('#ov').classList.contains('hidden')&&typeof hooks.homeOn==='function'&&hooks.homeOn()&&hooks.homeNav(dx,dy))return; // fenêtre ouverte : l'accueil derrière ne bouge pas
   const ov=pickOpen()?$('#pick'):$('#ov'),bx=ov&&!ov.classList.contains('hidden'),R=!bx&&!G&&menuRow();
   if(R){if(dx){hooks.mcarStep(R,dx);menuFocus(R)}else menuStep(R,dy);return}
   if(dy>0&&!bx&&!G&&document.activeElement===$('#menu .hset')&&menuRows().length){menuFocus(menuRows()[0]);return}

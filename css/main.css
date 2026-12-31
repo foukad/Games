@@ -336,3 +336,4 @@ html.pad select:focus{outline:3px solid var(--acc);outline-offset:2px}
 .pkv{background:#0a1c12;border:1px solid var(--acc);border-radius:9px;padding:6px 12px;font-size:20px;min-height:44px;white-space:pre}.pks{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
 .pkk>div{display:flex;gap:6px;margin-top:6px}.pkk button{flex:1}.pkk .lg{flex:2}
 @media(max-height:500px){.pk{padding:8px 12px}.pk h2{font-size:17px;margin:0 0 4px}.pk button{min-height:36px;padding:2px 8px}.pkv{min-height:34px;font-size:16px;padding:3px 10px}.pk p{margin-top:4px;font-size:12px}}
+body>.ov{position:fixed;z-index:60;border-radius:0}

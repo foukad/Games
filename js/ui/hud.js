@@ -107,7 +107,8 @@ function hudText(){skHud();updTouch();
 }
 /* le panneau s'ouvre toujours en haut de son contenu (scrollTop gardé d'un panneau précédent = fin de match tronquée),
    et on force le calcul de sa mise en page tout de suite, sans attendre un clic */
-function box(html){const bx=$('#box'),ov=$('#ov');bx.innerHTML=html;ov.classList.remove('hidden');bx.scrollTop=0;void ov.offsetHeight;for(const k in K)K[k]=false}
+/* la fenêtre vit dans l'écran du match ; hors match (accueil, choix des équipes) cet écran est masqué et elle ne se verrait pas : elle passe alors dans la page */
+function box(html){const bx=$('#box'),ov=$('#ov'),h=$('#match').classList.contains('hidden')?document.body:$('#wrap');if(ov.parentNode!==h)h.append(ov);bx.innerHTML=html;ov.classList.remove('hidden');bx.scrollTop=0;void ov.offsetHeight;for(const k in K)K[k]=false}
 new MutationObserver(()=>document.body.classList.toggle('modal',!$('#ov').classList.contains('hidden'))).observe(document.getElementById('ov'),{attributes:true,attributeFilter:['class']});
 function togglePause(){
   if(!G||G.phase==='end')return;G.paused=!G.paused;hooks.annuleTous(); // une action en cours ne part pas à la reprise
