@@ -2,7 +2,7 @@
 import { hooks, provideHooks } from '../core/state.js';
 import { $, clamp, rnd } from '../core/utils.js';
 import { PH, PW } from '../config/constants.js';
-import { E, G, K, U, cfg, ctlP, other, padSeen, raf, setG } from '../core/state.js';
+import { BREF, E, G, K, U, appui, cfg, ctlP, other, padSeen, raf, relache, setG } from '../core/state.js';
 import { benchName, cd, flag } from '../data/teams.js';
 import { fkSim } from '../physics/ball.js';
 import { cycleTac } from '../ai/tactical.js';
@@ -110,9 +110,9 @@ function hudText(){skHud();updTouch();
 function box(html){const bx=$('#box'),ov=$('#ov');bx.innerHTML=html;ov.classList.remove('hidden');bx.scrollTop=0;void ov.offsetHeight;for(const k in K)K[k]=false}
 new MutationObserver(()=>document.body.classList.toggle('modal',!$('#ov').classList.contains('hidden'))).observe(document.getElementById('ov'),{attributes:true,attributeFilter:['class']});
 function togglePause(){
-  if(!G||G.phase==='end')return;G.paused=!G.paused;
+  if(!G||G.phase==='end')return;G.paused=!G.paused;hooks.annuleTous(); // une action en cours ne part pas à la reprise
   if(G.paused){hush();try{if(crowd&&crowd.out)crowd.out.gain.setTargetAtTime(.25,AC.currentTime,.3)}catch(e){}box(`<h2>Pause</h2><p class="keys">${G.A.T.n} ${G.A.score} - ${G.B.score} ${G.B.T.n} · ${hooks.clk()}</p>${G.padMsg?`<p class="keys">🎮 ${G.padMsg}</p>`:''}<div class="btns"><button class="pri" data-a="resume">Reprendre</button><button data-a="restart">Recommencer</button>${G.teams.some(t=>t.human&&t.subs<5&&t.bench&&t.bench.length)?'<button data-a="subm">Changement</button>':''}<button data-a="quitq">Quitter le match</button></div>`);$('#box button').focus()}
-  else{hooks.padReprise();audioWake(true);$('#ov').classList.add('hidden');if(document.activeElement)document.activeElement.blur();for(const k in K)K[k]=false;for(const k in E)E[k]=false;G.padInit=0;if(G.rpS){G.rpS.pb=true;G.rpS.el=Math.min(G.rpS.el,.2)}}
+  else{hooks.padReprise();audioWake(true);$('#ov').classList.add('hidden');if(document.activeElement)document.activeElement.blur();for(const k in K)K[k]=false;for(const k in E)E[k]=false;for(const o of[U,BREF])for(const k in o)delete o[k];G.padInit=0;if(G.rpS){G.rpS.pb=true;G.rpS.el=Math.min(G.rpS.el,.2)}}
 }
 function showEnd(){
   const A=G.A,B=G.B,po=A.st.po+B.st.po||1,pa=Math.round(A.st.po/po*100);
@@ -164,8 +164,8 @@ for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,()=>{if(
   const end=e=>{if(e.pointerId!==hooks.TJ.id)return;hooks.TJ.on=false;hooks.TJ.x=hooks.TJ.y=0;hooks.TJ.id=null;jb.style.display='none';jk.style.transform=''};
   ['pointerup','pointercancel','lostpointercapture'].forEach(t=>jz.addEventListener(t,end));
   document.querySelectorAll('#tb button').forEach(b=>{const k=b.dataset.k;
-    b.addEventListener('pointerdown',e=>{e.preventDefault();audio();if(!K[k])E[k]=true;K[k]=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}});
-    const up=()=>{if(K[k]){K[k]=false;U[k]=true}b.classList.remove('on')};
+    b.addEventListener('pointerdown',e=>{e.preventDefault();audio();appui(k,e.timeStamp);b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}});
+    const up=e=>{if(K[k])relache(k,e.timeStamp);b.classList.remove('on')};
     ['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,up));
     b.addEventListener('contextmenu',e=>e.preventDefault())});
 }

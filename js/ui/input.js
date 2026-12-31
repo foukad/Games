@@ -2,7 +2,7 @@
 import { hooks, provideHooks } from '../core/state.js';
 import { $, clamp, dist, rnd } from '../core/utils.js';
 import { GAMEKEYS, KACT, KB, KDEF, PBN, PDEF, PH, PW, mkMap } from '../config/constants.js';
-import { E, G, K, U, any, cfg, edge, padSeen, rel, save, setPadSeen } from '../core/state.js';
+import { BREF, E, G, K, U, any, appui, bref, cfg, edge, padSeen, rel, relache, save, setPadSeen } from '../core/state.js';
 import { pool } from '../data/teams.js';
 import { intercept, kick, passTo, powPass, shoot } from '../physics/ball.js';
 import { sprM, steer, tackle } from '../physics/movement.js';
@@ -14,6 +14,7 @@ import { GP, PADPREV, banner, padNavT, padUIprev, setPadNavT, setPadUIprev, togg
 
 /* noms lus par des modules de couche inférieure via state.hooks (accès paresseux : pas de dépendance circulaire) */
 provideHooks({
+  get annuleTous() { return annuleTous; },
   get PADN() { return PADN; },
   get TJ() { return TJ; },
   get TOUCH() { return TOUCH; },
@@ -45,17 +46,18 @@ try{navigator.keyboard&&navigator.keyboard.getLayoutMap&&navigator.keyboard.getL
 function PADN(){try{return[...(navigator.getGamepads?navigator.getGamepads():[])].filter(Boolean).length}catch(e){return 0}}
 addEventListener('keydown',e=>{if(!G)return;const ovOn=!$('#ov').classList.contains('hidden');if(ovOn){const c=e.code,D={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1],KeyQ:[-1,0],KeyZ:[0,-1]}[c];
     if(D){e.preventDefault();padMove(D[0],D[1]);return}if(c==='Enter'||c==='Space'||c==='NumpadEnter'){e.preventDefault();const a=document.activeElement;if(a&&a.tagName==='BUTTON'&&padVisible(a))a.click();else padMove(0,1);return}if((c==='Escape'||c==='KeyP')&&G.paused&&!e.repeat){e.preventDefault();togglePause()}return}
-  if((e.code==='KeyT'||e.code==='KeyH')&&!e.repeat){const ks=e.code==='KeyH'?'R':'L',hit=G.ctl.find(([,m])=>m.lob&&m.lob.some(c=>KB[ks].lob.includes(c))),tm=hit?decide(hit)?hit[0]:null:G.pj?null:G.A;if(tm&&tm.human)cycleTac(tm);return}if(GAMEKEYS.has(e.code)||e.code==='Escape'||e.code==='KeyP')e.preventDefault();if(e.code==='Escape'||e.code==='KeyP'){if(!e.repeat)togglePause();return}if(!K[e.code])E[e.code]=true;K[e.code]=true});
-addEventListener('keyup',e=>{K[e.code]=false;U[e.code]=true});
+  if((e.code==='KeyT'||e.code==='KeyH')&&!e.repeat){const ks=e.code==='KeyH'?'R':'L',hit=G.ctl.find(([,m])=>m.lob&&m.lob.some(c=>KB[ks].lob.includes(c))),tm=hit?decide(hit)?hit[0]:null:G.pj?null:G.A;if(tm&&tm.human)cycleTac(tm);return}if(GAMEKEYS.has(e.code)||e.code==='Escape'||e.code==='KeyP')e.preventDefault();if(e.code==='Escape'||e.code==='KeyP'){if(!e.repeat)togglePause();return}appui(e.code,e.__t||e.timeStamp)});
+addEventListener('keyup',e=>relache(e.code,e.__t||e.timeStamp));
 /* focus perdu : touches du clavier relâchées ; pause seulement si un joueur a besoin du clavier et que le focus ne revient pas en 1 s.
    Au tactile et à la manette le jeu continue ; page cachée = pause immédiate (visibilitychange, hud.js) */
 const clavierSeul=()=>KBOK&&!matchMedia('(pointer:coarse)').matches&&(G.ref?!padList().length:G.ctl.some(([,m])=>m.kb&&(m.pad==null||!G.padOk[m.pad])));
 /* action en cours annulée (rien ne part tout seul) ; s : rang du joueur dans l'équipe */
 const annule=(tm,s)=>{tm.gkCh=tm.gkPre=tm.gkAim=null;const q=s?tm.ctrl2:tm.ctrl;if(q){q.charge=0;q.pch=null;q.qs=0}};
+const annuleTous=()=>{for(const[tm,,,s=0]of G.ctl||[])annule(tm,s)};
 const auClavier=k=>!/^(Pad\d|Touch)/.test(k);
 let blurT=0;
 addEventListener('blur',()=>{if(G&&G.ctl)for(const[tm,m,,s=0]of G.ctl)if(Object.values(m).some(a=>Array.isArray(a)&&a.some(k=>K[k]&&auClavier(k))))annule(tm,s);
-  for(const o of[K,E,U])for(const k in o)if(auClavier(k))delete o[k];clearTimeout(blurT);blurT=setTimeout(()=>{if(G&&!G.paused&&G.phase!=='end'&&!document.hasFocus()&&clavierSeul())togglePause()},1000)});
+  for(const o of[K,E,U,BREF])for(const k in o)if(auClavier(k))delete o[k];clearTimeout(blurT);blurT=setTimeout(()=>{if(G&&!G.paused&&G.phase!=='end'&&!document.hasFocus()&&clavierSeul())togglePause()},1000)});
 addEventListener('pointerdown',e=>{if(!G||G.paused||!G.spC||!R3.pick)return;const w=R3.pick(e.clientX,e.clientY);if(!w)return;let best=null,bd=3.2;for(const q of G.spC.L){const d=Math.hypot(q.x-w.x,q.y-w.y);if(d<bd){bd=d;best=q}}
   if(best){e.preventDefault();e.stopPropagation();spGo(best,false)}},true);
 /* tour d'un poste. Coopération : pour le poste 2, sa sélection et ses états prennent la place de ceux du poste 1 le temps du traitement ;
@@ -101,7 +103,8 @@ function human(tm,map,dt,first,s=0){
         if(r)passTo(c,r.m,lob?'lob':(any(map.sprint)||edge(map.thru))&&!c.locked?'through':AS&&!c.locked?passType(c,r.m):'ground');else if(lob)kick(c,dx*14,dy*14,7);else kick(c,dx*15,dy*15,0);return}
       else if(oppBall)tackle(c,b.owner,true);else if(G.meP===c&&b.owner&&b.owner.team===tm&&b.owner!==c&&!b.owner.locked){passTo(b.owner,c,'ground');G.skTxt={p:c,txt:'Ballon demandé',t:G.time}}}
     if(edge(map.shoot)&&!own){if(b.owner&&b.owner.team!==tm&&dist(c,b.owner)<4.5){const dx=im?ix:b.owner.x-c.x,dy=im?iy:b.owner.y-c.y;hooks.startSlide(c,dx,dy);return}c.qs=.45;c.qy=iy}
-    if(rel(map.shoot)&&own&&c.charge>0&&(!c.locked||/free|pen/.test(G.spType||''))){shoot(c,c.charge,iy?34+iy*2.9:34+(rnd()-.5)*2.5,!!iy);c.charge=0;return}
+    const ch=c.charge||Math.min(1,bref(map.shoot)/.9); // appui bref entre deux images : la jauge n'a jamais bougé, sa durée réelle la remplace
+    if(rel(map.shoot)&&own&&ch>0&&(!c.locked||/free|pen/.test(G.spType||''))){shoot(c,ch,iy?34+iy*2.9:34+(rnd()-.5)*2.5,!!iy);c.charge=0;return}
   }
   if(own&&any(map.shoot)&&(!c.locked||/free|pen/.test(G.spType||'')))c.charge=Math.min(1,c.charge+dt/.9);else if(!any(map.shoot))c.charge=0;
   if(c.locked&&G.fkA&&G.fkA.tm===tm&&G.spType==='free'){c.dvx=c.dvy=0;const A=G.fkA;if(im){A.y=clamp(A.y+iy*dt*2.4,-3.3,3.3);A.c=clamp(A.c+ix*dt*1.3,-1,1)}c.lockT+=dt;if(c.lockT>20&&!c.charge){const r=pickPass(c,c.fx,c.fy,false);if(r)passTo(c,r.m)}return}
@@ -127,7 +130,7 @@ function padNorm(g){if(g.mapping==='standard')return{id:g.id,index:g.index,mappi
   let h=ax.length>=10?ax[9]:null;const P=v=>({pressed:v,value:v?1:0});if(h!=null&&Math.abs(h)<=1.05){const k=Math.round((h+1)*3.5);b[12]=P(k===0||k===1||k===7);b[14]=P(k>=5&&k<=7);b[13]=P(k>=3&&k<=5);b[15]=P(k>=1&&k<=3)}
   return{id:g.id,index:g.index,mapping:'standard',connected:true,buttons:b,axes:[ax[0]||0,ax[1]||0,ax[2]||0,(sony&&ax.length>5?ax[5]:ax[3])||0]}}
 (function(){const KC={37:'ArrowLeft',38:'ArrowUp',39:'ArrowRight',40:'ArrowDown',13:'Enter',32:'Space',27:'Escape',8:'Escape',461:'Escape',10009:'Escape',415:'Enter',19:'Escape'};
-  for(const t of['keydown','keyup'])addEventListener(t,e=>{if(e.code||e.__fx)return;const c=KC[e.keyCode]||(e.key&&/^Arrow|^Enter$|^Escape$/.test(e.key)?e.key:null);if(!c)return;e.stopImmediatePropagation();const n=new KeyboardEvent(t,{code:c,key:c==='Space'?' ':c,bubbles:true,cancelable:true});n.__fx=1;(e.target||window).dispatchEvent(n)},true)})();
+  for(const t of['keydown','keyup'])addEventListener(t,e=>{if(e.code||e.__fx)return;const c=KC[e.keyCode]||(e.key&&/^Arrow|^Enter$|^Escape$/.test(e.key)?e.key:null);if(!c)return;e.stopImmediatePropagation();const n=new KeyboardEvent(t,{code:c,key:c==='Space'?' ':c,bubbles:true,cancelable:true});n.__fx=1;n.__t=e.timeStamp;(e.target||window).dispatchEvent(n)},true)})();
 const PADORD=[];
 function padList(){try{const A=Array.from(navigator.getGamepads?navigator.getGamepads():[]).filter(g=>g&&g.connected!==false&&g.buttons&&g.buttons.length>=8);
   for(const g of A)if(!PADORD.includes(g.index)&&Array.from(g.buttons).some(b=>b&&(b.pressed||b.value>.5)))PADORD.push(g.index);

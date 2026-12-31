@@ -159,3 +159,7 @@ jobs:
         env:
           CHROME: ${{ steps.chrome.outputs.chrome-path }}
         run: node outils/tests/test_memoire.js
+
+      - name: test_tirs_brefs
+        if: ${{ !cancelled() }}
+        run: node outils/tests/test_tirs_brefs.mjs
