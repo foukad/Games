@@ -10,6 +10,7 @@ const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[
   r.writeHead(404);r.end()}).listen(PORT,'127.0.0.1');
 let fails=0;const ok=(c,l,d)=>{console.log((c?'OK    ':'ÉCHEC ')+l+(d!=null?'  ('+d+')':''));if(!c)fails++};
 (async()=>{const ch=spawn(CHROME,['--headless=new','--no-sandbox','--remote-debugging-port='+DBG,'--use-angle=swiftshader','--enable-unsafe-swiftshader','--window-size=844,390','about:blank'],{stdio:'ignore'});
+  for(const s of['SIGTERM','SIGINT'])process.on(s,()=>process.exit(1));process.on('exit',()=>ch.kill());
   let tabs;for(let i=0;i<80&&!tabs;i++){try{tabs=await(await fetch(`http://127.0.0.1:${DBG}/json`)).json()}catch(e){await sleep(250)}}if(!tabs)throw new Error('Chrome ne répond pas');
   const ws=new WebSocket(tabs.find(x=>x.type==='page').webSocketDebuggerUrl),P={};let id=0;ws.onmessage=m=>{const d=JSON.parse(m.data);if(P[d.id]){P[d.id](d);delete P[d.id]}};await new Promise(r=>ws.onopen=r);
   const send=(method,params={})=>new Promise((r,j)=>{P[++id]=d=>d.error?j(new Error(method+' '+d.error.message)):r(d);ws.send(JSON.stringify({id,method,params}))});
@@ -29,8 +30,10 @@ let fails=0;const ok=(c,l,d)=>{console.log((c?'OK    ':'ÉCHEC ')+l+(d!=null?'  
     window.__etat=()=>({parti:S.G.ball.kicker===__c,own:S.G.ball.owner===__c,charge:S.G.A.ctrl.charge,pch:S.G.A.ctrl.pch,gkCh:S.G.A.gkCh,tirs:S.G.A.st.sh,K:Object.keys(S.K).filter(k=>S.K[k]).join(),U:Object.keys(S.U).filter(k=>S.U[k]).join(),on:document.querySelectorAll('#tb .on').length,ev:__ev.join()});
     window.__xy=k=>{const r=document.querySelector('[data-k='+k+']').getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}}})()`);
   const xy=k=>ev(`__xy('${k}')`),img=n=>ev(`__img(${n})`),etat=()=>ev('__etat()'),pose=(camp,q)=>ev(`__pose(${camp},'${q||'A'}')`);
-  let D=[];const doigts=async type=>send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchCancel'?[]:D});
-  const bas=async(k,n)=>{D.push({...await xy(k),id:n,radiusX:4,radiusY:4,force:1});await doigts('touchStart')},haut=async n=>{const L=D.filter(d=>d.id===n);D=D.filter(d=>d.id!==n);await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:D.length?L:[]})},annule=async()=>{D=[];await doigts('touchCancel')};
+  // machine lente : Chrome rend la main avant que la page ait reçu l'événement du doigt ; on attend qu'il soit arrivé avant de lire l'état
+  const touche=async(type,touchPoints,evt)=>{const n=evt&&await ev(`__ev.filter(t=>t==='${evt}').length`);await send('Input.dispatchTouchEvent',{type,touchPoints});if(evt)for(let i=0;i<400&&await ev(`__ev.filter(t=>t==='${evt}').length`)<=n;i++)await sleep(25)};
+  let D=[];const doigts=(type,evt)=>touche(type,type==='touchCancel'?[]:D,evt);
+  const bas=async(k,n)=>{D.push({...await xy(k),id:n,radiusX:4,radiusY:4,force:1});await doigts('touchStart','pointerdown')},haut=async n=>{const L=D.filter(d=>d.id===n);D=D.filter(d=>d.id!==n);await touche('touchEnd',D.length?L:[],'pointerup')},annule=async()=>{D=[];await doigts('touchCancel','pointercancel')};
   await ev('S.G.lu&&H.endLineups()');await sleep(700);
   const NOM={TouchA1:'passe',TouchA3:'tir'};
   for(const k of['TouchA1','TouchA3']){let n=0,m=0,d='',p=0;
