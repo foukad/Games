@@ -201,3 +201,9 @@ jobs:
         env:
           CHROME: ${{ steps.chrome.outputs.chrome-path }}
         run: node outils/tests/test_drapeaux.mjs
+
+      - name: test_supporters
+        if: ${{ !cancelled() }}
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: node outils/tests/test_supporters.mjs

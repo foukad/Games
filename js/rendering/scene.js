@@ -378,14 +378,14 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
       POSES.forEach(([n,t,f],i)=>{pose(n,t,f);rd.setViewport(i*128,0,128,256);rd.setScissor(i*128,0,128,256);rd.setScissorTest(true);rd.render(s2,cam2)})}
     rd.setScissorTest(false);rd.setRenderTarget(null);rd.autoClear=ac;rd.setViewport(0,0,rd.domElement.width/rd.getPixelRatio(),rd.domElement.height/rd.getPixelRatio());
     fanAtlas=RT.texture;fanShade=RS.texture;R3.fanRT=[RT,RS];R3.rd=rd;R3.fanOk=1}catch(e){fanAtlas=null;R3.fanErr=e.message}}
-  // humeur des tribunes : 0 calme 1 tension 2 occasion manquée 3 joie 4 abattement 5 colère
-  const fanU={uT:{value:0},uEx:{value:0},uWave:{value:-999},uH:{value:800},uSz:{value:fanAtlas?2.05:1.05},uB:{value:.8},uA:{value:fanAtlas},uS:{value:fanShade},uMA:{value:new T.Vector4(0,0,99,0)},uMB:{value:new T.Vector4(0,0,99,0)},uTifo:{value:0},uBeat:{value:0}};
+  // humeur des tribunes : 0 calme 1 tension 2 occasion manquée 3 joie 4 abattement 5 colère 6 applaudissements des neutres
+  const fanU={uT:{value:0},uEx:{value:0},uWave:{value:-999},uH:{value:800},uSz:{value:fanAtlas?2.05:1.05},uB:{value:.8},uA:{value:fanAtlas},uS:{value:fanShade},uMA:{value:new T.Vector4(0,0,99,0)},uMB:{value:new T.Vector4(0,0,99,0)},uMN:{value:new T.Vector4(0,0,99,0)},uTifo:{value:0},uBeat:{value:0}};
   const fanM=new T.ShaderMaterial({uniforms:fanU,transparent:false,
-    vertexShader:`attribute vec3 color,skin,hair,cl,pn;attribute float scarf;attribute vec4 fx,rr,tf;uniform float uT,uEx,uWave,uH,uSz,uTifo,uBeat;uniform vec4 uMA,uMB;
+    vertexShader:`attribute vec3 color,skin,hair,cl,pn;attribute float scarf;attribute vec4 fx,rr,tf;uniform float uT,uEx,uWave,uH,uSz,uTifo,uBeat;uniform vec4 uMA,uMB,uMN;
     varying vec3 vC,vS,vH,vL,vP,vTf;varying float vCell,vSc,vD,vCut,vLean,vTif;
     float h1(float n){return fract(sin(n*91.7)*43758.5);}
     void main(){vec3 p=position;float team=fx.x,ultra=fx.y,seatF=fx.z,sz=fx.w;
-      vec4 M=team>1.5?uMB:uMA;float neut=team<.5?.6:1.;
+      vec4 M=team>1.5?uMB:team>.5?uMA:uMN;float neut=team<.5?.6:1.;
       float dl=rr.x*.9+(1.-rr.y)*.5;float el=M.z-dl;float mood=el>0.?M.x:M.y;float tt=el>0.?el:M.z+M.w;
       float temper=.35+.65*rr.y;float ph=rr.z*6.283;float t=uT+rr.z*40.;
       float cell=rr.z<.33?0.:rr.z<.66?1.:14.;if(rr.w<.12)cell=2.;if(rr.w>.93)cell=11.;if(fract(rr.x*13.7)<.05)cell=12.;
@@ -408,7 +408,9 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
         if(fade<.4){float c=fract(t*2.2);cell=c<.5?3.:4.;}
       }else if(mood<4.5){float s2=1.-smoothstep(1.5+rr.x*2.,3.5+rr.x*3.,tt);stand=max(1.-seatF,s2);
         cell=tt<4.+rr.y*3.?(rr.w<.4?8.:rr.w<.7?11.:rr.w<.8?2.:cell):(rr.w<.2?2.:cell);
-      }else{stand=max(stand,smoothstep(0.,.4,tt));cell=tt<3.+rr.y*2.?(rr.w<.45?9.:rr.w<.7?10.:rr.w<.85?11.:cell):cell;}
+      }else if(mood<5.5){stand=max(stand,smoothstep(0.,.4,tt));cell=tt<3.+rr.y*2.?(rr.w<.45?9.:rr.w<.7?10.:rr.w<.85?11.:cell):cell;
+      }else{float f6=1.-smoothstep(3.5+rr.x*2.,4.5+rr.x*3.,tt);if(rr.y>.25)stand=max(stand,f6*smoothstep(0.,.5,tt));
+        if(f6>.1){float c=fract(t*2.2);cell=tt<.35+rr.x*.3&&rr.w<.45?5.:rr.w<.88?(c<.5?3.:4.):cell;}}
       float w=exp(-pow((p.x+52.5-uWave-rr.x*1.5)/3.2,2.));if(w>.05){stand=1.;cell=w>.6?6.:5.;jump=max(jump,w*.45);}
       vTif=0.;if(uTifo>.01){float a=smoothstep(rr.x*.4,rr.x*.4+.15,uTifo);if(a>.5){vTif=1.;stand=1.;}}
       p.y+=jump+(uSz>1.5?.48:0.)-(1.-stand)*.42;p.x+=sway*.6;
@@ -748,7 +750,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
       else if(n.dirty){pa.array.set(n.base);pa.needsUpdate=true;ra.array.set(n.rbase);ra.needsUpdate=true;n.dirty=false}}
     if(omb)ombres();
     // foule
-    fanU.uT.value=t;fanU.uEx.value=G.ex||0;if(G.cm){const a=G.cm.A,b2=G.cm.B;fanU.uMA.value.set(a.m,a.pm,t-a.t0,a.w);fanU.uMB.value.set(b2.m,b2.pm,t-b2.t0,b2.w)}{const k=G.tifoT!=null?t-G.tifoT:99;fanU.uTifo.value=k<0||k>12?0:Math.min(1,k/1.5,(12-k)/1.5)}if(R3.flagU){R3.flagU.uT.value=t;R3.flagU.uEx.value=G.ex||0}fanU.uWave.value=G.wave!=null?G.wave:-999;fanU.uH.value=rd.domElement.height;
+    fanU.uT.value=t;fanU.uEx.value=G.ex||0;if(G.cm){const a=G.cm.A,b2=G.cm.B;fanU.uMA.value.set(a.m,a.pm,t-a.t0,a.w);fanU.uMB.value.set(b2.m,b2.pm,t-b2.t0,b2.w);const n=G.cm.N;fanU.uMN.value.set(n.m,n.pm,t-n.t0,n.w)}{const k=G.tifoT!=null?t-G.tifoT:99;fanU.uTifo.value=k<0||k>12?0:Math.min(1,k/1.5,(12-k)/1.5)}if(R3.flagU){R3.flagU.uT.value=t;R3.flagU.uEx.value=G.ex||0}fanU.uWave.value=G.wave!=null?G.wave:-999;fanU.uH.value=rd.domElement.height;
     led.offset.x=(t*.04)%1;
     if(R3.tod!=='jour')for(const h of halos)h.material.opacity=(R3.tod==='crep'?.45:.8)+Math.sin(t*1.3+h.position.x)*.05;
     for(const p of pool){if(p.l<=0)continue;p.l-=dt;if(p.l<=0){p.s.visible=false;continue}
