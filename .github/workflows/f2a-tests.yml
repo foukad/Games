@@ -183,3 +183,27 @@ jobs:
       - name: test_cadence_tactique
         if: ${{ !cancelled() }}
         run: node outils/tests/test_cadence_tactique.mjs
+
+      - name: test_camera_corners
+        if: ${{ !cancelled() }}
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: node outils/tests/test_camera_corners.mjs
+
+      - name: test_audio_pause
+        if: ${{ !cancelled() }}
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: node outils/tests/test_audio_pause.mjs
+
+      - name: test_drapeaux
+        if: ${{ !cancelled() }}
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: node outils/tests/test_drapeaux.mjs
+
+      - name: test_supporters
+        if: ${{ !cancelled() }}
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: node outils/tests/test_supporters.mjs

@@ -17,11 +17,26 @@ provideHooks({
 });
 
 /* ---------- audio ---------- */
-let AC=null,snd=true,crowd=null,NB=null;
-function audio(){try{if(AC&&!SB.st)loadSB();if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();NB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=rnd()*2-1}if(AC.state==='suspended')AC.resume()}catch(e){AC=null}}
-let REV=null;function bus(){if(!AC)return null;if(!REV){try{const L=AC.sampleRate*2.6|0,ir=AC.createBuffer(2,L,AC.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<L;i++)d[i]=(rnd()*2-1)*Math.pow(1-i/L,3.2)*(i<AC.sampleRate*.02?0:1)}
-  const cv=AC.createConvolver();cv.buffer=ir;const wet=AC.createGain();wet.gain.value=.55;const inp=AC.createGain();const dry=AC.createGain();dry.gain.value=.8;inp.connect(dry);dry.connect(AC.destination);inp.connect(cv);cv.connect(wet);wet.connect(AC.destination);REV=inp}catch(e){REV=AC.destination}}return REV}
-function noise(t0,dur,freq,q,g0,type,dst){if(!AC||!snd)return null;const s=AC.createBufferSource();s.buffer=NB;s.loop=true;s.loopStart=rnd();const f=AC.createBiquadFilter();f.type=type||'bandpass';f.frequency.value=freq;f.Q.value=q;const g=AC.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(dst||bus()||AC.destination);s.start(t0,rnd()*1.5);if(dur)s.stop(t0+dur);return g}
+/* AC : sons du jeu (événements, chants, voix), gelés pendant la pause. AA : ambiance du stade, qui continue en sourdine. */
+let AC=null,AA=null,snd=true,crowd=null,NB=null,EV=null,gele=false;
+function audio(){try{if(AC&&!SB.st)loadSB();if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();NB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=rnd()*2-1;AA=new (window.AudioContext||window.webkitAudioContext)()}if(AC.state!=='running'&&!gele)AC.resume();if(AA.state!=='running')AA.resume()}catch(e){AC=AA=null}}
+/* sortie commune des sons du jeu : la couper arrête d'un coup tout ce qui joue ou reste programmé */
+function sortie(){if(!EV){EV=AC.createGain();EV.connect(AC.destination)}return EV}
+/* retardateur compté avec les images du match : il s'arrête avec la pause et meurt avec le match */
+let FILE=[];
+function apres(s,f){if(G)FILE.push({g:G,r:s,f})}
+function sonTick(dt){if(!G||G.paused||!FILE.length)return;
+  const pret=[];FILE=FILE.filter(e=>{if(e.g!==G)return false;if((e.r-=dt)>0)return true;pret.push(e);return false});for(const e of pret)try{e.f()}catch(x){}}
+/* pause : fondu de quelques millisecondes puis gel ; à la reprise chaque son repart d'où il en était, sans être rejoué */
+function sonPause(on){gele=on;if(!AC)return;try{const t=AC.currentTime,g=sortie().gain;g.cancelScheduledValues(t);g.setTargetAtTime(on?0:1,t,.012);
+    if(on)setTimeout(()=>{if(gele&&AC)AC.suspend()},60);else if(AC.state!=='running')AC.resume();
+    if(crowd&&crowd.out)crowd.out.gain.setTargetAtTime(on?.25:1,AA.currentTime,.3)}catch(e){}}
+/* changement de match, sortie vers les menus ou son coupé : plus rien de l'ancien match ne joue ni ne reste en attente */
+function sonRaz(){FILE=[];gele=!!(G&&G.paused);DYN.ten=DYN.boost=0;DYN.goalT=DYN.nm=null;if(!AC)return;try{if(EV)EV.disconnect();if(!gele&&AC.state!=='running')AC.resume()}catch(e){}EV=REV=null}
+let REV=null,REVA=null,IRB=null; // réverbération des sons du jeu, celle de l'ambiance, et leur réponse commune (calculée une fois)
+function bus(C=AC){if(!C)return null;const amb=C===AA,fin=amb?C.destination:sortie();let R=amb?REVA:REV;if(!R){try{if(!IRB){const L=AC.sampleRate*2.6|0;IRB=AC.createBuffer(2,L,AC.sampleRate);for(let c=0;c<2;c++){const d=IRB.getChannelData(c);for(let i=0;i<L;i++)d[i]=(rnd()*2-1)*Math.pow(1-i/L,3.2)*(i<AC.sampleRate*.02?0:1)}}
+  const cv=C.createConvolver();cv.buffer=IRB;const wet=C.createGain();wet.gain.value=.55;const inp=C.createGain();const dry=C.createGain();dry.gain.value=.8;inp.connect(dry);dry.connect(fin);inp.connect(cv);cv.connect(wet);wet.connect(fin);R=inp}catch(e){R=fin}if(amb)REVA=R;else REV=R}return R}
+function noise(t0,dur,freq,q,g0,type,dst){if(!AC||!snd)return null;const s=AC.createBufferSource();s.buffer=NB;s.loop=true;s.loopStart=rnd();const f=AC.createBiquadFilter();f.type=type||'bandpass';f.frequency.value=freq;f.Q.value=q;const g=AC.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(dst||bus());s.start(t0,rnd()*1.5);if(dur)s.stop(t0+dur);return g}
 /* voix de foule : choeur à formants (chants originaux, synthétisés) */
 const VOW={a:[800,1150,2900],o:[450,800,2830],e:[400,2000,2550],i:[300,2300,3000],u:[330,700,2500],é:[480,1800,2600]};
 function choir(seq,t0,vol,nv){if(!AC||!snd)return;const out=AC.createGain();out.gain.value=vol*.8;out.connect(bus());const lp=AC.createBiquadFilter();lp.type="lowpass";lp.frequency.value=2500;lp.connect(out);
@@ -36,14 +51,14 @@ function shout(){if(!AC||!snd)return;const t=AC.currentTime,o=AC.createOscillato
   const f1=AC.createBiquadFilter(),f2=AC.createBiquadFilter();f1.type=f2.type='bandpass';f1.frequency.value=F[0];f2.frequency.value=F[1];f1.Q.value=f2.Q.value=7;const d=.25+rnd()*.5;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.025,t+.04);g.gain.setValueAtTime(.025,t+d);g.gain.linearRampToValueAtTime(0,t+d+.1);
   o.connect(f1);o.connect(f2);f1.connect(g);f2.connect(g);let last=g;if(pn){pn.pan.value=rnd()*1.6-.8;g.connect(pn);last=pn}last.connect(bus());o.start(t);o.stop(t+d+.15)}
 function sfxKick(p){if(!AC||!snd)return;const id=p>.68?'k3':p>.34?'k1':'k2';if(SB[id]){sbPlay(id,.18+.55*p,{rate:.92+rnd()*.16,dry:1});return}const t=AC.currentTime,g=noise(t,.12,700,.8,0,'lowpass');g.gain.setValueAtTime(.5*p,t);g.gain.exponentialRampToValueAtTime(.001,t+.1)}
-function sfxPost(){/* TV1 : impact sur le poteau = secousse caméra + vibration manette (même son coupé) */try{hooks.triggerCameraShake&&hooks.triggerCameraShake(.55,.35)}catch(e){}crowdBoost(.6);if(!AC||!snd)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.frequency.value=1250;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.5)}
-function whistle(n=1,len=.32){if(!AC||!snd)return;let t=AC.currentTime;for(let i=0;i<n;i++){const o=AC.createOscillator(),l=AC.createOscillator(),lg=AC.createGain(),g=AC.createGain();o.frequency.value=2900;l.frequency.value=38;lg.gain.value=140;l.connect(lg);lg.connect(o.frequency);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.02);g.gain.setValueAtTime(.12,t+len);g.gain.linearRampToValueAtTime(0,t+len+.05);o.connect(g);g.connect(AC.destination);o.start(t);l.start(t);o.stop(t+len+.1);l.stop(t+len+.1);t+=len+.18}}
+function sfxPost(){/* TV1 : impact sur le poteau = secousse caméra + vibration manette (même son coupé) */try{hooks.triggerCameraShake&&hooks.triggerCameraShake(.55,.35)}catch(e){}crowdBoost(.6);if(!AC||!snd)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.frequency.value=1250;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(g);g.connect(sortie());o.start(t);o.stop(t+.5)}
+function whistle(n=1,len=.32){if(!AC||!snd)return;let t=AC.currentTime;for(let i=0;i<n;i++){const o=AC.createOscillator(),l=AC.createOscillator(),lg=AC.createGain(),g=AC.createGain();o.frequency.value=2900;l.frequency.value=38;lg.gain.value=140;l.connect(lg);lg.connect(o.frequency);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.02);g.gain.setValueAtTime(.12,t+len);g.gain.linearRampToValueAtTime(0,t+len+.05);o.connect(g);g.connect(sortie());o.start(t);l.start(t);o.stop(t+len+.1);l.stop(t+len+.1);t+=len+.18}}
 function cheer(big){if(!AC||!snd)return;const t=AC.currentTime,L=big?6:3.2;for(const[fq,q,v]of[[350,.6,.3],[900,.6,.35],[2200,.9,.14]]){const g=noise(t,L,fq,q);if(g){g.gain.linearRampToValueAtTime(v,t+.3);g.gain.setValueAtTime(v*.85,t+L*.45);g.gain.exponentialRampToValueAtTime(.001,t+L)}}
-  if(big){for(let i=0;i<14;i++)setTimeout(shout,rnd()*3500);const tt=t+.15;choir([[330,1.6,'a'],[0,.1],[294,1.3,'o']],tt,.035,16)}}
-function crowdOn(on){if(crowd){try{crowd.s.stop();crowd.s2&&crowd.s2.stop();crowd.l&&crowd.l.stop();crowd.r&&crowd.r.stop()}catch(e){}crowd=null}if(!on||!AC||!snd)return;
-  const g=AC.createGain();g.gain.value=.05;g.connect(bus());const mk=(fq,q,v)=>{const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=fq;f.Q.value=q;const gg=AC.createGain();gg.gain.value=v;s.connect(f);f.connect(gg);gg.connect(g);s.start(0,rnd()*1.5);return[s,gg]};
-  const[s,]=mk(320,.7,.9),[s2,g2]=mk(850,.9,.6);const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=.13;lg.gain.value=.25;l.connect(lg);lg.connect(g2.gain);l.start();crowd={s,s2,l,g};
-  if(G&&G.wx&&G.wx.w==='pluie'){const r=AC.createBufferSource();r.buffer=NB;r.loop=true;const hf=AC.createBiquadFilter();hf.type='highpass';hf.frequency.value=2500;const rg=AC.createGain();rg.gain.value=.045;r.connect(hf);hf.connect(rg);rg.connect(AC.destination);r.start();crowd.r=r}}
+  if(big){for(let i=0;i<14;i++)apres(rnd()*3.5,shout);const tt=t+.15;choir([[330,1.6,'a'],[0,.1],[294,1.3,'o']],tt,.035,16)}}
+function crowdOn(on){if(crowd){try{crowd.s.stop();crowd.s2&&crowd.s2.stop();crowd.l&&crowd.l.stop();crowd.r&&crowd.r.stop()}catch(e){}crowd=null}if(!on||!AA||!snd)return;
+  const g=AA.createGain();g.gain.value=.05;g.connect(bus(AA));const mk=(fq,q,v)=>{const s=AA.createBufferSource();s.buffer=NB;s.loop=true;const f=AA.createBiquadFilter();f.type='bandpass';f.frequency.value=fq;f.Q.value=q;const gg=AA.createGain();gg.gain.value=v;s.connect(f);f.connect(gg);gg.connect(g);s.start(0,rnd()*1.5);return[s,gg]};
+  const[s,]=mk(320,.7,.9),[s2,g2]=mk(850,.9,.6);const l=AA.createOscillator(),lg=AA.createGain();l.frequency.value=.13;lg.gain.value=.25;l.connect(lg);lg.connect(g2.gain);l.start();crowd={s,s2,l,g};
+  if(G&&G.wx&&G.wx.w==='pluie'){const r=AA.createBufferSource();r.buffer=NB;r.loop=true;const hf=AA.createBiquadFilter();hf.type='highpass';hf.frequency.value=2500;const rg=AA.createGain();rg.gain.value=.045;r.connect(hf);hf.connect(rg);rg.connect(AA.destination);r.start();crowd.r=r}}
 
 /* sons réels (Mixkit, licence libre) décodés depuis la page + couches synthétisées */
 const SB={st:0};
@@ -53,24 +68,25 @@ function loadSB(){if(!AC||SB.st||document.readyState==='loading')return; // page
     AC.decodeAudioData(u.buffer,b=>{SB[id]=b;if(++n===ids.length)sbReady()},()=>{if(++n===ids.length)sbReady()})}catch(e){if(++n===ids.length)sbReady()}}}
 function sbReady(){SB.st=2;if(G&&snd&&crowd&&crowd.synth&&SB.amb)crowdOn(true)}
 function sbPlay(id,vol,o={}){if(!AC||!snd||!SB[id])return null;const s=AC.createBufferSource();s.buffer=SB[id];s.playbackRate.value=o.rate||1;const g=AC.createGain();g.gain.value=vol;let last=g;s.connect(g);
-  if(o.pan!=null&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=o.pan;g.connect(p);last=p}last.connect(o.dry?AC.destination:(o.wet?bus():AC.destination));s.start(AC.currentTime+(o.delay||0),o.off||0);if(o.dur)s.stop(AC.currentTime+(o.delay||0)+o.dur);return{s,g}}
+  if(o.pan!=null&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=o.pan;g.connect(p);last=p}last.connect(o.dry?sortie():(o.wet?bus():sortie()));s.start(AC.currentTime+(o.delay||0),o.off||0);if(o.dur)s.stop(AC.currentTime+(o.delay||0)+o.dur);return{s,g}}
 const crowdOnSynth=crowdOn;
-crowdOn=function(on){if(crowd){if(!crowd.stop){crowdOnSynth(false)}else{try{crowd.stop()}catch(e){}crowd=null}}if(!on||!AC||!snd)return;loadSB();
+crowdOn=function(on){if(!on)sonRaz();if(crowd){if(!crowd.stop){crowdOnSynth(false)}else{try{crowd.stop()}catch(e){}crowd=null}}if(!on||!AA||!snd)return;loadSB();
   if(!SB.amb){crowdOnSynth(true);if(crowd)crowd.synth=1;return}
-  const out=AC.createGain();out.gain.value=0;out.connect(AC.destination);out.gain.setTargetAtTime(1,AC.currentTime,.8);
+  const out=AA.createGain();out.gain.value=0;out.connect(AA.destination);out.gain.setTargetAtTime(gele?.25:1,AA.currentTime,.8);
   /* TV3 : foule -> filtre passe-bas -> gain dynamiques -> sortie (pilotés par crowdDyn à chaque image) */
-  const dlp=AC.createBiquadFilter();dlp.type='lowpass';dlp.frequency.value=2200;dlp.Q.value=.5;const dg=AC.createGain();dg.gain.value=1;dlp.connect(dg);dg.connect(out);
-  const loop=(b,v,o)=>{const s=AC.createBufferSource();s.buffer=b;s.loop=true;s.loopStart=.06;s.loopEnd=b.duration-.06;const g=AC.createGain();g.gain.value=v;let last=g;s.connect(g);if(o&&o.pan!=null&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=o.pan;g.connect(p);last=p}last.connect(dlp);s.start(0,(o&&o.off)||rnd()*b.duration*.8);if(o&&o.rate)s.playbackRate.value=o.rate;return{s,g}};
+  const dlp=AA.createBiquadFilter();dlp.type='lowpass';dlp.frequency.value=2200;dlp.Q.value=.5;const dg=AA.createGain();dg.gain.value=1;dlp.connect(dg);dg.connect(out);
+  const loop=(b,v,o)=>{const s=AA.createBufferSource();s.buffer=b;s.loop=true;s.loopStart=.06;s.loopEnd=b.duration-.06;const g=AA.createGain();g.gain.value=v;let last=g;s.connect(g);if(o&&o.pan!=null&&AA.createStereoPanner){const p=AA.createStereoPanner();p.pan.value=o.pan;g.connect(p);last=p}last.connect(dlp);s.start(0,(o&&o.off)||rnd()*b.duration*.8);if(o&&o.rate)s.playbackRate.value=o.rate;return{s,g}};
   const bed=loop(SB.amb,.55),bed2=loop(SB.amb,.22,{rate:.94,off:20,pan:.3});
   const ten=SB.yell?loop(SB.yell,0,{rate:.97}):null;
-  const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;const fz=SB.yell?(()=>{const s=AC.createBufferSource();s.buffer=SB.yell;s.loop=true;s.playbackRate.value=.8;const g=AC.createGain();g.gain.value=.0;s.connect(lp);lp.connect(g);g.connect(out);s.start(0,2);return{s,g}})():null;
-  let rain=null;if(G&&G.wx&&G.wx.w==='pluie'){const r=AC.createBufferSource();r.buffer=NB;r.loop=true;const hf=AC.createBiquadFilter();hf.type='highpass';hf.frequency.value=2500;const rg=AC.createGain();rg.gain.value=.045;r.connect(hf);hf.connect(rg);rg.connect(AC.destination);r.start();rain=r}
+  const lp=AA.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;const fz=SB.yell?(()=>{const s=AA.createBufferSource();s.buffer=SB.yell;s.loop=true;s.playbackRate.value=.8;const g=AA.createGain();g.gain.value=.0;s.connect(lp);lp.connect(g);g.connect(out);s.start(0,2);return{s,g}})():null;
+  let rain=null;if(G&&G.wx&&G.wx.w==='pluie'){const r=AA.createBufferSource();r.buffer=NB;r.loop=true;const hf=AA.createBiquadFilter();hf.type='highpass';hf.frequency.value=2500;const rg=AA.createGain();rg.gain.value=.045;r.connect(hf);hf.connect(rg);rg.connect(AA.destination);r.start();rain=r}
   crowd={out,g:out,dlp,dg,stop:()=>{for(const x of[bed,bed2,ten,fz])x&&x.s.stop();rain&&rain.stop()},
-    upd:ex=>{const t=AC.currentTime;bed.g.gain.setTargetAtTime(.5+.25*ex,t,.4);if(ten)ten.g.gain.setTargetAtTime(Math.max(0,ex-.25)*.55,t,.35);if(fz)fz.g.gain.setTargetAtTime(.12+ex*.15,t,.5)}}};
+    upd:ex=>{const t=AA.currentTime;bed.g.gain.setTargetAtTime(.5+.25*ex,t,.4);if(ten)ten.g.gain.setTargetAtTime(Math.max(0,ex-.25)*.55,t,.35);if(fz)fz.g.gain.setTargetAtTime(.12+ex*.15,t,.5)}}};
 /* réveil du son après une pause, un changement d'appli ou une coupure (iPhone : contexte audio « interrompu ») */
-function audioWake(full){try{audio();if(!AC)return;const go=()=>{if(!G||!snd)return;if(!crowd)crowdOn(true);else if(crowd.out)crowd.out.gain.setTargetAtTime(G.paused?.25:1,AC.currentTime,.3)};
-  if(AC.state!=='running'){AC.resume().then(()=>{if(full&&crowd&&crowd.out&&G&&!G.paused){crowdOn(true)}go()}).catch(()=>{})}else go()}catch(e){}}
-function crowdUpd(){if(!crowd||!AC||!G)return;try{const d=crowdDyn();if(crowd.upd)crowd.upd(G.ex||0);else crowd.g.gain.setTargetAtTime(.035+.15*Math.max(G.ex||0,d.ten,d.boost),AC.currentTime,.25)}catch(e){}}
+function audioWake(full){try{audio();if(!AC)return;const go=()=>{if(!G||!snd)return;if(!crowd)crowdOn(true);else if(crowd.out)crowd.out.gain.setTargetAtTime(gele?.25:1,AA.currentTime,.3)};
+  if(AA.state!=='running'){AA.resume().then(()=>{if(full&&crowd&&crowd.out&&G&&!G.paused){crowdOn(true)}go()}).catch(()=>{})}else go()}catch(e){}}
+const sonDort=()=>!!AC&&(AA.state!=='running'||!gele&&AC.state!=='running');
+function crowdUpd(){if(!crowd||!AA||!G)return;try{const d=crowdDyn();if(crowd.upd)crowd.upd(G.ex||0);else crowd.g.gain.setTargetAtTime(.035+.15*Math.max(G.ex||0,d.ten,d.boost),AA.currentTime,.25)}catch(e){}}
 
 /* ---------- TV3 : moteur de foule dynamique ----------
    ten   : tension offensive, monte quand le ballon approche puis entre dans la surface adverse (0..1, lissée)
@@ -78,7 +94,7 @@ function crowdUpd(){if(!crowd||!AC||!G)return;try{const d=crowdDyn();if(crowd.up
    Le filtre passe-bas s'ouvre (900 Hz -> 12 kHz) et le gain monte avec ten et boost : la foule « se rapproche ». */
 const DYN={ten:0,boost:0,t:0,kt:null,goalT:null,nm:null};
 function crowdBoost(v){DYN.boost=Math.max(DYN.boost,v)}
-function crowdDyn(){const now=AC.currentTime,dt=Math.min(.2,Math.max(0,now-(DYN.t||now)));DYN.t=now;const b=G.ball;let tt=0;
+function crowdDyn(){const now=AA.currentTime,dt=G.paused?0:Math.min(.2,Math.max(0,now-(DYN.t||now)));DYN.t=now;const b=G.ball;let tt=0;
   if(b&&G.phase==='play'){const tm=b.owner?b.owner.team:b.lastTeam;if(tm){const gx=tm.dir>0?PW:0,dg=Math.abs(b.x-gx),dy=Math.abs(b.y-34);
       tt=clamp((32-dg)/15.5,0,1)*.6*(dy<26?1:.5);if(dg<16.5&&dy<20.16)tt=.75+.25*clamp((16.5-dg)/11,0,1)}
     /* frisson : tir qui sort à moins de 1,5 m des montants ou de la barre (une fois par frappe) */
@@ -152,7 +168,7 @@ function consult(ev,o,d){if(!G)return;const T=o.tm?o.tm.T.n:'',n=o.p?o.p.name:''
     red:[`C'est un tournant du match, ils vont devoir finir à dix.`],
     ctx:[`On joue la ${minute()}, et ${scoreLine()}.`,`${scoreLine()}, à la ${minute()}. Le match est ouvert.`,`On est à la ${minute()}. ${T} a la possession en ce moment.`],
     post:[`Le poteau ! À quelques centimètres près, c'était le but de l'année.`,`Ça tient à rien, le montant sauve le gardien.`]};
-  let a=L[ev];if(!a)return;if(!Array.isArray(a))a=a[st]||a[''];const txt=pick(a),e0=G.evT;setTimeout(()=>{if(!G||G.paused)return;if(ev!=='goal'&&G.evT!==e0)return;if(ev==='goal'&&G.phase!=='goal'&&G.phase!=='walk')return;say(txt,1,2)},(d||1.8)*(ev==='goal'?.75:.6)*1000)}
+  let a=L[ev];if(!a)return;if(!Array.isArray(a))a=a[st]||a[''];const txt=pick(a),e0=G.evT;apres((d||1.8)*(ev==='goal'?.75:.6),()=>{if(ev!=='goal'&&G.evT!==e0)return;if(ev==='goal'&&G.phase!=='goal'&&G.phase!=='walk')return;say(txt,1,2)})}
 function com(ev,o={}){
   if(!G)return;if(ev!=='idle'&&ev!=='ctx')G.evT=G.time;const T=o.tm?o.tm.T.n:'',n=o.p?o.p.name:'',A=G.A,B=G.B;
   const gls=o.p&&ev==='goal'?(G.goals||[]).filter(g=>g.p===n).length:0;
@@ -210,8 +226,8 @@ function comNarr(a,b,type){if(!G||G.phase!=='play')return false;const tm=a.team,
   if(!txt)return false;say(txt,who===2?0:1,who);return true}
 function comPass(a,b){if(!G||G.time-G.lastCom<2.2||rnd()<.45)return;if(comBusy())return;
   const r=rnd();say(r<.45?`${b.name}.`:r<.8?`${a.name}... pour ${b.name}.`:`${b.name}, ${pick(['il contrôle','il se retourne','bien trouvé','en appui'])}.`,0,1)}
-function ooh(){if(!AC||!snd)return;if(SB.yell){const r=sbPlay('yell',0,{rate:.8+rnd()*.06,off:.5+rnd()*2,dur:3.2}),t=AC.currentTime;if(r){r.g.gain.setValueAtTime(0,t);r.g.gain.linearRampToValueAtTime(.55,t+.35);r.g.gain.exponentialRampToValueAtTime(.001,t+3.1)}}const t=AC.currentTime,s=AC.createBufferSource();s.buffer=NB;s.loop=true;const f=AC.createBiquadFilter();f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(380,t);f.frequency.linearRampToValueAtTime(680,t+.5);f.frequency.linearRampToValueAtTime(420,t+1.6);const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.32,t+.3);g.gain.exponentialRampToValueAtTime(.001,t+1.8);s.connect(f);f.connect(g);g.connect(AC.destination);s.start(t);s.stop(t+1.9)}
-function drum(t,v){if(!AC||!snd)return;const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(48,t+.16);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5*v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.32);const n=noise(t,.06,180,.8,0,'lowpass');if(n){n.gain.setValueAtTime(.25*v,t);n.gain.exponentialRampToValueAtTime(.001,t+.06)}}
+function ooh(){if(!AC||!snd)return;if(SB.yell){const r=sbPlay('yell',0,{rate:.8+rnd()*.06,off:.5+rnd()*2,dur:3.2}),t=AC.currentTime;if(r){r.g.gain.setValueAtTime(0,t);r.g.gain.linearRampToValueAtTime(.55,t+.35);r.g.gain.exponentialRampToValueAtTime(.001,t+3.1)}}const t=AC.currentTime,s=AC.createBufferSource();s.buffer=NB;s.loop=true;const f=AC.createBiquadFilter();f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(380,t);f.frequency.linearRampToValueAtTime(680,t+.5);f.frequency.linearRampToValueAtTime(420,t+1.6);const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.32,t+.3);g.gain.exponentialRampToValueAtTime(.001,t+1.8);s.connect(f);f.connect(g);g.connect(sortie());s.start(t);s.stop(t+1.9)}
+function drum(t,v){if(!AC||!snd)return;const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(48,t+.16);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5*v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(sortie());o.start(t);o.stop(t+.32);const n=noise(t,.06,180,.8,0,'lowpass');if(n){n.gain.setValueAtTime(.25*v,t);n.gain.exponentialRampToValueAtTime(.001,t+.06)}}
 function drums(){if(!AC||!snd)return;const t0=AC.currentTime+.05;for(let k=0;k<4;k++)[0,.5,.75,1].forEach(d=>drum(t0+k*1.5+d,d===0?1:.7))}
 const CHANTS={
   allez:()=>{let t=AC.currentTime+.05;for(let r=0;r<3;r++){t=choir([[392,.28,'a'],[523,.55,'é'],[0,.15]],t,.03);}for(let r=0;r<2;r++){t=choir([[392,.28,'a'],[523,.5,'é']],t,.03);[0,.3,.6].forEach(d=>clapAt(t+d,1));drum(t,1);drum(t+.3,.8);drum(t+.6,.8);t+=.95}},
@@ -220,11 +236,11 @@ const CHANTS={
   echarpe:()=>{let t=AC.currentTime+.05;t=choir([[262,.9,'a'],[330,.9,'a'],[392,1.3,'o'],[349,.6,'a'],[330,.6,'a'],[294,1.4,'o'],[0,.2],[262,.9,'a'],[330,.9,'a'],[392,.9,'o'],[440,.6,'a'],[392,.6,'é'],[330,1.6,'o']],t,.026,14)},
   tapes:()=>{const t0=AC.currentTime+.1;for(let i=0;i<7;i++){const t=t0+i*(2.2-i*.22);clapAt(t,1.2);drum(t,1);const n=noise(t+.05,.5,600,1.2);if(n){n.gain.linearRampToValueAtTime(.18,t+.1);n.gain.exponentialRampToValueAtTime(.001,t+.5)}}}};
 function chant(k){if(!AC||!snd)return;try{(CHANTS[k]||CHANTS[pick(['allez','oho','rythme','echarpe','tapes','allez'])])()}catch(e){}}
-function chantOld(){if(!AC||!snd)return;const t0=AC.currentTime+.05,mel=[[392,.35],[330,.35],[392,.35],[330,.7],[392,.35],[330,.35],[440,.35],[392,.7]],out=AC.createGain();out.gain.value=.05;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=900;f.Q.value=.7;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;f.connect(lp);lp.connect(out);out.connect(AC.destination);
+function chantOld(){if(!AC||!snd)return;const t0=AC.currentTime+.05,mel=[[392,.35],[330,.35],[392,.35],[330,.7],[392,.35],[330,.35],[440,.35],[392,.7]],out=AC.createGain();out.gain.value=.05;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=900;f.Q.value=.7;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;f.connect(lp);lp.connect(out);out.connect(sortie());
   for(let r=0;r<2;r++){let t=t0+r*3.3;for(const[fr,d]of mel){for(let v=0;v<7;v++){const o=AC.createOscillator(),g=AC.createGain();o.type='sawtooth';o.frequency.value=fr*(v%3===0?.5:1)*Math.pow(2,(rnd()-.5)*.06);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.2,t+.05+rnd()*.04);g.gain.setValueAtTime(.2,t+d*.75);g.gain.linearRampToValueAtTime(0,t+d*.98);o.connect(g);g.connect(f);o.start(t);o.stop(t+d)}drum(t,.8);t+=d}}
   const n=noise(t0,6.6,700,.5,0);if(n){n.gain.linearRampToValueAtTime(.06,t0+.3);n.gain.setValueAtTime(.06,t0+6.2);n.gain.linearRampToValueAtTime(.001,t0+6.6)}}
-function horn(){if(!AC||!snd)return;const t=AC.currentTime;for(const fr of[233,293]){const o=AC.createOscillator(),g=AC.createGain();o.type='sawtooth';o.frequency.value=fr;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.04,t+.05);g.gain.setValueAtTime(.04,t+1.1);g.gain.linearRampToValueAtTime(0,t+1.3);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+1.35)}}
-function boo(){if(!AC||!snd)return;const t=AC.currentTime;for(let i=0;i<5;i++){const o=AC.createOscillator(),g=AC.createGain(),l=AC.createOscillator(),lg=AC.createGain();o.frequency.value=2200+rnd()*1400;l.frequency.value=5+rnd()*5;lg.gain.value=120;l.connect(lg);lg.connect(o.frequency);const st=t+rnd()*.4;g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(.012,st+.1);g.gain.linearRampToValueAtTime(0,st+1.2+rnd()*.6);o.connect(g);g.connect(AC.destination);o.start(st);l.start(st);o.stop(st+2);l.stop(st+2)}}
+function horn(){if(!AC||!snd)return;const t=AC.currentTime;for(const fr of[233,293]){const o=AC.createOscillator(),g=AC.createGain();o.type='sawtooth';o.frequency.value=fr;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.04,t+.05);g.gain.setValueAtTime(.04,t+1.1);g.gain.linearRampToValueAtTime(0,t+1.3);o.connect(g);g.connect(sortie());o.start(t);o.stop(t+1.35)}}
+function boo(){if(!AC||!snd)return;const t=AC.currentTime;for(let i=0;i<5;i++){const o=AC.createOscillator(),g=AC.createGain(),l=AC.createOscillator(),lg=AC.createGain();o.frequency.value=2200+rnd()*1400;l.frequency.value=5+rnd()*5;lg.gain.value=120;l.connect(lg);lg.connect(o.frequency);const st=t+rnd()*.4;g.gain.setValueAtTime(0,st);g.gain.linearRampToValueAtTime(.012,st+.1);g.gain.linearRampToValueAtTime(0,st+1.2+rnd()*.6);o.connect(g);g.connect(sortie());o.start(st);l.start(st);o.stop(st+2);l.stop(st+2)}}
 // public : la pression monte quand son équipe approche du but adverse
 function attackSwell(dt){const b=G.ball,o=b.owner||(b.lastTeam&&!b.shot&&b.target&&b.target.team===b.lastTeam?b.target:null);if(!o||G.phase!=='play')return;
   const tm=o.team,ax=tm.dir>0?o.x:PW-o.x,home=tm===G.A||(tm.human&&!G.A.human);if(ax<55)return;
@@ -232,11 +248,11 @@ function attackSwell(dt){const b=G.ball,o=b.owner||(b.lastTeam&&!b.shot&&b.targe
   const c=G.cm&&G.cm[tm===G.A?'A':'B'];if(c&&c.m===0&&ax>66)hooks.crowdMood(tm,1);
   if(ax>80&&G.time-(G.swT||-9)>6){G.swT=G.time;swell(home?1:.65,tm===G.A?-.25:.3)}}
 function swell(v,pan){if(!AC||!snd)return;const t=AC.currentTime;if(SB.yell){const r=sbPlay('yell',0,{rate:.9+rnd()*.08,off:rnd()*2,dur:3.4,pan});if(r){r.g.gain.setValueAtTime(0,t);r.g.gain.linearRampToValueAtTime(.18*v,t+.6);r.g.gain.linearRampToValueAtTime(.42*v,t+1.8);r.g.gain.exponentialRampToValueAtTime(.001,t+3.3)}}
-  for(let i=0;i<Math.round(4*v);i++)setTimeout(shout,300+rnd()*1600)}
+  for(let i=0;i<Math.round(4*v);i++)apres(.3+rnd()*1.6,shout)}
 // public : réaction aux gestes techniques (olé pour son équipe, sifflets en face)
-function skillReact(p,ok){if(!G||G.paused||G.phase!=='play'||!AC||!snd)return;const tm=p.team,home=tm===G.A||(tm.human&&!G.A.human),t=AC.currentTime;
+function skillReact(p,ok){if(!G||!G.teams.includes(p.team)||G.paused||G.phase!=='play'||!AC||!snd)return;const tm=p.team,home=tm===G.A||(tm.human&&!G.A.human),t=AC.currentTime;
   if(ok){hooks.crowdMood(tm,2);G.ex=Math.max(G.ex,.6);if(SB.cheer){const r=sbPlay('cheer',0,{rate:1.05+rnd()*.1,off:.4+rnd(),dur:2,pan:tm===G.A?-.25:.3});if(r){r.g.gain.setValueAtTime(0,t);r.g.gain.linearRampToValueAtTime(home?.4:.22,t+.15);r.g.gain.exponentialRampToValueAtTime(.001,t+1.9)}}
-    for(let i=0;i<(home?5:3);i++)setTimeout(shout,rnd()*700);if(rnd()<.5)setTimeout(()=>G&&G.phase==='play'&&boo(),500);if(G.skTxt&&G.skTxt.p===p)G.skTxt.txt+=home?' · Olé !':' · Olé';}
+    for(let i=0;i<(home?5:3);i++)apres(rnd()*.7,shout);if(rnd()<.5)apres(.5,()=>G.phase==='play'&&boo());if(G.skTxt&&G.skTxt.p===p)G.skTxt.txt+=home?' · Olé !':' · Olé';}
   else{hooks.crowdMood(other(tm),2);if(rnd()<.6)claps()}}
 function claps(){if(!AC||!snd)return;const t0=AC.currentTime;[0,.45,.9,1.12,1.34,2.2,2.65,3.1,3.32,3.54].forEach(d=>{const g=noise(t0+d,.08,2200,.7,0,'highpass');if(g){g.gain.setValueAtTime(.22,t0+d);g.gain.exponentialRampToValueAtTime(.001,t0+d+.07)}});
   [1.6,3.8].forEach(d=>{const g=noise(t0+d,.35,320,1.5);if(g){g.gain.setValueAtTime(0,t0+d);g.gain.linearRampToValueAtTime(.25,t0+d+.05);g.gain.exponentialRampToValueAtTime(.001,t0+d+.32)}})}
@@ -245,4 +261,4 @@ function claps(){if(!AC||!snd)return;const t0=AC.currentTime;[0,.45,.9,1.12,1.34
 export function setSnd(v){ snd = v; return v; }
 export function setVoiceOn(v){ voiceOn = v; return v; }
 
-export { crowdBoost, crowdDyn, AC, snd, crowd, NB, audio, REV, bus, noise, VOW, choir, clapAt, shout, sfxKick, sfxPost, whistle, cheer, crowdOn, SB, loadSB, sbReady, sbPlay, crowdOnSynth, audioWake, crowdUpd, voiceOn, frVoice, frVoice2, pickVoice, pick, hush, VOX, voxLoad, VXP, voxSeg, voxBuf, voxStop, voxBusy, comBusy, voxSay, say, COMLAST, pickN, NUMW, scoreLine, minute, consult, com, gctx, statLine, comNarr, comPass, ooh, drum, drums, CHANTS, chant, chantOld, horn, boo, attackSwell, swell, skillReact, claps };
+export { AA, apres, sonTick, sonPause, sonRaz, sonDort, crowdBoost, crowdDyn, AC, snd, crowd, NB, audio, REV, bus, noise, VOW, choir, clapAt, shout, sfxKick, sfxPost, whistle, cheer, crowdOn, SB, loadSB, sbReady, sbPlay, crowdOnSynth, audioWake, crowdUpd, voiceOn, frVoice, frVoice2, pickVoice, pick, hush, VOX, voxLoad, VXP, voxSeg, voxBuf, voxStop, voxBusy, comBusy, voxSay, say, COMLAST, pickN, NUMW, scoreLine, minute, consult, com, gctx, statLine, comNarr, comPass, ooh, drum, drums, CHANTS, chant, chantOld, horn, boo, attackSwell, swell, skillReact, claps };

@@ -7,7 +7,7 @@ import { benchName, cd, flag } from '../data/teams.js';
 import { fkSim } from '../physics/ball.js';
 import { cycleTac } from '../ai/tactical.js';
 import { CH, CW, DPR, R3, ctx, cv, libere3D, resize } from '../rendering/scene.js';
-import { AC, audio, audioWake, crowd, crowdOn, hush, pick, setSnd, setVoiceOn, snd, voiceOn } from '../audio/soundEngine.js';
+import { audio, audioWake, crowdOn, sonDort, sonPause, hush, pick, setSnd, setVoiceOn, snd, voiceOn } from '../audio/soundEngine.js';
 import { padPressed, refSummary } from '../core/referee.js';
 
 /* noms lus par des modules de couche inférieure via state.hooks (accès paresseux : pas de dépendance circulaire) */
@@ -112,8 +112,8 @@ function box(html){const bx=$('#box'),ov=$('#ov'),h=$('#match').classList.contai
 new MutationObserver(()=>document.body.classList.toggle('modal',!$('#ov').classList.contains('hidden'))).observe(document.getElementById('ov'),{attributes:true,attributeFilter:['class']});
 function togglePause(){
   if(!G||G.phase==='end')return;G.paused=!G.paused;hooks.annuleTous(); // une action en cours ne part pas à la reprise
-  if(G.paused){hush();try{if(crowd&&crowd.out)crowd.out.gain.setTargetAtTime(.25,AC.currentTime,.3)}catch(e){}box(`<h2>Pause</h2><p class="keys">${G.A.T.n} ${G.A.score} - ${G.B.score} ${G.B.T.n} · ${hooks.clk()}</p>${G.padMsg?`<p class="keys">🎮 ${G.padMsg}</p>`:''}<div class="btns"><button class="pri" data-a="resume">Reprendre</button><button data-a="restart">Recommencer</button>${G.teams.some(t=>t.human&&t.subs<5&&t.bench&&t.bench.length)?'<button data-a="subm">Changement</button>':''}<button data-a="quitq">Quitter le match</button></div>`);$('#box button').focus()}
-  else{hooks.padReprise();audioWake(true);$('#ov').classList.add('hidden');if(document.activeElement)document.activeElement.blur();for(const k in K)K[k]=false;for(const k in E)E[k]=false;for(const o of[U,BREF])for(const k in o)delete o[k];G.padInit=0;if(G.rpS){G.rpS.pb=true;G.rpS.el=Math.min(G.rpS.el,.2)}}
+  if(G.paused){hush();sonPause(true);box(`<h2>Pause</h2><p class="keys">${G.A.T.n} ${G.A.score} - ${G.B.score} ${G.B.T.n} · ${hooks.clk()}</p>${G.padMsg?`<p class="keys">🎮 ${G.padMsg}</p>`:''}<div class="btns"><button class="pri" data-a="resume">Reprendre</button><button data-a="restart">Recommencer</button>${G.teams.some(t=>t.human&&t.subs<5&&t.bench&&t.bench.length)?'<button data-a="subm">Changement</button>':''}<button data-a="quitq">Quitter le match</button></div>`);$('#box button').focus()}
+  else{hooks.padReprise();sonPause(false);audioWake(true);$('#ov').classList.add('hidden');if(document.activeElement)document.activeElement.blur();for(const k in K)K[k]=false;for(const k in E)E[k]=false;for(const o of[U,BREF])for(const k in o)delete o[k];G.padInit=0;if(G.rpS){G.rpS.pb=true;G.rpS.el=Math.min(G.rpS.el,.2)}}
 }
 function showEnd(){
   const A=G.A,B=G.B,po=A.st.po+B.st.po||1,pa=Math.round(A.st.po/po*100);
@@ -156,7 +156,7 @@ $('#tacBtn').addEventListener('click',e=>{e.currentTarget.blur();if(G)cycleTac(G
 $('#vBtn').addEventListener('click',e=>{setVoiceOn(!voiceOn);e.currentTarget.setAttribute('aria-pressed',voiceOn);e.currentTarget.innerHTML=voiceOn?'🎙<span class="lb"> Voix</span>':'🤐<span class="lb"> Sans voix</span>';e.currentTarget.blur();if(!voiceOn)hush()});
 $('#sndBtn').addEventListener('click',e=>{setSnd(!snd);e.currentTarget.setAttribute('aria-pressed',snd);e.currentTarget.innerHTML=snd?'🔊<span class="lb"> Son</span>':'🔇<span class="lb"> Muet</span>';e.currentTarget.blur();audio();crowdOn(snd&&G&&G.phase!=='end')});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&!G.paused&&G.phase!=='end')togglePause()});
-for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,()=>{if(G&&AC&&AC.state!=='running')audioWake(true)},true);
+for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,()=>{if(G&&sonDort())audioWake(true)},true);
 {
   // iOS : seul preventDefault() sur touchstart empêche la loupe et le zoom d'un appui long (pointerdown ne suffit pas)
   $('#match').addEventListener('touchstart',e=>{if(e.cancelable&&e.target.closest('#tc,#wrap>canvas'))e.preventDefault()},{passive:false});
