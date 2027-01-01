@@ -183,3 +183,9 @@ jobs:
       - name: test_cadence_tactique
         if: ${{ !cancelled() }}
         run: node outils/tests/test_cadence_tactique.mjs
+
+      - name: test_camera_corners
+        if: ${{ !cancelled() }}
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: node outils/tests/test_camera_corners.mjs

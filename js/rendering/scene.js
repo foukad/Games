@@ -9,7 +9,7 @@ import { ADBG, HM, MX, b64buf, mxAim, mxPlay, mxUpdate } from '../animation/mixe
 import { PERF } from '../core/perf.js';
 import { BDBG } from '../physics/ball.js';
 import { fuseDecor, hmBuild, hmLibere } from './playerMesh.js';
-import { refCam, rpCam, bcastAim, bcastZoom, bcastZoomStep, bcastSpring, applyShake, restoreShake, shakeWatch } from './camera.js';
+import { refCam, rpCam, bcastAim, bcastZoom, bcastZoomStep, bcastSpring, bcastPose, cornerCadre, applyShake, restoreShake, shakeWatch } from './camera.js';
 
 /* noms lus par des modules de couche inférieure via state.hooks (accès paresseux : pas de dépendance circulaire) */
 provideHooks({
@@ -663,15 +663,16 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
       wxP.geometry.attributes.position.needsUpdate=true}
     const b=G.ball,t=G.time;
     // caméra
-    const cf=G.phase==='goal'&&G.celP&&G.time-G.goalT>.9?G.celP:null;let tx,tz;
+    const cf=G.phase==='goal'&&G.celP&&G.time-G.goalT>.9?G.celP:null;let tx,tz,zc=null;
     if(cf){let sx=cf.x,sy=cf.y,n=1;for(const q of cf.team.pl)if(q!==cf&&dist(q,cf)<4.5){sx+=q.x;sy+=q.y;n++}tx=clamp(sx/n-52.5,-52,52);tz=clamp(sy/n-34,-30,33)}
-    else if(G.spOn&&(G.spOn.type==='corner'||G.spC)&&b.owner&&b.owner.locked){let fx2,fy2;const S=G.spOn;if(S.type==='corner'){fx2=S.tm.dir>0?PW-10:10;fy2=34+(S.y<34?-4:4)}else{const L=G.spC.L;fx2=L.reduce((a,q)=>a+q.x,0)/L.length;fy2=L.reduce((a,q)=>a+q.y,0)/L.length}
+    else if(G.spOn&&G.spOn.type==='corner'&&b.owner&&b.owner.locked)[tx,tz,zc]=cornerCadre(G.spOn,cam.fov,cam.aspect,R3.dm||1,cfg.cam==='near');
+    else if(G.spOn&&G.spC&&b.owner&&b.owner.locked){const L=G.spC.L,fx2=L.reduce((a,q)=>a+q.x,0)/L.length,fy2=L.reduce((a,q)=>a+q.y,0)/L.length;
        tx=clamp(b.x*.45+fx2*.55-52.5,-50,50);tz=clamp(b.y*.45+fy2*.55-34,-33,35)}
      else if(G.thrW&&G.phase==='dead'||G.spType==='throw'&&b.owner&&b.owner.locked){const th=G.thrW&&G.phase==='dead'?G.thrW:{x:b.x,y:b.y},inw=th.y<34?1:-1;tx=clamp(th.x-52.5,-48,48);tz=clamp(th.y+inw*2.2-34,-31,33.5)}
      else{[tx,tz]=bcastAim(b)}
-    {const thr=!cf&&(G.thrW&&G.phase==='dead'||G.spType==='throw'&&b.owner&&b.owner.locked),bs=Math.hypot(b.vx,b.vy),gx=Math.min(b.x,PW-b.x);let zt=thr?.6:G.spOn&&G.spOn.type==='corner'?1:bcastZoom(b);if(G.phase==='walk'||G.phase==='goal'||G.phase==='sub')zt=1;R3.zm=bcastZoomStep(R3.zm,zt,dt,thr);const zb=thr&&tz>10?7:0;R3.zb=(R3.zb||0)+(zb-(R3.zb||0))*Math.min(1,dt*1.6)}
+    {const thr=!cf&&(G.thrW&&G.phase==='dead'||G.spType==='throw'&&b.owner&&b.owner.locked),bs=Math.hypot(b.vx,b.vy),gx=Math.min(b.x,PW-b.x);let zt=thr?.6:zc||(G.spOn&&G.spOn.type==='corner'?1:bcastZoom(b));if(G.phase==='walk'||G.phase==='goal'||G.phase==='sub')zt=1;R3.zm=bcastZoomStep(R3.zm,zt,dt,thr);const zb=thr&&tz>10?7:0;R3.zb=(R3.zb||0)+(zb-(R3.zb||0))*Math.min(1,dt*1.6)}
     {const cs=R3.cs||(R3.cs={vx:0,vz:0}),w=cf?2:G.phase==='walk'?1.3:2.5;bcastSpring(tgt,cs,tx,tz,w,Math.min(dt,.1))}
-    {const dm=R3.dm||1,dh=dm>1.05?dm*1.4:dm;const zm=R3.zm||1;if(cfg.cam==='near'){cam.position.set(tgt.x*.92,10.5*dh*(.35+.65*zm),tgt.z*(.5+.4*(1-zm))+29*dm*zm+(R3.zb||0));cam.lookAt(tgt.x,.8,tgt.z-(tgt.z<-20?3:1))}else{const zt2=.5+.5*zm;cam.position.set(tgt.x*.9,14.5*dh*zt2,tgt.z*.45+42*dm*zt2);cam.lookAt(tgt.x,.8,tgt.z-(tgt.z<-20?4:1.5))}}
+    bcastPose(cam,tgt.x,tgt.z,R3.zm||1,R3.dm||1,cfg.cam==='near',R3.zb||0);
     if(cf&&G.time-G.goalT>1.1){const e=G.time-G.goalT-1.1;if(!G.ccp){G.ccp=cam.position.clone();G.cca=Math.atan2(cam.position.x-tgt.x,cam.position.z-tgt.z);G.ccs=tgt.x>0?-1:1;G.ccl=new T.Vector3(tgt.x,.8,tgt.z)}
       const r=Math.max(5.4,11-e*1.5),hh=Math.max(1.85,3.8-e*.42),a=G.cca+Math.min(e*.2,.85)*G.ccs,px=clamp(tgt.x+Math.sin(a)*r,-56,56),pz=clamp(tgt.z+Math.cos(a)*r,-36.5,37);const k=Math.min(1,dt*2);
       G.ccp.x+=(px-G.ccp.x)*k;G.ccp.y+=(hh-G.ccp.y)*k;G.ccp.z+=(pz-G.ccp.z)*k;const k2=Math.min(1,dt*3.5);G.ccl.x+=(tx+52.5-52.5-G.ccl.x)*k2;G.ccl.y+=(1.25-G.ccl.y)*k;G.ccl.z+=(tz-G.ccl.z)*k2;cam.position.copy(G.ccp);cam.lookAt(G.ccl)}

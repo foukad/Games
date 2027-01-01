@@ -60,6 +60,21 @@ function bcastZoom(b){const bs=Math.hypot(b.vx,b.vy),tm=b.owner?b.owner.team:b.l
 /* lissage du zoom : on recule vite (on ne doit pas rater le receveur), on resserre lentement */
 function bcastZoomStep(cur,zt,dt,fast){if(cur==null)return zt;const r=zt>cur?(fast?1.6:1.9):(fast?1.6:.75);return cur+(zt-cur)*(1-Math.exp(-r*dt))}
 
+/* place la caméra de match pour un point visé (tx, tz) et un zoom zm ; near : vue proche, dm : recul des écrans étroits, zb : recul des touches */
+function bcastPose(cam,tx,tz,zm,dm,near,zb){const dh=dm>1.05?dm*1.4:dm;
+  if(near){cam.position.set(tx*.92,10.5*dh*(.35+.65*zm),tz*(.5+.4*(1-zm))+29*dm*zm+zb);cam.lookAt(tx,.8,tz-(tz<-20?3:1))}
+  else{const k=.5+.5*zm;cam.position.set(tx*.9,14.5*dh*k,tz*.45+42*dm*k);cam.lookAt(tx,.8,tz-(tz<-20?4:1.5))}}
+
+/* corner : cadre le plus serré qui contient le tireur, le ballon et la zone de réception (de la ligne de but à 12 m, 7 m de part et d'autre de l'axe).
+   Au tactile, le tireur reste près du milieu, hors des boutons posés dans le coin de l'écran. Rend [tx, tz, zoom]. Calculé une fois par corner et par format d'écran, sur une caméra à part. */
+const CCAD=typeof THREE!=='undefined'?{cam:new THREE.PerspectiveCamera(),v:new THREE.Vector3(),s:null,k:'',r:null}:null;
+function cornerCadre(S,fov,aspect,dm,near){const k=[fov,aspect,dm,near].join();if(CCAD.s===S&&CCAD.k===k)return CCAD.r;
+  const{cam,v}=CCAD,sg=S.x>52.5?1:-1,sy=S.y>34?1:-1,gx=sg*52.5,bz=S.y-34;cam.fov=fov;cam.aspect=aspect;cam.updateProjectionMatrix();
+  const P=[];for(const h of[0,1.9])P.push([gx+sg*.7,h,bz+sy*.7],[gx,h,-7],[gx,h,7],[gx-sg*12,h,-7],[gx-sg*12,h,7]);
+  const ecart=(tx,tz,z)=>{bcastPose(cam,tx,tz,z,dm,near,0);cam.updateMatrixWorld();let m=0;for(const[i,p]of P.entries()){v.set(p[0],p[1],p[2]).applyMatrix4(cam.matrixWorldInverse);if(v.z>-1)return 9;v.applyMatrix4(cam.projectionMatrix);m=Math.max(m,Math.abs(v.x)/(hooks.TOUCH&&i%5===0?.45:.9),v.y>0?v.y/.8:-v.y/.86)}return m};
+  let r=null,best=9;for(let z=.88;z<2.01&&best>1;z+=.06)for(let tx=34;tx<=52;tx+=2)for(let tz=-34;tz<=34;tz+=2){const e=ecart(sg*tx,tz,z);if(e<best){best=e;r=[sg*tx,tz,z]}}
+  CCAD.s=S;CCAD.k=k;return CCAD.r=r}
+
 /* ---------- secousses ---------- */
 const SH={a:0,d:1,t:1,ph:[0,0,0,0]},SV=typeof THREE!=='undefined'?{p:new THREE.Vector3(),q:new THREE.Quaternion(),on:false}:null;
 function triggerCameraShake(intensity,duration){const I=clamp(+intensity||0,0,1),d=Math.max(.05,+duration||.3);
@@ -79,4 +94,4 @@ function shakeWatch(){const b=G.ball;if(!b)return;
 
 provideHooks({ get triggerCameraShake() { return triggerCameraShake; } });
 
-export { tmpV, refCam, rpCam, spring, bcastSpring, bcastAim, bcastZoom, bcastZoomStep, triggerCameraShake, applyShake, restoreShake, shakeWatch };
+export { tmpV, refCam, rpCam, spring, bcastSpring, bcastAim, bcastZoom, bcastZoomStep, bcastPose, cornerCadre, triggerCameraShake, applyShake, restoreShake, shakeWatch };
