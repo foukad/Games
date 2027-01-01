@@ -3,7 +3,7 @@ import { hooks, provideHooks } from '../core/state.js';
 import { $, clamp, dist, rnd } from '../core/utils.js';
 import { GY0, GY1, PH, PW } from '../config/constants.js';
 import { G, cfg, ctlP } from '../core/state.js';
-import { cd, hx } from '../data/teams.js';
+import { FLG, cd, hx } from '../data/teams.js';
 import { gkBras, hmAnchor, hmIK } from '../animation/ik.js';
 import { ADBG, HM, MX, b64buf, mxAim, mxPlay, mxUpdate } from '../animation/mixer.js';
 import { PERF } from '../core/perf.js';
@@ -283,7 +283,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
   const tifoEnd=tm=>tifoPix(160,60,(c,w,h)=>{const a=tm.sh,b=tm.so&&tm.so!==tm.sh?tm.so:'#ffffff';for(let i=0;i<8;i++){c.fillStyle=i%2?b:a;c.fillRect(i*w/8,0,w/8+1,h)}c.fillStyle=a;c.beginPath();c.arc(w/2,h/2,h*.46,0,7);c.fill();c.strokeStyle=b;c.lineWidth=4;c.stroke();
     c.fillStyle=b;c.font='bold '+(h*.36|0)+'px Arial Black,Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(tm.T.c,w/2,h*.52)});
   const TIF={far:tifoFar,A:tifoEnd(G.A),B:tifoEnd(G.B)};
-  const flagSpots=[];
+  const flagSpots=[];let flagDu=0; // un drapeau est porté par un vrai supporter : tiré chez un neutre, il passe au supporter suivant
   function stand(cx,cy,rotY,L){
     const g=new T.Group();g.position.copy(W(cx,cy,0));g.rotation.y=rotY;sc.add(g);const sk=standTeam||'far',tif=TIF[sk];
     const tier=(d0,d1,y0,y1)=>{const D=d1-d0,H=y1-y0,len=Math.hypot(D,H);const m=new T.Mesh(new T.PlaneGeometry(L,len),new T.MeshLambertMaterial({map:seat}));m.rotation.x=-Math.atan2(D,H);m.position.set(0,(y0+y1)/2,-(d0+d1)/2);m.receiveShadow=true;g.add(m);
@@ -298,7 +298,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
         const sz=rnd()<.06?.78+rnd()*.08:.9+rnd()*.2;fanFx.push(fanTeam,ultra,!standTeam&&!ultra&&rnd()<.7?1:standTeam&&!ultra&&rnd()<.3?1:0,sz);
         fanR.push(rnd(),rnd(),rnd(),rnd());
         const tu=(x+L/2)/L,tv=(d-1)/30,tc=tif(sk==='B'?1-tu:tu,1-tv);fanTf.push(tc[0],tc[1],tc[2],1);
-        if(ultra&&rnd()<.035)flagSpots.push({g,x:v.x,y:v.y,z:v.z,t:fanTeam});else if(!standTeam&&rnd()<.0035)flagSpots.push({g,x:v.x,y:v.y,z:v.z,t:fanTeam||1})}}};
+        if(ultra&&rnd()<.035)flagSpots.push({g,x:v.x,y:v.y,z:v.z,t:fanTeam});else if(!standTeam){if(rnd()<.0035)flagDu++;if(flagDu&&fanTeam){flagDu--;flagSpots.push({g,x:v.x,y:v.y,z:v.z,t:fanTeam})}}}}};
     tier(1,15,1.2,9.5);
     const walk=new T.Mesh(new T.BoxGeometry(L,.3,2.5),conc);walk.position.set(0,9.6,-16.2);g.add(walk);
     const band=new T.Mesh(new T.BoxGeometry(L,1.6,.5),new T.MeshBasicMaterial({map:led}));band.position.set(0,11,-17.4);g.add(band);
@@ -331,18 +331,28 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
   {const p=fg.attributes.position.array,v=new T.Vector3();for(let i=0;i<p.length/3;i++){const gr=fanX[i];v.set(p[i*3],p[i*3+1],p[i*3+2]);gr.updateMatrixWorld();v.applyMatrix4(gr.matrixWorld);p[i*3]=v.x;p[i*3+1]=v.y;p[i*3+2]=v.z;fanBase[i]=v.y}}
   const FA=(n,a,k)=>fg.setAttribute(n,new T.Float32BufferAttribute(a,k));FA('skin',fanSk,3);FA('hair',fanHr,3);FA('scarf',fanSc,1);FA('cl',fanCl,3);FA('pn',fanPn,3);FA('fx',fanFx,4);FA('rr',fanR,4);FA('tf',fanTf,4);
   // drapeaux agités dans les tribunes
-  {const fl=[],uv=[],ph=[],idx=[],tex=ctex(256,128,(c,w,h)=>{for(const[k,tm]of[[0,G.A],[1,G.B]]){const a=tm.sh,b=tm.so&&tm.so!==tm.sh?tm.so:'#ffffff';const x0=k*w/2;c.fillStyle=a;c.fillRect(x0,0,w/2,h);c.fillStyle=b;c.fillRect(x0+w/6,0,w/6,h);c.fillStyle=a;c.beginPath();c.arc(x0+w/4,h/2,h*.2,0,7);c.fill()}},1,1);
+  /* sélections : le vrai drapeau du pays (SVG de teams.js), à ses proportions ; clubs : fanion aux couleurs du maillot. Une seule toile pour les deux camps,
+     chaque moitié bordée de FB pixels de sa propre couleur pour que les versions réduites de la texture ne mélangent pas les deux drapeaux */
+  {const FW=tv||ECO()?256:512,FH=FW*3/4,FB=8,FL=FW*2+FB*4,X0=k=>FB+k*(FW+FB*2),nat=[G.A,G.B].map(tm=>!tm.T.club&&FLG[tm.T.c]),RF=nat.map(n=>{const q=n&&/viewBox="[\d.]+ [\d.]+ ([\d.]+) ([\d.]+)"/.exec(n);return q?q[1]/q[2]:2.2/1.4});
+    const fanion=(c,k)=>{const tm=k?G.B:G.A,a=tm.sh,b=tm.so&&tm.so!==tm.sh?tm.so:'#ffffff',x0=X0(k);c.fillStyle=a;c.fillRect(x0-FB,0,FW+FB*2,FH);c.fillStyle=b;c.fillRect(x0+FW/3,0,FW/3,FH);c.fillStyle=a;c.beginPath();c.arc(x0+FW/2,FH/2,FH*.2,0,7);c.fill()};
+    const fl=[],uv=[],ph=[],idx=[],tex=ctex(FL,FH,c=>{for(const k of[0,1])if(!nat[k])fanion(c,k)});
     const v=new T.Vector3(),R=new T.Vector3();let n=0;
-    for(const s of flagSpots){v.set(s.x,s.y,s.z);s.g.updateMatrixWorld();v.applyMatrix4(s.g.matrixWorld);R.set(1,0,0).applyQuaternion(s.g.quaternion);const W2=2.2,H2=1.4,top=v.y+2.9,p0=rnd()*6.3,u0=s.t===2?.5:0;
-      for(let j=0;j<=4;j++)for(let i=0;i<=8;i++){const a=i/8,b=j/4;fl.push(v.x+R.x*a*W2,top-b*H2,v.z+R.z*a*W2);uv.push(u0+a*.5,1-b);ph.push(p0,a)}
+    for(const s of flagSpots){v.set(s.x,s.y,s.z);s.g.updateMatrixWorld();v.applyMatrix4(s.g.matrixWorld);R.set(1,0,0).applyQuaternion(s.g.quaternion);const k=s.t===2?1:0,H2=nat[k]?1.5:1.4,W2=H2*RF[k],top=v.y+2.9,p0=rnd()*6.3,u0=X0(k)/FL;
+      for(let j=0;j<=4;j++)for(let i=0;i<=8;i++){const a=i/8,b=j/4;fl.push(v.x+R.x*a*W2,top-b*H2,v.z+R.z*a*W2);uv.push(u0+a*FW/FL,1-b);ph.push(p0,a)}
       for(let j=0;j<4;j++)for(let i=0;i<8;i++){const q=n+j*9+i;idx.push(q,q+9,q+1,q+1,q+9,q+10)}n+=45;
       fl.push(v.x-.03,v.y-.2,v.z,v.x+.03,v.y-.2,v.z,v.x+.03,top+.1,v.z,v.x-.03,top+.1,v.z);uv.push(0,0,0,0,0,0,0,0);ph.push(p0,-1,p0,-1,p0,-1,p0,-1);idx.push(n,n+1,n+2,n,n+2,n+3);n+=4}
     if(n){const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(fl,3));ge.setAttribute('uv',new T.Float32BufferAttribute(uv,2));ge.setAttribute('ph',new T.Float32BufferAttribute(ph,2));ge.setIndex(idx);
       R3.flagU={uT:{value:0},uM:{value:tex},uEx:{value:0}};
       const fm=new T.ShaderMaterial({uniforms:R3.flagU,side:T.DoubleSide,vertexShader:`attribute vec2 ph;uniform float uT,uEx;varying vec2 vU;varying float vP,vS;void main(){vec3 p=position;vU=uv;vP=ph.y;float a=max(ph.y,0.);float sw=sin(uT*(1.3+uEx)+ph.x)*(.5+uEx*.6);
         p.z+=sin(uT*5.+ph.x-a*6.)*a*.35+sw*a*.9;p.x+=sw*a*.15;p.y+=cos(uT*1.3+ph.x)*a*.2*uEx;vS=.75+.25*cos(uT*5.+ph.x-a*6.);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-        fragmentShader:`uniform sampler2D uM;varying vec2 vU;varying float vP,vS;void main(){if(vP<0.){gl_FragColor=vec4(.25,.25,.25,1.);return;}gl_FragColor=vec4(texture2D(uM,vU).rgb*vS*.9,1.);}`});
-      const mesh=new T.Mesh(ge,fm);mesh.frustumCulled=false;sc.add(mesh)}}
+        fragmentShader:`uniform sampler2D uM;varying vec2 vU;varying float vP,vS;void main(){if(vP<0.){gl_FragColor=vec4(.25,.25,.25,1.);return;}gl_FragColor=vec4(texture2D(uM,vU).rgb*vS*.9,1.);
+#include <colorspace_fragment>
+}`});
+      const mesh=new T.Mesh(ge,fm),U=R3.flagU;mesh.frustumCulled=false;sc.add(mesh);
+      // le navigateur dessine un SVG en différé : les drapeaux apparaissent quand les deux sont prêts
+      let att=nat.filter(Boolean).length;mesh.visible=!att;nat.forEach((svg,k)=>{if(!svg)return;const im=new Image(),fini=bon=>{if(R3.flagU!==U)return;const c=tex.canvas.getContext('2d'),x0=X0(k);
+          if(bon){c.drawImage(im,x0,0,FW,FH);c.drawImage(tex.canvas,x0,0,1,FH,x0-FB,0,FB,FH);c.drawImage(tex.canvas,x0+FW-1,0,1,FH,x0+FW,0,FB,FH)}else fanion(c,k);if(!--att){tex.needsUpdate=true;mesh.visible=true}};
+        im.onload=()=>fini(true);im.onerror=()=>fini(false);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('<svg ','<svg width="'+FW+'" height="'+FH+'" '))})}}
   // atlas des poses : rendu du modèle humain (marqueurs de couleur + ombrage)
   const NC=16;let fanAtlas=null,fanShade=null;
   if(MX.ok){try{const mkRT=()=>{const r=new T.WebGLRenderTarget(NC*128,256);r.texture.generateMipmaps=true;r.texture.minFilter=T.LinearMipmapLinearFilter;r.texture.anisotropy=4;return r};const RT=mkRT(),RS=mkRT();const s2=new T.Scene(),cam2=new T.OrthographicCamera(-.6,.6,2,-.4,-10,10);cam2.position.set(0,0,5);
