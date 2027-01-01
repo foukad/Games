@@ -179,3 +179,7 @@ jobs:
         env:
           CHROME: ${{ steps.chrome.outputs.chrome-path }}
         run: node outils/tests/test_nav_manette.js
+
+      - name: test_cadence_tactique
+        if: ${{ !cancelled() }}
+        run: node outils/tests/test_cadence_tactique.mjs

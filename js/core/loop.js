@@ -362,7 +362,7 @@ if(b.owner)b.owner.team.st.po+=dt;
   G.chantT-=dt;if(G.chantT<=0){G.chantT=10+rnd()*7;const r=rnd();if(r<.16)G.wave=-14;else if(r<.7)chant();else if(r<.85)drums();else if(G.ex<.4)claps()}
   if(first){G.shT=(G.shT||3)-dt;if(G.shT<=0){G.shT=.6+rnd()*(2.6-G.ex*1.8);shout()}}
   if(first&&b.owner&&G.time-G.lastCom>9){const o=b.owner,ax=o.team.dir>0?o.x:PW-o.x;com(ax>72?'box':'idle',{tm:o.team,p:o})}
-  if(first&&((G.tacT=(G.tacT||0)-dt)<=0)){G.tacT=2;for(const tm of G.teams)aiTac(tm)}
+  if((G.tacT=(G.tacT||0)-dt)<=0){G.tacT=2;for(const tm of G.teams)aiTac(tm)}
   const tp=PERF.on?performance.now():0;think();
   for(const tm of G.teams)for(const p of tm.pl)if(!isCtrl(p))aiPlayer(p,dt);if(PERF.on)PERF.add('ia',tp);
   for(const[tm,map,,s=0]of G.ctl)if(!(tm.abs&(s+1)))poste(tm,map,dt,first,s);
