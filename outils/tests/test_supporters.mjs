@@ -27,4 +27,7 @@ for(const c of['A','B']){const G=calme(),tm=G[c],op=G[T(c,'B','A')];G.phase='pla
   L.crowdMood(op,2);tm.svT=G.time;L.crowdTick();ok(hum()===T(c,'622','262'),`arrêt du gardien de ${c} : son camp applaudit, l'autre est déçu`,hum());
   for(let i=0;i<120*7;i++){G.time+=h;L.crowdTick()}ok(hum()==='000',`arrêt du gardien de ${c} : retour au calme`,hum())}
 for(const[a,b,v]of[[2,1,'346'],[0,1,'436'],[1,1,'000']]){const G=calme();G.pk=null;G.half=2;G.cm.A.m=G.cm.B.m=G.cm.N.m=0;G.A.score=a;G.B.score=b;G.runObj=null;L.endPeriod();ok(G.phase==='end'&&hum()===v,`fin de match ${a}-${b} : chaque camp réagit au résultat`,hum())}
+/* égalité en coupe : la séance de tirs au but, tirée par showEnd, désigne le camp qui fête */
+{const vus={};for(let g=1;g<=12;g++){graine(g);const G=calme();G.pk=null;G.half=4;G.cm.A.m=G.cm.B.m=G.cm.N.m=0;G.A.score=G.B.score=1;G.run=true;G.runObj={ko:true,sched:[[[0,1]]],round:0};L.endPeriod();
+  const t=G.runT;if(G.phase!=='end'||!t){ok(false,'tirs au but joués');break}const c=t[0]>t[1]?'A':'B';if(!vus[c]){vus[c]=1;ok(hum()===T(c,'346','436'),`tirs au but gagnés par ${c} : son camp fête`,t.join('-')+', '+hum())}}ok(vus.A&&vus.B,'tirs au but : les deux vainqueurs essayés')}
 fin();
