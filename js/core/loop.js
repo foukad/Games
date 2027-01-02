@@ -138,7 +138,7 @@ function endPeriod(){const b=G.ball;b.owner=null;G.pen=null;G.waitSaid=0;
     G.next=()=>{for(const t of G.teams)t.dir*=-1;kickoff(other(G.first))}}
   else if(G.half===3||prolong()){const d=G.half===2;G.t=finP();G.half++;G.phase='half';G.phaseT=3;const sc=`${G.A.T.n} ${G.A.score} - ${G.B.score} ${G.B.T.n}`;banner(d?'Prolongation':'Mi-temps de la prolongation',sc,2.8);whistle(2,.3);say(d?'Égalité à la fin du temps réglementaire, on va jouer la prolongation !':'On change de côté pour les quinze dernières minutes.',1,1);
     G.next=()=>{for(const t of G.teams)t.dir*=-1;kickoff(d?G.first:other(G.first))}}
-  else{G.phase='end';whistle(3,.35);com('end');G.ex=.8;showEnd()}}
+  else{G.phase='end';whistle(3,.35);com('end');G.ex=.8;finFoule();showEnd()}}
 function addT(){const n=clamp(Math.round(1+G.stop+rnd()*1.2),1,6);G.stop=0;banner('Temps additionnel',`+${n} min`,2);return n}
 function clkS(){const m=G.t/G.dur*90,f=x=>{const s=Math.floor(x*60);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};if(G.half===1&&m>=45)return '45:00 +'+f(m-45).replace(/^0/,'');if(G.half>2){const e=finP()/G.dur*90;return m>=e?Math.round(e)+':00 +'+f(m-e).replace(/^0/,''):f(m)}if(m>=90)return '90:00 +'+f(m-90).replace(/^0/,'');return f(m)}
 function clk(){const m=G.t/G.dur*90;if(G.half===1&&m>=45)return "45'+"+(Math.floor(m-45)+1);if(G.half>2){const e=finP()/G.dur*90;return m>=e?Math.round(e)+"'+"+(Math.floor(m-e)+1):Math.floor(m)+"'"}if(m>=90)return "90'+"+(Math.floor(m-90)+1);return Math.floor(m)+"'"}
@@ -202,10 +202,14 @@ function crowdNeutre(){const c=G.cm.N,a=G.cm.A.m,b=G.cm.B.m,y=v=>a===v||b===v,m=
   if(c.t0!==G.time){c.w=G.time-c.t0;c.pm=c.m;c.t0=G.time}c.m=m}
 /* penalty manqué ou arrêté : déception d'un côté, joie de l'autre */
 function penRate(){const a=G.pk;G.pk=null;if(!a)return;crowdMood(a,2,1);crowdMood(other(a),3,1);G.ex=1;if(G.time-(G.lastSave??-9)>.5&&G.phase==='play')ooh()}
+/* fin du match : le camp vainqueur fête, l'autre est abattu, les neutres applaudissent. L'image se fige derrière le panneau : la réaction est déjà lancée */
+function finFoule(){const d=G.A.score-G.B.score;if(!d)return;const w=d>0?G.A:G.B;crowdMood(w,3,1);crowdMood(other(w),4,1);for(const k in G.cm)G.cm[k].t0-=2}
 function crowdTick(){const b=G.ball,o=b.owner,pen=!!(G.pen&&o&&o.locked);
   if(pen)G.pk=G.pen.team;else if(G.pk){if(o&&o.team===G.pk)G.pk=null;else if(o||b.kicker&&b.kicker.team!==G.pk)penRate()}
   for(const tm of G.teams){const c=G.cm[tm===G.A?'A':'B'],el=G.time-c.t0;
-  if(c.m===2&&el>3.8||c.m===5&&el>3.5||c.m===4&&el>8&&G.phase!=='goal'||c.m===3&&el>9&&G.phase!=='goal')crowdMood(tm,0,1);
+  /* arrêt du gardien : son camp applaudit (l'autre est déjà déçu) */
+  if(tm.svT!==c.sv){c.sv=tm.svT;if(c.m<2)crowdMood(tm,6,1)}
+  if(c.m===6&&el>5||c.m===2&&el>3.8||c.m===5&&el>3.5||c.m===4&&el>8&&G.phase!=='goal'||c.m===3&&el>9&&G.phase!=='goal')crowdMood(tm,0,1);
   const ax=o&&o.team===tm?(tm.dir>0?o.x:PW-o.x):0;if(c.m===0&&ax>74&&G.phase==='play')crowdMood(tm,1);else if(c.m===1&&!pen&&!G.pk&&(ax<60||G.phase!=='play')&&el>1.5)crowdMood(tm,0)}}
 function goal(tm){
   if(G.phase!=='play'||G.time-(G.goalT??-9)<2)return;if(G.adv&&tm!==G.adv.att){advBack();return}G.adv=null;
@@ -300,7 +304,7 @@ function newGK(tm,old){const L=tm.pl.filter(q=>q!==G.meP),c=(tm.subReq&&L.includ
   else{if(R3.ok&&R3.rebuild)R3.rebuild(c);banner('Gardien exclu',`${nm} met les gants · ${tm.T.n}`,2.2)}
   if(tm.ctrl2===c)tm.ctrl2=null;if(tm.ctrl===c){tm.ctrl=null;switchCtrl(tm,false)}}
 /* match arrêté : défaite sur tapis vert 3-0, sauf écart déjà supérieur en faveur de l'adversaire */
-function abandon(tm){const o=other(tm),b=G.ball;if(o.score-tm.score<3){o.score=3;tm.score=0}G.forf=tm;b.owner=null;b.vx=b.vy=b.vz=0;clearPen();G.next=null;G.phase='end';whistle(3,.35);com('end');showEnd()}
+function abandon(tm){const o=other(tm),b=G.ball;if(o.score-tm.score<3){o.score=3;tm.score=0}G.forf=tm;b.owner=null;b.vx=b.vy=b.vz=0;clearPen();G.next=null;G.phase='end';whistle(3,.35);com('end');finFoule();showEnd()}
 function offsideSet(p){const tm=p.team,opp=other(tm),d=tm.dir,b=G.ball,xs=opp.pl.map(o=>d>0?o.x:PW-o.x).sort((a,c)=>c-a),line=xs.length>1?xs[1]:0,bA=d>0?b.x:PW-b.x;
   return tm.pl.filter(m=>{if(m===p)return false;const a=d>0?m.x:PW-m.x;return a>52.5&&a>bA+.3&&a>line+.3})}
 function offside(p){{const R=G.ref;if(R&&!R.apply){if(R.role==='line'&&R.kk&&refAskOff(p,true))return;if((R.role==='var'&&rnd()<.45||R.role==='main'&&rnd()<.3)&&R.kk){const m=R.kk.mg.get(p);if(m!=null&&m<1.6){R.miss.push({type:'off',t:R.kk.t,tm:p.team,p,mg:m,line:R.kk.line,x:p.x,y:p.y});R.kk=null;G.ball.offs=null;return'go'}}}}
