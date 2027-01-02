@@ -298,7 +298,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
         const sz=rnd()<.06?.78+rnd()*.08:.9+rnd()*.2;fanFx.push(fanTeam,ultra,!standTeam&&!ultra&&rnd()<.7?1:standTeam&&!ultra&&rnd()<.3?1:0,sz);
         fanR.push(rnd(),rnd(),rnd(),rnd());
         const tu=(x+L/2)/L,tv=(d-1)/30,tc=tif(sk==='B'?1-tu:tu,1-tv);fanTf.push(tc[0],tc[1],tc[2],1);
-        if(ultra&&rnd()<.035)flagSpots.push({g,x:v.x,y:v.y,z:v.z,t:fanTeam});else if(!standTeam){if(rnd()<.0035)flagDu++;if(flagDu&&fanTeam){flagDu--;flagSpots.push({g,x:v.x,y:v.y,z:v.z,t:fanTeam})}}}}};
+        if(ultra&&rnd()<.035)flagSpots.push({g,x:v.x,y:v.y,z:v.z,t:fanTeam,u:1,i:fanSc.length-1});else if(!standTeam){if(rnd()<.0035)flagDu++;if(flagDu&&fanTeam){flagDu--;flagSpots.push({g,x:v.x,y:v.y,z:v.z,t:fanTeam,u:0,i:fanSc.length-1})}}}}};
     tier(1,15,1.2,9.5);
     const walk=new T.Mesh(new T.BoxGeometry(L,.3,2.5),conc);walk.position.set(0,9.6,-16.2);g.add(walk);
     const band=new T.Mesh(new T.BoxGeometry(L,1.6,.5),new T.MeshBasicMaterial({map:led}));band.position.set(0,11,-17.4);g.add(band);
@@ -329,19 +329,25 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
   const nb=new T.Mesh(new T.BoxGeometry(124,3,8),wallM);nb.position.copy(W(52.5,PH+13,1.5));sc.add(nb);
   const fg=new T.BufferGeometry();fg.setAttribute('position',new T.Float32BufferAttribute(fanPos,3));fg.setAttribute('color',new T.Float32BufferAttribute(fanCol,3));
   {const p=fg.attributes.position.array,v=new T.Vector3();for(let i=0;i<p.length/3;i++){const gr=fanX[i];v.set(p[i*3],p[i*3+1],p[i*3+2]);gr.updateMatrixWorld();v.applyMatrix4(gr.matrixWorld);p[i*3]=v.x;p[i*3+1]=v.y;p[i*3+2]=v.z;fanBase[i]=v.y}}
+  for(const s of flagSpots)fanTf[s.i*4+3]=2; // porteur de drapeau : debout, mains sur le mât
   const FA=(n,a,k)=>fg.setAttribute(n,new T.Float32BufferAttribute(a,k));FA('skin',fanSk,3);FA('hair',fanHr,3);FA('scarf',fanSc,1);FA('cl',fanCl,3);FA('pn',fanPn,3);FA('fx',fanFx,4);FA('rr',fanR,4);FA('tf',fanTf,4);
   // drapeaux agités dans les tribunes
-  /* sélections : le vrai drapeau du pays (SVG de teams.js), à ses proportions ; clubs : fanion aux couleurs du maillot. Une seule toile pour les deux camps,
-     chaque moitié bordée de FB pixels de sa propre couleur pour que les versions réduites de la texture ne mélangent pas les deux drapeaux */
-  {const FW=tv||ECO()?256:512,FH=FW*3/4,FB=8,FL=FW*2+FB*4,X0=k=>FB+k*(FW+FB*2),nat=[G.A,G.B].map(tm=>!tm.T.club&&FLG[tm.T.c]),RF=nat.map(n=>{const q=n&&/viewBox="[\d.]+ [\d.]+ ([\d.]+) ([\d.]+)"/.exec(n);return q?q[1]/q[2]:2.2/1.4});
-    const fanion=(c,k)=>{const tm=k?G.B:G.A,a=tm.sh,b=tm.so&&tm.so!==tm.sh?tm.so:'#ffffff',x0=X0(k);c.fillStyle=a;c.fillRect(x0-FB,0,FW+FB*2,FH);c.fillStyle=b;c.fillRect(x0+FW/3,0,FW/3,FH);c.fillStyle=a;c.beginPath();c.arc(x0+FW/2,FH/2,FH*.2,0,7);c.fill()};
-    const fl=[],uv=[],ph=[],idx=[],tex=ctex(FL,FH,c=>{for(const k of[0,1])if(!nat[k])fanion(c,k)});
-    const v=new T.Vector3(),R=new T.Vector3();let n=0;
-    for(const s of flagSpots){v.set(s.x,s.y,s.z);s.g.updateMatrixWorld();v.applyMatrix4(s.g.matrixWorld);R.set(1,0,0).applyQuaternion(s.g.quaternion);const k=s.t===2?1:0,H2=nat[k]?1.5:1.4,W2=H2*RF[k],top=v.y+2.9,p0=rnd()*6.3,u0=X0(k)/FL;
-      for(let j=0;j<=4;j++)for(let i=0;i<=8;i++){const a=i/8,b=j/4;fl.push(v.x+R.x*a*W2,top-b*H2,v.z+R.z*a*W2);uv.push(u0+a*FW/FL,1-b);ph.push(p0,a)}
+  /* sélections : le vrai drapeau du pays (SVG de teams.js) ; clubs : fanion aux couleurs du maillot. Une seule toile pour les deux camps, une case de FW x FH par camp.
+     Le tissu n'occupe que le haut de sa case, à ses proportions (rectangle w x h) ; il est bordé de FB pixels de sa propre couleur pour que les versions réduites de la texture ne mélangent rien.
+     Les SVG sont tous en 4:3 : on coupe en haut et en bas sans rien étirer (emblèmes intacts), sauf les bandes horizontales sans emblème, étirées pour rester égales. */
+  {const FW=tv||ECO()?256:512,FH=FW*3/4,FB=8,FL=FW*2+FB*4,X0=k=>FB+k*(FW+FB*2),nat=[G.A,G.B].map(tm=>!tm.T.club&&FLG[tm.T.c]);
+    const RAP={BRA:10/7,SUI:1},BANDES=['GER','NED','AUT','POL','COL'],F=[G.A,G.B].map((tm,k)=>{const q=nat[k]?RAP[tm.T.c]||1.5:2.2/1.4,w=Math.min(FW,Math.round((FH-FB)*q));return{q,w,h:Math.round(w/q),etire:BANDES.includes(tm.T.c)}});
+    const borde=(c,k)=>{const{w,h}=F[k],x0=X0(k),t=tex.canvas;c.drawImage(t,x0,0,1,h,x0-FB,0,FB,h);c.drawImage(t,x0+w-1,0,1,h,x0+w,0,FB,h);c.drawImage(t,x0-FB,h-1,w+FB*2,1,x0-FB,h,w+FB*2,FH-h)};
+    const fanion=(c,k)=>{const tm=k?G.B:G.A,a=tm.sh,b=tm.so&&tm.so!==tm.sh?tm.so:'#ffffff',x0=X0(k),{w,h}=F[k];c.fillStyle=a;c.fillRect(x0,0,w,h);c.fillStyle=b;c.fillRect(x0+w/3,0,w/3,h);c.fillStyle=a;c.beginPath();c.arc(x0+w/2,h/2,h*.2,0,7);c.fill();borde(c,k)};
+    const fl=[],uv=[],ph=[],ax=[],idx=[],tex=ctex(FL,FH,()=>{});{const c=tex.canvas.getContext('2d');for(const k of[0,1])if(!nat[k])fanion(c,k)}
+    /* taille, hauteur et place du porteur : variations tirées de la position, pas du hasard du jeu. Le mât va des mains (1,05 m) au haut du tissu ; les mètres sont comptés depuis le gradin (s.y - 0,55) */
+    const v=new T.Vector3(),R=new T.Vector3(),hz=(s,n)=>{const q=Math.sin(s.x*12.9898+s.y*37.719+s.z*78.233+n*41.17)*43758.5453;return q-Math.floor(q)};let n=0;
+    for(const s of flagSpots){s.g.updateMatrixWorld();R.set(1,0,0).applyQuaternion(s.g.quaternion);v.set(s.x,s.y-.55,s.z+.3).applyMatrix4(s.g.matrixWorld);
+      const k=s.t===2?1:0,{q:RF,w,h}=F[k],W2=s.u&&hz(s,1)<.05?1.1+.2*hz(s,2):.75+.3*hz(s,2),H2=W2/RF,top=v.y+2.35+.15*hz(s,3)+Math.max(0,H2-.62),p0=rnd()*6.3,u0=X0(k)/FL,pt=(d,y,e)=>{fl.push(v.x+R.x*d,y,v.z+R.z*d);ax.push(R.x,R.z,W2,k);ph.push(p0,e)};
+      for(let j=0;j<=4;j++)for(let i=0;i<=8;i++){const a=i/8,b=j/4;pt(a*W2,top-b*H2,a);uv.push(u0+a*w/FL,1-b*h/FH)}
       for(let j=0;j<4;j++)for(let i=0;i<8;i++){const q=n+j*9+i;idx.push(q,q+9,q+1,q+1,q+9,q+10)}n+=45;
-      fl.push(v.x-.03,v.y-.2,v.z,v.x+.03,v.y-.2,v.z,v.x+.03,top+.1,v.z,v.x-.03,top+.1,v.z);uv.push(0,0,0,0,0,0,0,0);ph.push(p0,-1,p0,-1,p0,-1,p0,-1);idx.push(n,n+1,n+2,n,n+2,n+3);n+=4}
-    if(n){const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(fl,3));ge.setAttribute('uv',new T.Float32BufferAttribute(uv,2));ge.setAttribute('ph',new T.Float32BufferAttribute(ph,2));ge.setIndex(idx);
+      for(const[d,y]of[[-.025,v.y+1.05],[0,v.y+1.05],[0,top+.05],[-.025,top+.05]]){pt(d,y,-1);uv.push(0,0)}idx.push(n,n+1,n+2,n,n+2,n+3);n+=4}
+    if(n){const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(fl,3));ge.setAttribute('uv',new T.Float32BufferAttribute(uv,2));ge.setAttribute('ph',new T.Float32BufferAttribute(ph,2));ge.setAttribute('ax',new T.Float32BufferAttribute(ax,4));ge.setIndex(idx);
       R3.flagU={uT:{value:0},uM:{value:tex},uEx:{value:0}};
       const fm=new T.ShaderMaterial({uniforms:R3.flagU,side:T.DoubleSide,vertexShader:`attribute vec2 ph;uniform float uT,uEx;varying vec2 vU;varying float vP,vS;void main(){vec3 p=position;vU=uv;vP=ph.y;float a=max(ph.y,0.);float sw=sin(uT*(1.3+uEx)+ph.x)*(.5+uEx*.6);
         p.z+=sin(uT*5.+ph.x-a*6.)*a*.35+sw*a*.9;p.x+=sw*a*.15;p.y+=cos(uT*1.3+ph.x)*a*.2*uEx;vS=.75+.25*cos(uT*5.+ph.x-a*6.);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
@@ -351,8 +357,8 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
       const mesh=new T.Mesh(ge,fm),U=R3.flagU;mesh.frustumCulled=false;sc.add(mesh);
       // le navigateur dessine un SVG en différé : les drapeaux apparaissent quand les deux sont prêts
       let att=nat.filter(Boolean).length;mesh.visible=!att;nat.forEach((svg,k)=>{if(!svg)return;const im=new Image(),fini=bon=>{if(R3.flagU!==U)return;const c=tex.canvas.getContext('2d'),x0=X0(k);
-          if(bon){c.drawImage(im,x0,0,FW,FH);c.drawImage(tex.canvas,x0,0,1,FH,x0-FB,0,FB,FH);c.drawImage(tex.canvas,x0+FW-1,0,1,FH,x0+FW,0,FB,FH)}else fanion(c,k);if(!--att){tex.needsUpdate=true;mesh.visible=true}};
-        im.onload=()=>fini(true);im.onerror=()=>fini(false);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('<svg ','<svg width="'+FW+'" height="'+FH+'" '))})}}
+          if(bon){c.drawImage(im,x0,0,F[k].w,F[k].h);borde(c,k)}else fanion(c,k);if(!--att){tex.needsUpdate=true;mesh.visible=true}};
+        im.onload=()=>fini(true);im.onerror=()=>fini(false);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('<svg ','<svg width="'+F[k].w+'" height="'+F[k].h+'" preserveAspectRatio="'+(F[k].etire?'none':'xMidYMid slice')+'" '))})}}
   // atlas des poses : rendu du modèle humain (marqueurs de couleur + ombrage)
   const NC=16;let fanAtlas=null,fanShade=null;
   if(MX.ok){try{const mkRT=()=>{const r=new T.WebGLRenderTarget(NC*128,256);r.texture.generateMipmaps=true;r.texture.minFilter=T.LinearMipmapLinearFilter;r.texture.anisotropy=4;return r};const RT=mkRT(),RS=mkRT();const s2=new T.Scene(),cam2=new T.OrthographicCamera(-.6,.6,2,-.4,-10,10);cam2.position.set(0,0,5);
@@ -413,6 +419,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
         if(f6>.1){float c=fract(t*2.2);cell=tt<.35+rr.x*.3&&rr.w<.45?5.:rr.w<.88?(c<.5?3.:4.):cell;}}
       float w=exp(-pow((p.x+52.5-uWave-rr.x*1.5)/3.2,2.));if(w>.05){stand=1.;cell=w>.6?6.:5.;jump=max(jump,w*.45);}
       vTif=0.;if(uTifo>.01){float a=smoothstep(rr.x*.4,rr.x*.4+.15,uTifo);if(a>.5){vTif=1.;stand=1.;}}
+      if(tf.w>1.5&&vTif<.5){cell=3.;stand=1.;jump=sway=lean=0.;}
       p.y+=jump+(uSz>1.5?.48:0.)-(1.-stand)*.42;p.x+=sway*.6;
       vCut=1.-(1.-stand)*.3;vLean=lean+sway*.25;vCell=cell;vSc=scarf;vC=color;vS=skin;vH=hair;vL=cl;vP=pn;vTf=tf.rgb;
       vec4 mv=modelViewMatrix*vec4(p,1.);vD=-mv.z;gl_Position=projectionMatrix*mv;gl_PointSize=uSz*sz*projectionMatrix[1][1]*uH*.5/-mv.z;}`,
