@@ -274,8 +274,10 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
   const JK=['#1c1f26','#2b2f38','#3b3f46','#20304a','#4a3b2c','#5a5f66','#111111','#6b2b2b'].map(c=>new T.Color(c)),PN=['#1f2a44','#2a3550','#1c1c1f','#3a3a40','#4b4136','#2f3d5c','#5d6a7a'].map(c=>new T.Color(c));
   const COLD=G.wx&&(G.wx.w==='froid'||G.wx.w==='pluie'),HOT=G.wx&&G.wx.w==='chaud';
   const DESK=!hooks.TOUCH&&innerWidth>=900&&cfg.stad!=='simple'&&!ECO();let standTeam=null,curStand=0,fanTeam=0,stCorner=0;const cA=new T.Color(G.A.sh),cB=new T.Color(G.B.sh),cA2=new T.Color(G.A.so||G.A.sh),cB2=new T.Color(G.B.so||G.B.sh);
-  const fanColor=(x,ultra)=>{const k=standTeam||(rnd()<.7?'A':rnd()<.6?'B':null);const r=rnd();fanTeam=k==='A'?1:k==='B'?2:0;
-    if(k){const tm=k==='A'?cA:cB,t2=k==='A'?cA2:cB2;if(!standTeam&&r<.25){fanTeam=0;return neutral[(rnd()*neutral.length)|0]}return ultra?(r<.88?tm:t2):(r<.55?tm:r<.68?t2:neutral[(rnd()*neutral.length)|0])}return neutral[(rnd()*neutral.length)|0]};
+  /* finale : terrain neutre, les deux camps se partagent les tribunes mixtes. Un maillot n'a jamais tout à fait la même teinte que celui du voisin */
+  const FIN=(r=>!!(r&&r.ko&&r.sched&&(r.sched[r.round]||[]).length===1))(G.runObj),PA=FIN?.42:.7,PB=FIN?.72:.6,TN=new T.Color(),teinte=c=>TN.copy(c).multiplyScalar(.7+.45*rnd());
+  const fanColor=(x,ultra)=>{const k=standTeam||(rnd()<PA?'A':rnd()<PB?'B':null);const r=rnd();fanTeam=k==='A'?1:k==='B'?2:0;
+    if(k){const tm=k==='A'?cA:cB,t2=k==='A'?cA2:cB2;if(!standTeam&&r<.25){fanTeam=0;return neutral[(rnd()*neutral.length)|0]}return ultra?(r<.74?teinte(tm):r<.88?teinte(t2):JK[(rnd()*JK.length)|0]):(r<.48?teinte(tm):r<.62?teinte(t2):neutral[(rnd()*neutral.length)|0])}return neutral[(rnd()*neutral.length)|0]};
   // tifos : mosaïque de cartons par supporter, échantillonnée sur un dessin
   const tifoPix=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');draw(x,w,h);const d=x.getImageData(0,0,w,h).data;return(u,v)=>{const i=((Math.min(h-1,Math.max(0,v*h|0)))*w+Math.min(w-1,Math.max(0,u*w|0)))*4;return[d[i]/255,d[i+1]/255,d[i+2]/255]}};
   const nameUp=s=>(s||'').toUpperCase();
@@ -296,10 +298,10 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
         const hat=rnd()<(COLD?.45:.12),h=hat?(rnd()<.5&&fanTeam?(fanTeam===1?cA:cB):JK[(rnd()*JK.length)|0]):rnd()<.1?k:HRC[(rnd()*HRC.length)|0];fanHr.push(h.r,h.g,h.b);
         const jr=rnd(),sl=jr<(COLD?.6:HOT?.05:.25)?JK[(rnd()*JK.length)|0]:jr<(COLD?.8:HOT?.15:.45)?c:k;fanCl.push(sl.r,sl.g,sl.b);
         const pn=PN[(rnd()*PN.length)|0];fanPn.push(pn.r,pn.g,pn.b);fanSc.push(rnd()<(ultra?.6:COLD?.35:.2)?1:0);
-        const sz=rnd()<.06?.78+rnd()*.08:.9+rnd()*.2;if(fanTeam&&(ultra||!standTeam&&!stCorner&&d0<2))ultras[(ultra?'':'f')+(fanTeam===1?'A':'B')].push(fanR.length/4);fanFx.push(fanTeam,ultra,!standTeam&&!ultra&&rnd()<.7?1:standTeam&&!ultra&&rnd()<.3?1:0,sz);
+        const sz=rnd()<.06?.78+rnd()*.08:.9+rnd()*.2;if(fanTeam&&(ultra||!standTeam&&!stCorner&&d0<2))ultras[(ultra?'':'f')+(fanTeam===1?'A':'B')].push(fanR.length/4);fanFx.push(fanTeam,ultra,rnd()<(ultra?.22:standTeam?.55:.75)?1:0,sz);
         fanR.push(rnd(),rnd(),rnd(),rnd());
         const tu=(x+L/2)/L,tv=(d-1)/30,tc=tif(sk==='B'?1-tu:tu,1-tv);fanTf.push(tc[0],tc[1],tc[2],1);
-        if(ultra&&rnd()<.035)flagSpots.push({g,x:v.x,y:v.y,z:v.z,t:fanTeam});else if(!standTeam){if(rnd()<.0035)flagDu++;if(flagDu&&fanTeam){flagDu--;flagSpots.push({g,x:v.x,y:v.y,z:v.z,t:fanTeam})}}}}};
+        if(ultra&&rnd()<.035)flagSpots.push({g,x:v.x,y:v.y,z:v.z,t:fanTeam,u:1,i:fanSc.length-1});else if(!standTeam){if(rnd()<.0035)flagDu++;if(flagDu&&fanTeam){flagDu--;flagSpots.push({g,x:v.x,y:v.y,z:v.z,t:fanTeam,u:0,i:fanSc.length-1})}}}}};
     tier(1,15,1.2,9.5);
     const walk=new T.Mesh(new T.BoxGeometry(L,.3,2.5),conc);walk.position.set(0,9.6,-16.2);g.add(walk);
     const band=new T.Mesh(new T.BoxGeometry(L,1.6,.5),new T.MeshBasicMaterial({map:led}));band.position.set(0,11,-17.4);g.add(band);
@@ -330,30 +332,41 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
   const nb=new T.Mesh(new T.BoxGeometry(124,3,8),wallM);nb.position.copy(W(52.5,PH+13,1.5));sc.add(nb);
   const fg=new T.BufferGeometry();fg.setAttribute('position',new T.Float32BufferAttribute(fanPos,3));fg.setAttribute('color',new T.Float32BufferAttribute(fanCol,3));
   {const p=fg.attributes.position.array,v=new T.Vector3();for(let i=0;i<p.length/3;i++){const gr=fanX[i];v.set(p[i*3],p[i*3+1],p[i*3+2]);gr.updateMatrixWorld();v.applyMatrix4(gr.matrixWorld);p[i*3]=v.x;p[i*3+1]=v.y;p[i*3+2]=v.z;fanBase[i]=v.y}}
+  for(const s of flagSpots)fanTf[s.i*4+3]=2; // porteur de drapeau : debout, mains sur le mât
   const FA=(n,a,k)=>fg.setAttribute(n,new T.Float32BufferAttribute(a,k));FA('skin',fanSk,3);FA('hair',fanHr,3);FA('scarf',fanSc,1);FA('cl',fanCl,3);FA('pn',fanPn,3);FA('fx',fanFx,4);FA('rr',fanR,4);FA('tf',fanTf,4);FA('lum',new Float32Array(fanZ.length*2),2);
   // drapeaux agités dans les tribunes
-  /* sélections : le vrai drapeau du pays (SVG de teams.js), à ses proportions ; clubs : fanion aux couleurs du maillot. Une seule toile pour les deux camps,
-     chaque moitié bordée de FB pixels de sa propre couleur pour que les versions réduites de la texture ne mélangent pas les deux drapeaux */
-  {const FW=tv||ECO()?256:512,FH=FW*3/4,FB=8,FL=FW*2+FB*4,X0=k=>FB+k*(FW+FB*2),nat=[G.A,G.B].map(tm=>!tm.T.club&&FLG[tm.T.c]),RF=nat.map(n=>{const q=n&&/viewBox="[\d.]+ [\d.]+ ([\d.]+) ([\d.]+)"/.exec(n);return q?q[1]/q[2]:2.2/1.4});
-    const fanion=(c,k)=>{const tm=k?G.B:G.A,a=tm.sh,b=tm.so&&tm.so!==tm.sh?tm.so:'#ffffff',x0=X0(k);c.fillStyle=a;c.fillRect(x0-FB,0,FW+FB*2,FH);c.fillStyle=b;c.fillRect(x0+FW/3,0,FW/3,FH);c.fillStyle=a;c.beginPath();c.arc(x0+FW/2,FH/2,FH*.2,0,7);c.fill()};
-    const fl=[],uv=[],ph=[],idx=[],tex=ctex(FL,FH,c=>{for(const k of[0,1])if(!nat[k])fanion(c,k)});
-    const v=new T.Vector3(),R=new T.Vector3();let n=0;
-    for(const s of flagSpots){v.set(s.x,s.y,s.z);s.g.updateMatrixWorld();v.applyMatrix4(s.g.matrixWorld);R.set(1,0,0).applyQuaternion(s.g.quaternion);const k=s.t===2?1:0,H2=nat[k]?1.5:1.4,W2=H2*RF[k],top=v.y+2.9,p0=rnd()*6.3,u0=X0(k)/FL;
-      for(let j=0;j<=4;j++)for(let i=0;i<=8;i++){const a=i/8,b=j/4;fl.push(v.x+R.x*a*W2,top-b*H2,v.z+R.z*a*W2);uv.push(u0+a*FW/FL,1-b);ph.push(p0,a)}
+  /* sélections : le vrai drapeau du pays (SVG de teams.js) ; clubs : fanion aux couleurs du maillot. Une seule toile pour les deux camps, une case de FW x FH par camp.
+     Le tissu n'occupe que le haut de sa case, à ses proportions (rectangle w x h) ; il est bordé de FB pixels de sa propre couleur pour que les versions réduites de la texture ne mélangent rien.
+     Les SVG sont tous en 4:3 : on coupe en haut et en bas sans rien étirer (emblèmes intacts), sauf les bandes horizontales sans emblème, étirées pour rester égales. */
+  {const FW=tv||ECO()?256:512,FH=FW*3/4,FB=8,FL=FW*2+FB*4,X0=k=>FB+k*(FW+FB*2),nat=[G.A,G.B].map(tm=>!tm.T.club&&FLG[tm.T.c]);
+    const RAP={BRA:10/7,SUI:1},BANDES=['GER','NED','AUT','POL','COL'],F=[G.A,G.B].map((tm,k)=>{const q=nat[k]?RAP[tm.T.c]||1.5:2.2/1.4,w=Math.min(FW,Math.round((FH-FB)*q));return{q,w,h:Math.round(w/q),etire:BANDES.includes(tm.T.c)}});
+    const borde=(c,k)=>{const{w,h}=F[k],x0=X0(k),t=tex.canvas;c.drawImage(t,x0,0,1,h,x0-FB,0,FB,h);c.drawImage(t,x0+w-1,0,1,h,x0+w,0,FB,h);c.drawImage(t,x0-FB,h-1,w+FB*2,1,x0-FB,h,w+FB*2,FH-h)};
+    const fanion=(c,k)=>{const tm=k?G.B:G.A,a=tm.sh,b=tm.so&&tm.so!==tm.sh?tm.so:'#ffffff',x0=X0(k),{w,h}=F[k];c.fillStyle=a;c.fillRect(x0,0,w,h);c.fillStyle=b;c.fillRect(x0+w/3,0,w/3,h);c.fillStyle=a;c.beginPath();c.arc(x0+w/2,h/2,h*.2,0,7);c.fill();borde(c,k)};
+    const fl=[],uv=[],ph=[],ax=[],idx=[],tex=ctex(FL,FH,()=>{});{const c=tex.canvas.getContext('2d');for(const k of[0,1])if(!nat[k])fanion(c,k)}
+    /* taille, hauteur et place du porteur : variations tirées de la position, pas du hasard du jeu. Le mât va des mains (1,05 m) au haut du tissu ; les mètres sont comptés depuis le gradin (s.y - 0,55) */
+    const v=new T.Vector3(),R=new T.Vector3(),hz=(s,n)=>{const q=Math.sin(s.x*12.9898+s.y*37.719+s.z*78.233+n*41.17)*43758.5453;return q-Math.floor(q)};let n=0;
+    for(const s of flagSpots){s.g.updateMatrixWorld();R.set(1,0,0).applyQuaternion(s.g.quaternion);v.set(s.x,s.y-.55,s.z+.3).applyMatrix4(s.g.matrixWorld);
+      const k=s.t===2?1:0,{q:RF,w,h}=F[k],W2=s.u&&hz(s,1)<.05?1.1+.2*hz(s,2):.75+.3*hz(s,2),H2=W2/RF,top=v.y+2.35+.15*hz(s,3)+Math.max(0,H2-.62),p0=rnd()*6.3,u0=X0(k)/FL,pt=(d,y,e)=>{fl.push(v.x+R.x*d,y,v.z+R.z*d);ax.push(R.x,R.z,W2,k);ph.push(p0,e)};
+      for(let j=0;j<=4;j++)for(let i=0;i<=8;i++){const a=i/8,b=j/4;pt(a*W2,top-b*H2,a);uv.push(u0+a*w/FL,1-b*h/FH)}
       for(let j=0;j<4;j++)for(let i=0;i<8;i++){const q=n+j*9+i;idx.push(q,q+9,q+1,q+1,q+9,q+10)}n+=45;
-      fl.push(v.x-.03,v.y-.2,v.z,v.x+.03,v.y-.2,v.z,v.x+.03,top+.1,v.z,v.x-.03,top+.1,v.z);uv.push(0,0,0,0,0,0,0,0);ph.push(p0,-1,p0,-1,p0,-1,p0,-1);idx.push(n,n+1,n+2,n,n+2,n+3);n+=4}
-    if(n){const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(fl,3));ge.setAttribute('uv',new T.Float32BufferAttribute(uv,2));ge.setAttribute('ph',new T.Float32BufferAttribute(ph,2));ge.setIndex(idx);
-      R3.flagU={uT:{value:0},uM:{value:tex},uEx:{value:0}};
-      const fm=new T.ShaderMaterial({uniforms:R3.flagU,side:T.DoubleSide,vertexShader:`attribute vec2 ph;uniform float uT,uEx;varying vec2 vU;varying float vP,vS;void main(){vec3 p=position;vU=uv;vP=ph.y;float a=max(ph.y,0.);float sw=sin(uT*(1.3+uEx)+ph.x)*(.5+uEx*.6);
-        p.z+=sin(uT*5.+ph.x-a*6.)*a*.35+sw*a*.9;p.x+=sw*a*.15;p.y+=cos(uT*1.3+ph.x)*a*.2*uEx;vS=.75+.25*cos(uT*5.+ph.x-a*6.);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+      for(const[d,y]of[[-.025,v.y+1.05],[0,v.y+1.05],[0,top+.05],[-.025,top+.05]]){pt(d,y,-1);uv.push(0,0)}idx.push(n,n+1,n+2,n,n+2,n+3);n+=4}
+    if(n){const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(fl,3));ge.setAttribute('uv',new T.Float32BufferAttribute(uv,2));ge.setAttribute('ph',new T.Float32BufferAttribute(ph,2));ge.setAttribute('ax',new T.Float32BufferAttribute(ax,4));ge.setIndex(idx);
+      R3.flagU={uT:{value:0},uM:{value:tex},uEx:{value:new T.Vector2()}};
+      const fm=new T.ShaderMaterial({uniforms:R3.flagU,side:T.DoubleSide,vertexShader:`attribute vec2 ph;attribute vec4 ax;uniform float uT;uniform vec2 uEx;varying vec2 vU;varying float vP,vS;
+        /* repère de la toile : ax.xy = sa longueur (horizontale), N = sa normale, ax.z = sa largeur, ax.w = son camp. Le bord du mât (a = 0) ne bouge pas.
+           Débattement borné à 7,5 % de la largeur au calme et 17 % au but ; vitesses fixes, sinon la phase saute quand l'ambiance change */
+        void main(){vec3 p=position,R=vec3(ax.x,0.,ax.y),N=vec3(-ax.y,0.,ax.x);vU=uv;vP=ph.y;float a=max(ph.y,0.),e=ax.w<.5?uEx.x:uEx.y;
+        float w1=sin(uT*(1.9+.12*ph.x)+ph.x),f=uT*(3.6+.15*ph.x)+ph.x*1.7-a*5.,w2=sin(f);
+        p+=ax.z*a*(N*mix(.075,.17,e)*(.45*w1+.55*w2)-R*a*(.004+.02*e)*(.5+.5*w2));p.y+=ax.z*a*(e*.04*sin(uT*2.7+ph.x)-(1.-e)*.05*a);
+        vS=1.-(.16+.2*e)*(.5-.5*cos(f));gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
         fragmentShader:`uniform sampler2D uM;varying vec2 vU;varying float vP,vS;void main(){if(vP<0.){gl_FragColor=vec4(.25,.25,.25,1.);return;}gl_FragColor=vec4(texture2D(uM,vU).rgb*vS*.9,1.);
 #include <colorspace_fragment>
 }`});
       const mesh=new T.Mesh(ge,fm),U=R3.flagU;mesh.frustumCulled=false;sc.add(mesh);
       // le navigateur dessine un SVG en différé : les drapeaux apparaissent quand les deux sont prêts
       let att=nat.filter(Boolean).length;mesh.visible=!att;nat.forEach((svg,k)=>{if(!svg)return;const im=new Image(),fini=bon=>{if(R3.flagU!==U)return;const c=tex.canvas.getContext('2d'),x0=X0(k);
-          if(bon){c.drawImage(im,x0,0,FW,FH);c.drawImage(tex.canvas,x0,0,1,FH,x0-FB,0,FB,FH);c.drawImage(tex.canvas,x0+FW-1,0,1,FH,x0+FW,0,FB,FH)}else fanion(c,k);if(!--att){tex.needsUpdate=true;mesh.visible=true}};
-        im.onload=()=>fini(true);im.onerror=()=>fini(false);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('<svg ','<svg width="'+FW+'" height="'+FH+'" '))})}}
+          if(bon){c.drawImage(im,x0,0,F[k].w,F[k].h);borde(c,k)}else fanion(c,k);if(!--att){tex.needsUpdate=true;mesh.visible=true}};
+        im.onload=()=>fini(true);im.onerror=()=>fini(false);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('<svg ','<svg width="'+F[k].w+'" height="'+F[k].h+'" preserveAspectRatio="'+(F[k].etire?'none':'xMidYMid slice')+'" '))})}}
   /* atlas des poses : rendu du modèle humain (marqueurs de couleur + ombrage). Une ligne par silhouette (homme, femme, enfant, forte carrure).
      Colonnes 0 à 15 : poses tenues ; 16 à 20 : applaudir ; 21 à 26 : lever les bras ; 27 à 31 : bras levés qui balancent (images successives d'un même geste) */
   const NC=32,NR=4,CW1=ECO()?64:hooks.TOUCH?96:128;let fanAtlas=null,fanShade=null;
@@ -399,25 +412,29 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
       :`float CL(float c){return c<.5?3.:4.;}float LF(float a){return a<.3?0.:a<.8?5.:6.;}float BL(float a){return 6.;}`}
     void main(){vec3 p=position;float team=fx.x,ultra=fx.y,seatF=fx.z,sz=fx.w;
       vec4 M=team>1.5?uMB:team>.5?uMA:uMN;float neut=team<.5?.6:1.;
-      float dl=rr.x*.9+(1.-rr.y)*.5;float el=M.z-dl;float mood=el>0.?M.x:M.y;float tt=el>0.?el:M.z+M.w;
+      /* groupes de quelques sièges : chacun alterne un repos de 3 à 8 s et un moment animé de 2 à 5 s, et réagit avec son propre retard */
+      vec2 blk=floor(p.xz/3.6);float gi=h1(blk.x*.173+blk.y*.319),g2=h1(gi*7.1+.3),rep=3.+5.*g2,cyc=rep+2.+3.*gi,gt=uT+gi*53.-rr.x*1.2,gk=mod(gt,cyc);
+      float act=smoothstep(rep,rep+.6,gk)*(1.-smoothstep(cyc-.6,cyc,gk));float ex=uEx*(team<.5?.6:1.);
+      float dl=rr.x*.9+(1.-rr.y)*.5+gi*.8;float el=M.z-dl;float mood=el>0.?M.x:M.y;float tt=el>0.?el:M.z+M.w;
       float temper=.35+.65*rr.y;float ph=rr.z*6.283;float t=uT+rr.z*40.;
-      float cell=rr.z<.33?0.:rr.z<.66?1.:14.;if(rr.w<.12)cell=2.;if(rr.w>.93)cell=11.;if(fract(rr.x*13.7)<.05)cell=12.;
+      float pz=rr.y<.3?fract(rr.z+floor(gt/cyc)*.37):rr.z;/* certains changent de posture à chaque cycle de leur groupe */
+      float cell=pz<.3?0.:pz<.58?1.:pz<.82?14.:pz<.92?2.:11.;if(seatF>.5&&pz>.5&&pz<.58)cell=13.;if(fract(rr.x*13.7)<.05)cell=12.;
       float stand=1.-seatF;float jump=0.;
-      float sway=sin(t*(.35+rr.w*.45))*.05+sin(t*1.7+ph)*.012;float lean=sin(t*(.25+rr.x*.3)+ph)*.04;
-      float bob=0.;
+      float amp=.3+.4*act;float sway=(sin(t*(.35+rr.w*.45))*.05+sin(t*1.7+ph)*.012*act)*amp;float lean=sin(t*(.25+rr.x*.3)+ph)*.05*amp;
       if(mood<.5){
-        float clapOn=step(.965,fract(uT*.031+rr.z))+step(.55,uEx)*step(.5,rr.y);
+        float clapOn=step(.965,fract(uT*.031+rr.z))*step(.5,act)+step(.55,ex)*step(.5,rr.y);
         if(clapOn>.5){float c=fract(t*2.1);cell=CL(c);}
-        stand=max(stand,smoothstep(.45+rr.y*.3,.75+rr.y*.3,uEx));
-        if(ultra>.5){float beat=fract(uT*2.05+rr.x*.08);bob=1.;jump=(1.-abs(beat*2.-1.))*.18*temper;cell=rr.w<.5?LF(1.-.5*abs(beat*2.-1.)):CL(beat);if(rr.y<.22)cell=BL(uT*3.2+rr.x);}
-      }else if(mood<1.5){stand=max(stand,smoothstep(.3,1.2,tt+rr.y*.4));float c=fract(t*2.2);cell=rr.w<.5?CL(c):rr.w<.66?5.:rr.w<.82?13.:cell;
-        if(ultra>.5){float beat=fract(uT*2.3+rr.x*.08);jump=(1.-abs(beat*2.-1.))*.22*temper;cell=LF(1.-.5*abs(beat*2.-1.));}
-      }else if(mood<2.5){stand=max(stand,smoothstep(0.,.35,tt));
+        stand=max(stand,smoothstep(.5+rr.y*.4,.7+rr.y*.4,ex));
+        /* ultras : ils chantent par groupes, tapent dans leurs mains, et ne sautent que si le match s'emballe */
+        if(ultra>.5&&seatF<.5&&act>.5&&rr.y>.3-ex*.3){float beat=fract(uT*1.6+rr.x*.3+gi*.4);jump=(1.-abs(beat*2.-1.))*.14*temper*smoothstep(.5,.9,ex);cell=rr.w<.15+.35*ex?LF(1.-.5*abs(beat*2.-1.)):rr.w>.85?BL(uT*2.6+rr.x+gi*6.):CL(beat);}
+      }else if(mood<1.5){stand=max(stand,smoothstep(.3,1.2,tt+rr.y*.4)*step(.85-.6*ex,rr.y));float c=fract(t*2.);cell=rr.w<.3*act+.2*ex?CL(c):rr.w>.94?5.:rr.w>.72?13.:cell;
+        if(ultra>.5&&stand>.5&&rr.w<.3+.4*ex){float beat=fract(uT*1.8+rr.x*.3+gi*.4);jump=(1.-abs(beat*2.-1.))*.16*temper*smoothstep(.5,.9,ex);cell=LF(1.-.5*abs(beat*2.-1.));}
+      }else if(mood<2.5){stand=max(stand,smoothstep(0.,.35,tt)*step(.2,rr.y)*(1.-smoothstep(2.4+rr.x*1.2,3.+rr.x*1.2,tt)));
         float mo=(tt-rr.x*.2)/.3;float up=mo<1.5?LF(mo):mo<2.?LF(1.-(mo-1.5)*.7):8.;cell=rr.w<.7*neut?up:rr.w<.85?9.:cell;
         if(tt>2.2+rr.y*1.2){float c=fract(t*2.4);cell=rr.w<.5?CL(c):rr.w<.8?0.:9.;}
         jump=tt<.5?.06*temper*(1.-tt*2.):0.;
-      }else if(mood<3.5){stand=max(stand,smoothstep(0.,.25,tt));float f=2.+rr.w*.8,j=abs(sin((t)*f*1.5708));float fade=1.-smoothstep(4.5,7.,tt-rr.y*2.);
-        float mo=(tt-rr.x*.25)/.35;if(mo<1.)cell=LF(mo);else{cell=rr.w<.12?10.:rr.w<.2?7.:rr.w<.27?15.:rr.w<.34+.12*uNuit?12.:rr.w<.6?BL(t*(2.6+rr.x)):rr.w<.75?CL(fract(t*2.3)):LF(.45+.55*j);jump=j*(.25+.25*temper)*fade;}
+      }else if(mood<3.5){stand=max(stand,smoothstep(0.,.25,tt));float f=1.5+rr.w*.5,j=abs(sin((t)*f*1.5708));/* un supporter sur trois fête sans sauter */float fade=1.-smoothstep(4.5,7.,tt-rr.y*2.);
+        float mo=(tt-rr.x*.25)/.35;if(mo<1.)cell=LF(mo);else{cell=rr.w<.12?10.:rr.w<.2?7.:rr.w<.27?15.:rr.w<.34+.12*uNuit?12.:rr.w<.6?BL(t*(2.6+rr.x)):rr.w<.75?CL(fract(t*2.3)):LF(.45+.55*j);jump=rr.y<.33?0.:j*(.1+.24*temper)*fade;}
         if(fade<.4){float c=fract(t*2.2);cell=CL(c);}
       }else if(mood<4.5){float s2=1.-smoothstep(1.5+rr.x*2.,3.5+rr.x*3.,tt);stand=max(1.-seatF,s2);
         cell=tt<4.+rr.y*3.?(rr.w<.4?8.:rr.w<.7?11.:rr.w<.8?2.:cell):(rr.w<.2?2.:cell);
@@ -426,6 +443,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
         if(f6>.1){float c=fract(t*2.2);cell=tt<.35+rr.x*.3&&rr.w<.45?LF(tt*2.5):rr.w<.88?CL(c):cell;}}
       float w=exp(-pow((p.x+52.5-uWave-rr.x*1.5)/3.2,2.));if(w>.05){stand=1.;cell=LF(w*1.4);jump=max(jump,w*.45);}
       vTif=0.;if(uTifo>.01){float a=smoothstep(rr.x*.4,rr.x*.4+.15,uTifo);if(a>.5){vTif=1.;stand=1.;}}
+      if(tf.w>1.5&&vTif<.5){cell=3.;stand=1.;jump=sway=lean=0.;}
       p.y+=jump+(uSz>1.5?.48:0.)-(1.-stand)*.42;p.x+=sway*.6;
       /* silhouette, miroir, téléphone ; lumière : soleil ou projecteurs, ombre du toit, lueur des torches */
       float k4=fract(rr.x*7.31+rr.z*3.7);float tel=0.;if(vTif<.5&&abs(cell-12.)<.5){tel=uNuit*step(.45,rr.x);tel+=uFla*step(.975,h1(floor(uT*9.+rr.y*9.)*.37+rr.x*13.+rr.z*7.))*4.;}
@@ -783,7 +801,9 @@ return;}
       else if(n.dirty){pa.array.set(n.base);pa.needsUpdate=true;ra.array.set(n.rbase);ra.needsUpdate=true;n.dirty=false}}
     if(omb)ombres();
     // foule
-    fanU.uT.value=t;fanU.uEx.value=G.ex||0;if(G.cm){const a=G.cm.A,b2=G.cm.B;fanU.uMA.value.set(a.m,a.pm,t-a.t0,a.w);fanU.uMB.value.set(b2.m,b2.pm,t-b2.t0,b2.w);const n=G.cm.N;fanU.uMN.value.set(n.m,n.pm,t-n.t0,n.w)}{const k=G.tifoT!=null?t-G.tifoT:99;fanU.uTifo.value=k<0||k>12?0:Math.min(1,k/1.5,(12-k)/1.5)}if(R3.flagU){R3.flagU.uT.value=t;R3.flagU.uEx.value=G.ex||0}fanU.uWave.value=G.wave!=null?G.wave:-999;fanU.uH.value=rd.domElement.height;
+    fanU.uT.value=t;fanU.uEx.value=G.ex||0;if(G.cm){const a=G.cm.A,b2=G.cm.B;fanU.uMA.value.set(a.m,a.pm,t-a.t0,a.w);fanU.uMB.value.set(b2.m,b2.pm,t-b2.t0,b2.w);const n=G.cm.N;fanU.uMN.value.set(n.m,n.pm,t-n.t0,n.w)}{const k=G.tifoT!=null?t-G.tifoT:99;fanU.uTifo.value=k<0||k>12?0:Math.min(1,k/1.5,(12-k)/1.5)}if(R3.flagU){R3.flagU.uT.value=t;
+      /* chaque camp agite ses drapeaux selon sa propre humeur : à fond pour une joie, presque au repos quand il encaisse */
+      const u=R3.flagU.uEx.value,k=1-Math.exp(-Math.max(0,dt)*2.5),c=(q,v)=>{const m=q?q.m:0,x=Math.min(1,G.ex||0);return v+((m===3?Math.max(.6,x):m===1?x*.6:m===4?0:x*.3)-v)*k};u.set(c(G.cm&&G.cm.A,u.x),c(G.cm&&G.cm.B,u.y))}fanU.uWave.value=G.wave!=null?G.wave:-999;fanU.uH.value=rd.domElement.height;
     led.offset.x=(t*.04)%1;
     if(R3.tod!=='jour')for(const h of halos)h.material.opacity=(R3.tod==='crep'?.45:.8)+Math.sin(t*1.3+h.position.x)*.05;
     for(const p of pool){if(p.l<=0)continue;p.l-=dt;if(p.l<=0){p.s.visible=false;continue}}
