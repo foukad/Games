@@ -273,8 +273,10 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
   const JK=['#1c1f26','#2b2f38','#3b3f46','#20304a','#4a3b2c','#5a5f66','#111111','#6b2b2b'].map(c=>new T.Color(c)),PN=['#1f2a44','#2a3550','#1c1c1f','#3a3a40','#4b4136','#2f3d5c','#5d6a7a'].map(c=>new T.Color(c));
   const COLD=G.wx&&(G.wx.w==='froid'||G.wx.w==='pluie'),HOT=G.wx&&G.wx.w==='chaud';
   const DESK=!hooks.TOUCH&&innerWidth>=900&&cfg.stad!=='simple'&&!ECO();let standTeam=null,curStand=0,fanTeam=0,stCorner=0;const cA=new T.Color(G.A.sh),cB=new T.Color(G.B.sh),cA2=new T.Color(G.A.so||G.A.sh),cB2=new T.Color(G.B.so||G.B.sh);
-  const fanColor=(x,ultra)=>{const k=standTeam||(rnd()<.7?'A':rnd()<.6?'B':null);const r=rnd();fanTeam=k==='A'?1:k==='B'?2:0;
-    if(k){const tm=k==='A'?cA:cB,t2=k==='A'?cA2:cB2;if(!standTeam&&r<.25){fanTeam=0;return neutral[(rnd()*neutral.length)|0]}return ultra?(r<.88?tm:t2):(r<.55?tm:r<.68?t2:neutral[(rnd()*neutral.length)|0])}return neutral[(rnd()*neutral.length)|0]};
+  /* finale : terrain neutre, les deux camps se partagent les tribunes mixtes. Un maillot n'a jamais tout à fait la même teinte que celui du voisin */
+  const FIN=(r=>!!(r&&r.ko&&r.sched&&(r.sched[r.round]||[]).length===1))(G.runObj),PA=FIN?.42:.7,PB=FIN?.72:.6,TN=new T.Color(),teinte=c=>TN.copy(c).multiplyScalar(.7+.45*rnd());
+  const fanColor=(x,ultra)=>{const k=standTeam||(rnd()<PA?'A':rnd()<PB?'B':null);const r=rnd();fanTeam=k==='A'?1:k==='B'?2:0;
+    if(k){const tm=k==='A'?cA:cB,t2=k==='A'?cA2:cB2;if(!standTeam&&r<.25){fanTeam=0;return neutral[(rnd()*neutral.length)|0]}return ultra?(r<.74?teinte(tm):r<.88?teinte(t2):JK[(rnd()*JK.length)|0]):(r<.48?teinte(tm):r<.62?teinte(t2):neutral[(rnd()*neutral.length)|0])}return neutral[(rnd()*neutral.length)|0]};
   // tifos : mosaïque de cartons par supporter, échantillonnée sur un dessin
   const tifoPix=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');draw(x,w,h);const d=x.getImageData(0,0,w,h).data;return(u,v)=>{const i=((Math.min(h-1,Math.max(0,v*h|0)))*w+Math.min(w-1,Math.max(0,u*w|0)))*4;return[d[i]/255,d[i+1]/255,d[i+2]/255]}};
   const nameUp=s=>(s||'').toUpperCase();
@@ -295,7 +297,7 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
         const hat=rnd()<(COLD?.45:.12),h=hat?(rnd()<.5&&fanTeam?(fanTeam===1?cA:cB):JK[(rnd()*JK.length)|0]):rnd()<.1?k:HRC[(rnd()*HRC.length)|0];fanHr.push(h.r,h.g,h.b);
         const jr=rnd(),sl=jr<(COLD?.6:HOT?.05:.25)?JK[(rnd()*JK.length)|0]:jr<(COLD?.8:HOT?.15:.45)?c:k;fanCl.push(sl.r,sl.g,sl.b);
         const pn=PN[(rnd()*PN.length)|0];fanPn.push(pn.r,pn.g,pn.b);fanSc.push(rnd()<(ultra?.6:COLD?.35:.2)?1:0);
-        const sz=rnd()<.06?.78+rnd()*.08:.9+rnd()*.2;fanFx.push(fanTeam,ultra,!standTeam&&!ultra&&rnd()<.7?1:standTeam&&!ultra&&rnd()<.3?1:0,sz);
+        const sz=rnd()<.06?.78+rnd()*.08:.9+rnd()*.2;fanFx.push(fanTeam,ultra,rnd()<(ultra?.22:standTeam?.55:.75)?1:0,sz);
         fanR.push(rnd(),rnd(),rnd(),rnd());
         const tu=(x+L/2)/L,tv=(d-1)/30,tc=tif(sk==='B'?1-tu:tu,1-tv);fanTf.push(tc[0],tc[1],tc[2],1);
         if(ultra&&rnd()<.035)flagSpots.push({g,x:v.x,y:v.y,z:v.z,t:fanTeam,u:1,i:fanSc.length-1});else if(!standTeam){if(rnd()<.0035)flagDu++;if(flagDu&&fanTeam){flagDu--;flagSpots.push({g,x:v.x,y:v.y,z:v.z,t:fanTeam,u:0,i:fanSc.length-1})}}}}};
@@ -397,25 +399,29 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
     float h1(float n){return fract(sin(n*91.7)*43758.5);}
     void main(){vec3 p=position;float team=fx.x,ultra=fx.y,seatF=fx.z,sz=fx.w;
       vec4 M=team>1.5?uMB:team>.5?uMA:uMN;float neut=team<.5?.6:1.;
-      float dl=rr.x*.9+(1.-rr.y)*.5;float el=M.z-dl;float mood=el>0.?M.x:M.y;float tt=el>0.?el:M.z+M.w;
+      /* groupes de quelques sièges : chacun alterne un repos de 3 à 8 s et un moment animé de 2 à 5 s, et réagit avec son propre retard */
+      vec2 blk=floor(p.xz/3.6);float gi=h1(blk.x*.173+blk.y*.319),g2=h1(gi*7.1+.3),rep=3.+5.*g2,cyc=rep+2.+3.*gi,gt=uT+gi*53.-rr.x*1.2,gk=mod(gt,cyc);
+      float act=smoothstep(rep,rep+.6,gk)*(1.-smoothstep(cyc-.6,cyc,gk));float ex=uEx*(team<.5?.6:1.);
+      float dl=rr.x*.9+(1.-rr.y)*.5+gi*.8;float el=M.z-dl;float mood=el>0.?M.x:M.y;float tt=el>0.?el:M.z+M.w;
       float temper=.35+.65*rr.y;float ph=rr.z*6.283;float t=uT+rr.z*40.;
-      float cell=rr.z<.33?0.:rr.z<.66?1.:14.;if(rr.w<.12)cell=2.;if(rr.w>.93)cell=11.;if(fract(rr.x*13.7)<.05)cell=12.;
+      float pz=rr.y<.3?fract(rr.z+floor(gt/cyc)*.37):rr.z;/* certains changent de posture à chaque cycle de leur groupe */
+      float cell=pz<.3?0.:pz<.58?1.:pz<.82?14.:pz<.92?2.:11.;if(seatF>.5&&pz>.5&&pz<.58)cell=13.;if(fract(rr.x*13.7)<.05)cell=12.;
       float stand=1.-seatF;float jump=0.;
-      float sway=sin(t*(.35+rr.w*.45))*.05+sin(t*1.7+ph)*.012;float lean=sin(t*(.25+rr.x*.3)+ph)*.04;
-      float bob=0.;
+      float amp=.3+.4*act;float sway=(sin(t*(.35+rr.w*.45))*.05+sin(t*1.7+ph)*.012*act)*amp;float lean=sin(t*(.25+rr.x*.3)+ph)*.05*amp;
       if(mood<.5){
-        float clapOn=step(.965,fract(uT*.031+rr.z))+step(.55,uEx)*step(.5,rr.y);
+        float clapOn=step(.965,fract(uT*.031+rr.z))*step(.5,act)+step(.55,ex)*step(.5,rr.y);
         if(clapOn>.5){float c=fract(t*2.1);cell=c<.5?3.:4.;}
-        stand=max(stand,smoothstep(.45+rr.y*.3,.75+rr.y*.3,uEx));
-        if(ultra>.5){float beat=fract(uT*2.05+rr.x*.08);bob=1.;jump=(1.-abs(beat*2.-1.))*.18*temper;cell=rr.w<.5?(beat<.5?5.:6.):(beat<.5?3.:4.);if(rr.y<.15)cell=6.;}
-      }else if(mood<1.5){stand=max(stand,smoothstep(.3,1.2,tt+rr.y*.4));float c=fract(t*2.2);cell=rr.w<.5?(c<.5?3.:4.):rr.w<.66?5.:rr.w<.82?13.:cell;
-        if(ultra>.5){float beat=fract(uT*2.3+rr.x*.08);jump=(1.-abs(beat*2.-1.))*.22*temper;cell=beat<.5?5.:6.;}
-      }else if(mood<2.5){stand=max(stand,smoothstep(0.,.35,tt));
+        stand=max(stand,smoothstep(.5+rr.y*.4,.7+rr.y*.4,ex));
+        /* ultras : ils chantent par groupes, tapent dans leurs mains, et ne sautent que si le match s'emballe */
+        if(ultra>.5&&seatF<.5&&act>.5&&rr.y>.3-ex*.3){float beat=fract(uT*1.6+rr.x*.3+gi*.4);jump=(1.-abs(beat*2.-1.))*.14*temper*smoothstep(.5,.9,ex);cell=rr.w<.15+.35*ex?(beat<.5?5.:6.):(beat<.5?3.:4.);}
+      }else if(mood<1.5){stand=max(stand,smoothstep(.3,1.2,tt+rr.y*.4)*step(.85-.6*ex,rr.y));float c=fract(t*2.);cell=rr.w<.3*act+.2*ex?(c<.5?3.:4.):rr.w>.94?5.:rr.w>.72?13.:cell;
+        if(ultra>.5&&stand>.5&&rr.w<.3+.4*ex){float beat=fract(uT*1.8+rr.x*.3+gi*.4);jump=(1.-abs(beat*2.-1.))*.16*temper*smoothstep(.5,.9,ex);cell=beat<.5?5.:6.;}
+      }else if(mood<2.5){stand=max(stand,smoothstep(0.,.35,tt)*step(.2,rr.y)*(1.-smoothstep(2.4+rr.x*1.2,3.+rr.x*1.2,tt)));
         float up=tt<.18+rr.x*.2?5.:8.;cell=rr.w<.7*neut?up:rr.w<.85?9.:cell;
         if(tt>2.2+rr.y*1.2){float c=fract(t*2.4);cell=rr.w<.5?(c<.5?3.:4.):rr.w<.8?0.:9.;}
         jump=tt<.5?.06*temper*(1.-tt*2.):0.;
-      }else if(mood<3.5){stand=max(stand,smoothstep(0.,.25,tt));float f=2.+rr.w*.8,j=abs(sin((t)*f*1.5708));float fade=1.-smoothstep(4.5,7.,tt-rr.y*2.);
-        if(tt<.2+rr.x*.25)cell=5.;else{cell=rr.w<.15?10.:rr.w<.6?(j>.5?6.:7.):(j>.6?6.:5.);jump=j*(.25+.25*temper)*fade;}
+      }else if(mood<3.5){stand=max(stand,smoothstep(0.,.25,tt));float f=1.5+rr.w*.5,j=abs(sin((t)*f*1.5708));/* un supporter sur trois fête sans sauter */float fade=1.-smoothstep(4.5,7.,tt-rr.y*2.);
+        if(tt<.2+rr.x*.25)cell=5.;else{cell=rr.w<.15?10.:rr.w<.6?(j>.5?6.:7.):(j>.6?6.:5.);jump=rr.y<.33?0.:j*(.1+.24*temper)*fade;}
         if(fade<.4){float c=fract(t*2.2);cell=c<.5?3.:4.;}
       }else if(mood<4.5){float s2=1.-smoothstep(1.5+rr.x*2.,3.5+rr.x*3.,tt);stand=max(1.-seatF,s2);
         cell=tt<4.+rr.y*3.?(rr.w<.4?8.:rr.w<.7?11.:rr.w<.8?2.:cell):(rr.w<.2?2.:cell);
