@@ -1,9 +1,9 @@
 /* Banc commun aux tests dans Chrome : sert une version du jeu, ouvre la page, lance un match, boucle automatique arrêtée.
-   const P=await ouvre({racine,taille,tactile,reglages,avant}) ; P.ev(code) évalue dans la page ; P.photo(fichier) ; P.fin(). */
+   const P=await ouvre({racine,taille,tactile,reglages,avant,dpr}) ; P.ev(code) évalue dans la page ; P.photo(fichier) ; P.fin(). */
 import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import os from 'node:os';import{spawn}from'node:child_process';import{fileURLToPath}from'node:url';
 const ICI=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..'),MIME={'.js':'text/javascript','.css':'text/css','.html':'text/html; charset=utf-8','.png':'image/png'};
 export const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-export async function ouvre({racine,taille=[1280,720],tactile=false,reglages={},avant=''}={}){
+export async function ouvre({racine,taille=[1280,720],tactile=false,reglages={},avant='',dpr=1}={}){
   const DIR=path.resolve(racine||ICI),srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]),f=path.join(DIR,u==='/'?'index.html':u);
     if(f.startsWith(DIR)&&fs.existsSync(f)&&fs.statSync(f).isFile()){r.writeHead(200,{'content-type':MIME[path.extname(f).toLowerCase()]||'application/octet-stream'});return r.end(fs.readFileSync(f))}r.writeHead(404);r.end()});
   await new Promise(r=>srv.listen(0,'127.0.0.1',r));const dir=fs.mkdtempSync(path.join(os.tmpdir(),'page-'));
@@ -14,7 +14,7 @@ export async function ouvre({racine,taille=[1280,720],tactile=false,reglages={},
   ws.onmessage=m=>{const d=JSON.parse(m.data);if(W[d.id]){W[d.id](d);delete W[d.id]}};await new Promise(r=>ws.onopen=r);
   const send=(method,params={})=>new Promise((r,j)=>{W[++id]=d=>d.error?j(new Error(method+' '+d.error.message)):r(d.result);ws.send(JSON.stringify({id,method,params}))});
   const ev=async e=>{const r=await send('Runtime.evaluate',{expression:e,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception.description);return r.result.value};
-  const ecran=(w,h)=>send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:tactile});
+  const ecran=(w,h)=>send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:dpr,mobile:tactile});
   await ecran(...taille);if(tactile)await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});await send('Page.enable');
   const cfg={intro:false,snd:false,voice:false,vox:false,voxV:4,mode:'cpu',a:0,b:1,dur:5,gfx:'auto',wx:'beau',tod:'jour',subs:'off',...reglages};
   await send('Page.addScriptToEvaluateOnNewDocument',{source:`localStorage.fcstar27=${JSON.stringify(JSON.stringify(cfg))};window.__errs=[];addEventListener('error',e=>__errs.push(String(e.message)));addEventListener('unhandledrejection',e=>__errs.push(String(e.reason)));${avant}`});
