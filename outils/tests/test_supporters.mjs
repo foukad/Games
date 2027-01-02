@@ -22,4 +22,9 @@ const R={};for(const c of['A','B'])for(const cas of['but','capte','parade','deho
   let vu='';pas(260,()=>{const m=hum();if(!vu.endsWith(m))vu+=' '+m;return false});const n=`penalty de ${c}`;
   if(cas==='but'){ok(acc===T(c,'351','531'),n+' accordé : joie et colère, les neutres sont tendus',acc);ok(att==='111',n+' : tout le stade retient son souffle avant le tir',att)}
   ok(vu.includes(cas==='but'?T(c,'346','436'):T(c,'236','326')),`${n}, ${{but:'marqué',capte:'capté',parade:'repoussé',dehors:'à côté'}[cas]} : les deux camps et les neutres réagissent`,vu.trim());ok(!G.pk,`${n}, ${cas} : jugé une seule fois`)}
+/* arrêt du gardien : son camp applaudit puis se calme ; fin du match : le vainqueur fête, le perdant est abattu, un nul laisse tout le monde calme */
+for(const c of['A','B']){const G=calme(),tm=G[c],op=G[T(c,'B','A')];G.phase='play';G.goalT=G.pk=null;G.cm.A.m=G.cm.B.m=G.cm.N.m=0;libre({x:52.5,y:34});L.crowdTick();
+  L.crowdMood(op,2);tm.svT=G.time;L.crowdTick();ok(hum()===T(c,'622','262'),`arrêt du gardien de ${c} : son camp applaudit, l'autre est déçu`,hum());
+  for(let i=0;i<120*7;i++){G.time+=h;L.crowdTick()}ok(hum()==='000',`arrêt du gardien de ${c} : retour au calme`,hum())}
+for(const[a,b,v]of[[2,1,'346'],[0,1,'436'],[1,1,'000']]){const G=calme();G.pk=null;G.half=2;G.cm.A.m=G.cm.B.m=G.cm.N.m=0;G.A.score=a;G.B.score=b;G.runObj=null;L.endPeriod();ok(G.phase==='end'&&hum()===v,`fin de match ${a}-${b} : chaque camp réagit au résultat`,hum())}
 fin();
