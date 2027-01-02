@@ -74,6 +74,8 @@ function startGame(){
   $('#keys').innerHTML=(cfg.mode==='cpu'&&!pj?`${mv}/flèches courir · ${L('KeyC')} passe · ${L('KeyV')} lob · Espace tir · ${L('KeyF')} geste · ${sh} sprint · ${L('KeyE')} changer · défense : ${L('KeyC')} tacle, ${L('KeyV')} presser, Espace glissé · T tactique · Échap pause`
    :`<span style="color:var(--p1)">J1</span> ${mv} · ${L('KeyC')} passe · ${L('KeyV')} lob · Espace tir · ${L('KeyF')} geste · ${sh} sprint · ${L('KeyE')} changer &nbsp;|&nbsp; <span style="color:var(--p2)">J2</span> flèches · ${L('KeyK')} passe · ${L('KeyO')} lob · ${L('KeyL')} tir · ${L('KeyU')} geste · ${L('KeyJ')} sprint · ${L('KeyI')} changer`)+(PADN()?' · 🎮 manette connectée':'')}
   ['#menu','#home','#set','#cup','#car'].forEach(s=>$(s).classList.add('hidden'));syncSB();$('#match').classList.remove('hidden');$('#tc').classList.toggle('hidden',!TOUCH||!!(G&&G.ref));$('#rot').classList.toggle('show',TOUCH);TJ.on=false;TJ.x=TJ.y=0;setTbMode('');$('#ov').classList.add('hidden');
+  /* bandeaux du match précédent : leur minuterie a disparu avec lui, personne d'autre ne les retirerait */
+  $('#tick').classList.add('hidden');$('#ban').classList.add('hidden');
   if(document.activeElement)document.activeElement.blur();
   A.tac=cfg.tac||'eq';B.tac=B.human?(cfg.tac2||'eq'):'eq';tacLbl();
   setFX([]);hush();sonRaz();if(cfg.vox!==false)try{voxLoad()}catch(e){}libere3D();initR3();resize();if(R3.ok){const pr=prCap();G.perf={a:16,t:0,pr};R3.setPR(pr)}kickoff(A);if(R3.ok&&R3.warm)R3.warm();cam.x=52.5;cam.y=34;crowdOn(true);try{showLineups()}catch(e){}
