@@ -835,8 +835,9 @@ return;}
     q=c.createQuery();c.beginQuery(ex.TIME_ELAPSED_EXT,q);act=true}}
   /* fin de match : tout objet partagé entre deux matchs (textures, matériaux et géométries Ch38) garde un écouteur vers ce rendu ;
      dispose() le retire, sinon l'ancien rendu, sa scène et ses canvas restent en mémoire. Le canvas #gl est remplacé pour la même raison. */
-  R3.dispose=()=>{try{gl.jete=true;const vu=new Set(),jette=x=>{if(x&&x.dispose&&!vu.has(x)){vu.add(x);x.dispose()}},mat=m=>{for(const k in m)if(m[k]&&m[k].isTexture)jette(m[k]);jette(m.userData.kit);jette(m)};
+  R3.dispose=()=>{try{gl.jete=true;const vu=new Set(),jette=x=>{if(x&&x.dispose&&!vu.has(x)){vu.add(x);x.dispose()}},mat=m=>{for(const k in m)if(m[k]&&m[k].isTexture)jette(m[k]);for(const k in m.uniforms){const v=m.uniforms[k].value;if(v&&v.isTexture)jette(v)}jette(m.userData.kit);jette(m)};
       sc.traverse(o=>{jette(o.geometry);if(o.material)[].concat(o.material).forEach(mat)});hmLibere(mat);if(MX.mat)mat(MX.mat);jette(R3.envRT);
+      /* hors de portée du parcours de la scène : carte d'ombre et atlas du public (cibles de rendu) */jette(sun);(R3.fanRT||[]).forEach(jette);
       /* triangle plein écran commun à toutes les passes de Three.js */if(fx){fx.passes.forEach(jette);jette(fx)}
       rd.dispose();rd.forceContextLoss()}catch(e){console.warn('dispose',e)}
     const n=gl.cloneNode();n.width=n.height=1;gl.replaceWith(n)};

@@ -1,5 +1,6 @@
 /* Repli automatique en Éco (P7) : après la bascule, l'image suit le même chemin de rendu qu'un match lancé en Éco (une seule passe vers l'écran),
-   la mémoire du composer et de l'ombre est rendue, et le profil choisi revient au match suivant. Chrome, rendu logiciel : comportement seulement, pas des images par seconde.   node outils/tests/test_eco_auto.mjs [racine] */
+   la mémoire du composer et de l'ombre est rendue, et le profil choisi revient au match suivant. Fin de match : cibles de rendu et textures
+   des effets libérées. Chrome, rendu logiciel : comportement seulement, pas des images par seconde.   node outils/tests/test_eco_auto.mjs [racine] */
 import{ouvre}from'./page.mjs';
 let fails=0;const ok=(c,l,d)=>{console.log((c?'OK    ':'ÉCHEC ')+l+(d!=null?'  ('+d+')':''));if(!c)fails++};
 /* dessins comptés par cible de rendu (null = écran) */
@@ -22,7 +23,9 @@ try{
   const p=await J(`(()=>{const G=S.G;G.paused=true;const t=G.time;__lent(60,()=>false);const fige=G.time===t;G.paused=false;__lent(5,()=>false);return{fige,repris:G.time>t,...__image()}})()`);ok(p.fige&&p.repris&&p.cibles===1&&!p.vide,'pause puis reprise');
   await menu();await match();const e=await J('__image()');ok(e.profil==='Éco'&&!e.fx&&e.ecran>10&&!e.vide,'match suivant : construit en Éco, sans composer',JSON.stringify(e));
   await menu();await J(`document.querySelector('#gfxv button[data-v="auto"]').click()`);await match();const r=await J('__image()');ok(r.profil==='Normal'&&r.fx&&r.ombre&&!r.vide,'Auto choisi de nouveau : rendu Normal complet',JSON.stringify(r));
-  await menu();
+  /* fin de match : ce que le parcours de la scène ne voit pas */
+  await J(`window.__mort=[];for(const[k,o]of Object.entries({stade0:V.R3.fanRT[0],stade1:V.R3.fanRT[1],drapeaux:V.R3.flagU.uM.value,ombre:V.R3.sun.shadow.map}))o.addEventListener('dispose',()=>__mort.push(k));1`);await menu();
+  const m=await J('__mort.slice().sort().join()');ok(m==='drapeaux,ombre,stade0,stade1','fin de match : atlas du public, drapeaux et ombre libérés',m||'rien');
   await match({gfx:'tv'});const v=await J(`(()=>{const pr=__lent(200,()=>false);return{pr,eco:S.cfg.gfxA||null,...__image()}})()`);ok(v.profil==='Télé'&&!v.eco&&!v.fx&&!v.vide&&Math.abs(v.pr.at(-1)/v.pr[0]-.75)<.02,'Télé : ses paliers de résolution, pas de repli Éco',v.pr.map(x=>x.toFixed(2)).join(' → '));
   const er=await J('__errs.join()');ok(!er,'aucune erreur',er);
 }finally{P.fin()}
