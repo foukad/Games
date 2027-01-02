@@ -348,9 +348,14 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
       for(let j=0;j<4;j++)for(let i=0;i<8;i++){const q=n+j*9+i;idx.push(q,q+9,q+1,q+1,q+9,q+10)}n+=45;
       for(const[d,y]of[[-.025,v.y+1.05],[0,v.y+1.05],[0,top+.05],[-.025,top+.05]]){pt(d,y,-1);uv.push(0,0)}idx.push(n,n+1,n+2,n,n+2,n+3);n+=4}
     if(n){const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(fl,3));ge.setAttribute('uv',new T.Float32BufferAttribute(uv,2));ge.setAttribute('ph',new T.Float32BufferAttribute(ph,2));ge.setAttribute('ax',new T.Float32BufferAttribute(ax,4));ge.setIndex(idx);
-      R3.flagU={uT:{value:0},uM:{value:tex},uEx:{value:0}};
-      const fm=new T.ShaderMaterial({uniforms:R3.flagU,side:T.DoubleSide,vertexShader:`attribute vec2 ph;uniform float uT,uEx;varying vec2 vU;varying float vP,vS;void main(){vec3 p=position;vU=uv;vP=ph.y;float a=max(ph.y,0.);float sw=sin(uT*(1.3+uEx)+ph.x)*(.5+uEx*.6);
-        p.z+=sin(uT*5.+ph.x-a*6.)*a*.35+sw*a*.9;p.x+=sw*a*.15;p.y+=cos(uT*1.3+ph.x)*a*.2*uEx;vS=.75+.25*cos(uT*5.+ph.x-a*6.);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+      R3.flagU={uT:{value:0},uM:{value:tex},uEx:{value:new T.Vector2()}};
+      const fm=new T.ShaderMaterial({uniforms:R3.flagU,side:T.DoubleSide,vertexShader:`attribute vec2 ph;attribute vec4 ax;uniform float uT;uniform vec2 uEx;varying vec2 vU;varying float vP,vS;
+        /* repère de la toile : ax.xy = sa longueur (horizontale), N = sa normale, ax.z = sa largeur, ax.w = son camp. Le bord du mât (a = 0) ne bouge pas.
+           Débattement borné à 7,5 % de la largeur au calme et 17 % au but ; vitesses fixes, sinon la phase saute quand l'ambiance change */
+        void main(){vec3 p=position,R=vec3(ax.x,0.,ax.y),N=vec3(-ax.y,0.,ax.x);vU=uv;vP=ph.y;float a=max(ph.y,0.),e=ax.w<.5?uEx.x:uEx.y;
+        float w1=sin(uT*(1.9+.12*ph.x)+ph.x),f=uT*(3.6+.15*ph.x)+ph.x*1.7-a*5.,w2=sin(f);
+        p+=ax.z*a*(N*mix(.075,.17,e)*(.45*w1+.55*w2)-R*a*(.004+.02*e)*(.5+.5*w2));p.y+=ax.z*a*(e*.04*sin(uT*2.7+ph.x)-(1.-e)*.05*a);
+        vS=1.-(.16+.2*e)*(.5-.5*cos(f));gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
         fragmentShader:`uniform sampler2D uM;varying vec2 vU;varying float vP,vS;void main(){if(vP<0.){gl_FragColor=vec4(.25,.25,.25,1.);return;}gl_FragColor=vec4(texture2D(uM,vU).rgb*vS*.9,1.);
 #include <colorspace_fragment>
 }`});
@@ -757,7 +762,9 @@ reflectedLight.directSpecular*=mix(.18,1.,uWet);reflectedLight.indirectSpecular*
       else if(n.dirty){pa.array.set(n.base);pa.needsUpdate=true;ra.array.set(n.rbase);ra.needsUpdate=true;n.dirty=false}}
     if(omb)ombres();
     // foule
-    fanU.uT.value=t;fanU.uEx.value=G.ex||0;if(G.cm){const a=G.cm.A,b2=G.cm.B;fanU.uMA.value.set(a.m,a.pm,t-a.t0,a.w);fanU.uMB.value.set(b2.m,b2.pm,t-b2.t0,b2.w);const n=G.cm.N;fanU.uMN.value.set(n.m,n.pm,t-n.t0,n.w)}{const k=G.tifoT!=null?t-G.tifoT:99;fanU.uTifo.value=k<0||k>12?0:Math.min(1,k/1.5,(12-k)/1.5)}if(R3.flagU){R3.flagU.uT.value=t;R3.flagU.uEx.value=G.ex||0}fanU.uWave.value=G.wave!=null?G.wave:-999;fanU.uH.value=rd.domElement.height;
+    fanU.uT.value=t;fanU.uEx.value=G.ex||0;if(G.cm){const a=G.cm.A,b2=G.cm.B;fanU.uMA.value.set(a.m,a.pm,t-a.t0,a.w);fanU.uMB.value.set(b2.m,b2.pm,t-b2.t0,b2.w);const n=G.cm.N;fanU.uMN.value.set(n.m,n.pm,t-n.t0,n.w)}{const k=G.tifoT!=null?t-G.tifoT:99;fanU.uTifo.value=k<0||k>12?0:Math.min(1,k/1.5,(12-k)/1.5)}if(R3.flagU){R3.flagU.uT.value=t;
+      /* chaque camp agite ses drapeaux selon sa propre humeur : à fond pour une joie, presque au repos quand il encaisse */
+      const u=R3.flagU.uEx.value,k=1-Math.exp(-Math.max(0,dt)*2.5),c=(q,v)=>{const m=q?q.m:0,x=Math.min(1,G.ex||0);return v+((m===3?Math.max(.6,x):m===1?x*.6:m===4?0:x*.3)-v)*k};u.set(c(G.cm&&G.cm.A,u.x),c(G.cm&&G.cm.B,u.y))}fanU.uWave.value=G.wave!=null?G.wave:-999;fanU.uH.value=rd.domElement.height;
     led.offset.x=(t*.04)%1;
     if(R3.tod!=='jour')for(const h of halos)h.material.opacity=(R3.tod==='crep'?.45:.8)+Math.sin(t*1.3+h.position.x)*.05;
     for(const p of pool){if(p.l<=0)continue;p.l-=dt;if(p.l<=0){p.s.visible=false;continue}
