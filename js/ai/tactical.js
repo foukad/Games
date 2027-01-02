@@ -5,7 +5,7 @@ import { PW } from '../config/constants.js';
 import { G, cfg, isCtrl, other, save } from '../core/state.js';
 import { intercept, kick, passTo, shoot } from '../physics/ball.js';
 import { separate, sprM, steer, tackle } from '../physics/movement.js';
-import { gkAI, gkRelease } from './goalkeeper.js';
+import { gkAI, gkRelease, gkVeille } from './goalkeeper.js';
 
 /* noms lus par des modules de couche inférieure via state.hooks (accès paresseux : pas de dépendance circulaire) */
 provideHooks({
@@ -128,7 +128,7 @@ function aiPlayer(p,dt){
   {const urg=b.target===p||tm.chaser===p||tm.presser===p||tm.d2===p,rk=urg?11:(p.rk||(p.rk=1.8+((p.i*37+tm.T.c.charCodeAt(0))%10)*.25));if(p.tsx==null||G.live<.2){p.tsx=t.x;p.tsy=t.y}const kk=Math.min(1,dt*rk);p.tsx+=(t.x-p.tsx)*kk;p.tsy+=(t.y-p.tsy)*kk}
   steer(p,p.tsx,p.tsy,f);separate(p);
 }
-function think(){
+function think(){for(const tm of G.teams)gkVeille(tm);
   const b=G.ball;
   // joueurs disponibles seulement (ni immobilisé, ni en glissade, ni exclu) ; sans candidat, les rôles restent à null
   const dispo=p=>!(p.stun>0||p.slide>0||p.off);
@@ -156,13 +156,15 @@ function skill(p,ix,iy){
   let type='roulette',sx=0,sy=0;
   if(ix||iy){const c=ix*p.fx+iy*p.fy;if(c>.6)type=o&&od<2.6?'pont':'passement';else if(c<-.6)type='demi';else{type='crochet';sx=ix;sy=iy}}
   const ok=rnd()<clamp(.62+(p.team.T.s[0]-opp.T.s[2])*.02+(p.team.human?.06*(cfg.assist??1):0),.3,.9);
+  // deux adversaires humains : le gardien ne se laisse prendre qu'une fois sur deux par un geste réussi, et seulement de près
+  const gkOk=!(o&&o.role==='GK'&&p.team.human&&opp.human)||ok&&od<3.3&&rnd()<.5;
   const side=o?Math.sign((o.x-p.x)*-p.fy+(o.y-p.y)*p.fx)||1:(rnd()<.5?-1:1);
   {const C={roulette:['dribA',.15,1.25,1.5],demi:['dribA',.3,1.1,1.6],passement:['dribC',.3,1.3,1.6],crochet:['dribB',.5,1.2,1.7],pont:['skill',.9,1.33,1.4]}[type];p.anim=type==='roulette'&&rnd()<.5?{n:'spin',t:G.time}:{n:'skill',t:G.time,c:C}}
   p.skill={type,t:0,dur:{roulette:.6,crochet:.32,passement:.5,pont:.25,demi:.4}[type],ok,o,sx,sy,side};
   if(type==='crochet'){const m=Math.hypot(sx,sy)||1;p.fx=sx/m;p.fy=sy/m}
   if(type==='demi'){p.fx=-p.fx;p.fy=-p.fy;p.vx*=.2;p.vy*=.2}
-  if(type==='pont'){const v=9;b.owner=null;Object.assign(b,{vx:p.fx*v,vy:p.fy*v,vz:0,z:0,kicker:p,kt:G.time,lastTeam:p.team,touch:p,target:p,shot:false,spin:0});if(o&&ok)o.stun=.7}
-  if(o&&ok&&type!=='pont')o.stun=Math.max(o.stun,{roulette:.45,crochet:.5,passement:.45,demi:.3}[type]);
+  if(type==='pont'){const v=9;b.owner=null;Object.assign(b,{vx:p.fx*v,vy:p.fy*v,vz:0,z:0,kicker:p,kt:G.time,lastTeam:p.team,touch:p,target:p,shot:false,spin:0});if(o&&ok&&gkOk)o.stun=.7}
+  if(o&&ok&&gkOk&&type!=='pont')o.stun=Math.max(o.stun,{roulette:.45,crochet:.5,passement:.45,demi:.3}[type]);
   G.skTxt={p,txt:SKN[type],t:G.time};if(rnd()<.5)hooks.com('skill',{tm:p.team,p});hooks.sfxKick(.2);if(o&&od<3.2)setTimeout(()=>hooks.skillReact(p,ok),p.skill.dur*1000);
 }
 function skillStep(p,dt){const k=p.skill;k.t+=dt;const ms=hooks.maxSpd(p);

@@ -16,7 +16,7 @@ function joue(g,egal){const G=S.G,duo=!!G.A.duo,R={conf:0,rep:0,rest:0,nan:0,sel
     pas();R.per.add(G.half);
     if(G.phase==='play'&&G.A.dir!==dir){dir=G.A.dir;R.haut++}
     if(G.spOn!==sp){sp=G.spOn;t0=G.time;if(sp)R.nr++}if(sp&&G.phase==='play')R.rest=Math.max(R.rest,G.time-t0);
-    G.teams.forEach((t,x)=>{const n=t.pl.filter(S.isCtrl).length,h=G.ctl.filter(e=>e[0]===t).length;np[x]=G.phase==='play'?0:np[x]+1;
+    G.teams.forEach((t,x)=>{const n=t.pl.filter(S.isCtrl).length,h=S.gkTenu(t)&&!duo?0:G.ctl.filter(e=>e[0]===t).length;/* gardien pris en main : aucun joueur de champ n'est commandé */np[x]=G.phase==='play'?0:np[x]+1;
       if(t.human&&G.phase==='play'&&t.ctrl&&(n!==h||S.isCtrl(t.gk)))R.conf++;
       if(duo&&t.human&&t.ctrl===t.ctrl2)R.conf++;if(t.gk.diveT!==dv[x]){if(t.gk.diveT-dv[x]<.5)R.rep++;dv[x]=t.gk.diveT}if(t.gkO===G.time)R.sel++});
     if(!Number.isFinite(G.ball.x+G.ball.y))R.nan++}
