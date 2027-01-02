@@ -80,6 +80,8 @@ Chaque compétition a sa sauvegarde : on peut la reprendre ou en recommencer une
 | Geste technique | F | U | R1 |
 | Tactique | T | H | L2 |
 
+À deux l'un contre l'autre, si le gardien est le dernier joueur devant l'attaquant, Changer donne le gardien : stick pour le placer, Tacle pour plonger dans les pieds. Un autre appui sur Changer rend le joueur de champ.
+
 Sur téléphone (iPhone, Android), des commandes tactiles apparaissent : joystick à gauche, boutons Passe, Tir, Sprint, Changer et Geste à droite.
 
 ## Animation des joueurs : debug et tests

@@ -2,11 +2,11 @@
 import { hooks, provideHooks } from '../core/state.js';
 import { $, clamp, dist, rnd } from '../core/utils.js';
 import { GAMEKEYS, KACT, KB, KDEF, PBN, PDEF, PH, PW, mkMap } from '../config/constants.js';
-import { BREF, E, G, K, U, any, appui, bref, cfg, edge, oublie, padSeen, rel, relache, save, setPadSeen } from '../core/state.js';
+import { BREF, E, G, K, U, any, appui, bref, cfg, edge, oublie, other, padSeen, rel, relache, save, setPadSeen } from '../core/state.js';
 import { pool } from '../data/teams.js';
 import { intercept, kick, passTo, powPass, shoot } from '../physics/ball.js';
 import { sprM, steer, tackle } from '../physics/movement.js';
-import { gkHuman } from '../ai/goalkeeper.js';
+import { gkDernier, gkHuman } from '../ai/goalkeeper.js';
 import { cycleTac, passType, pickPass, skill, skillStep, spGo, spRun, thruCand } from '../ai/tactical.js';
 import { R3 } from '../rendering/scene.js';
 import { FIELDS, isField, pickClose, pickField, pickOpen } from './padFields.js';
@@ -80,6 +80,14 @@ function poste(tm,map,dt,first,s=0){if(!tm.duo){human(tm,map,dt,first,0);return}
 const gkQui=tm=>tm.abs&1?2:1;
 /* tactique commune en coopération : un seul décideur, le premier poste présent */
 const decide=e=>!e[3]||!!(e[0].abs&1);
+/* prise du gardien à deux adversaires humains (gkMain dans goalkeeper.js). Vrai si le joueur tient son gardien ou vient d'en changer */
+function gkPris(tm,map,first){const bref=first&&rel(map.skill)&&tm.secT!=null&&G.time-tm.secT<.28,dern=gkDernier(tm);
+  if(dern&&!tm.gkD&&!tm.gkM&&G.time-(tm.gkDT??-99)>20){tm.gkDT=G.time;G.skTxt={p:tm.gk,txt:'Changer : prendre le gardien',t:G.time}}tm.gkD=dern;
+  if(first&&(edge(map.sw)||bref)&&(tm.gkM||dern)){tm.gkM=!tm.gkM;tm.secT=null;tm.sec=false;tm.gkS=null;tm.gkT=-9;if(tm.ctrl){tm.ctrl.charge=0;tm.ctrl.pch=null}G.skTxt={p:tm.gkM?tm.gk:tm.ctrl,txt:tm.gkM?'Gardien : Tacle = plonger dans les pieds':'Joueur de champ',t:G.time};return true}
+  if(!tm.gkM)return false;
+  let ix=(any(map.r)?1:0)-(any(map.l)?1:0),iy=(any(map.d)?1:0)-(any(map.u)?1:0);if(map.touch&&TJ.on&&(TJ.x||TJ.y)){ix=TJ.x;iy=TJ.y}if(map.pad!=null&&GP[map.pad]&&(GP[map.pad].x||GP[map.pad].y)){ix=GP[map.pad].x;iy=GP[map.pad].y}
+  const m=Math.max(1,Math.hypot(ix,iy));tm.gkS=[ix/m,iy/m,any(map.sprint),G.time];tm.hint=null;tm.sec=false;
+  if(first){if(edge(map.skill))tm.secT=G.time;if(edge(map.pass)||edge(map.shoot))tm.gkT=G.time}return true}
 function human(tm,map,dt,first,s=0){
   if(G.pen&&G.pen.team!==tm&&!G.penDive&&G.ball.owner&&G.ball.owner.locked){if(tm.duo&&gkQui(tm)!==s+1)return;let iy=(any(map.d)?1:0)-(any(map.u)?1:0);if(map.touch&&TJ.on&&(TJ.x||TJ.y))iy=Math.abs(TJ.y)>.35?Math.sign(TJ.y):0;if(map.pad!=null&&GP[map.pad]&&Math.abs(GP[map.pad].y)>.35)iy=Math.sign(GP[map.pad].y);if(!G.penSel||G.penSel.tm!==tm)G.penSel={tm,y:0};if(iy)G.penSel.y=iy;else if(first&&(edge(map.pass)||edge(map.shoot)))G.penSel.y=0;return}
   if(G.subRest&&G.time<G.subRest){const c=tm.ctrl;if(c){c.charge=0;c.pch=null;c.dvx=c.dvy=0}return}
@@ -88,6 +96,8 @@ function human(tm,map,dt,first,s=0){
   if(map.gk&&any(map.gk)&&!G.meP)tm.gkO=G.time; // bouton maintenu : le gardien sort (gkSortie)
   // gardien en possession : le joueur choisit la direction et le type de dégagement
   {const b=G.ball,gk=tm.gk;if(gk&&b.owner===gk&&(!tm.duo||gkQui(tm)===s+1)&&!G.meP&&!(G.spC&&G.spC.tm===tm)&&G.phase==='play'){gkHuman(tm,gk,map,first);return}}
+  // dernier joueur : Changer donne le gardien, un autre appui rend le joueur de champ
+  if(!tm.duo&&other(tm).human&&gkPris(tm,map,first))return;
   const c=tm.ctrl;if(!c||c.slide>0)return;const b=G.ball;
   let ix=(any(map.r)?1:0)-(any(map.l)?1:0),iy=(any(map.d)?1:0)-(any(map.u)?1:0),mg=1;if(map.touch&&TJ.on&&(TJ.x||TJ.y)){ix=TJ.x;iy=TJ.y;mg=Math.min(1,Math.hypot(ix,iy))}if(map.pad!=null&&GP[map.pad]&&(GP[map.pad].x||GP[map.pad].y)){ix=GP[map.pad].x;iy=GP[map.pad].y;mg=Math.min(1,Math.hypot(ix,iy))}const im=Math.hypot(ix,iy);if(im){ix/=im;iy/=im;if(tm.ctrl)tm.ctrl.stk=[ix,iy,G.time]}
   const own=b.owner===c,AS=cfg.assist??1;
