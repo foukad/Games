@@ -223,3 +223,9 @@ jobs:
         env:
           CHROME: ${{ steps.chrome.outputs.chrome-path }}
         run: node outils/tests/test_bandeau_score.mjs
+
+      - name: test_eco_auto
+        if: ${{ !cancelled() }}
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: node outils/tests/test_eco_auto.mjs

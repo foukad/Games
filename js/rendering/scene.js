@@ -677,6 +677,10 @@ return;}
   let prV=rd.getPixelRatio(),prS='';
   R3.setPR=pr=>{prV=pr;R3.attente=true};
   R3.resize=()=>{R3.attente=true};
+  /* repli Éco en plein match (core/loop.js) : même chemin de rendu qu'un match lancé en Éco (rendu direct, sans composer, MSAA ni halo), sans ombre ;
+     les cibles du composer et la carte d'ombre sont rendues à la carte graphique. Le profil choisi aux réglages est relu au match suivant (initR3). */
+  R3.replieEco=()=>{if(fx){fx.passes.forEach(p=>p.dispose());fx.dispose();fx=null;delete R3.fx;delete R3.bloom}
+    sun.castShadow=false;if(sun.shadow.map){sun.shadow.dispose();sun.shadow.map=null}};
   const taille=()=>{R3.attente=false;const s=CW+'x'+CH+'x'+prV;if(s!==prS){prS=s;rd.setDrawingBufferSize(CW,CH,prV);if(fx){fx.setPixelRatio(prV);fx.setSize(CW,CH)}}cam.aspect=CW/CH;{let vf=cfg.cam==='near'?(hooks.TOUCH||CW<900?31:33):(hooks.TOUCH||CW<900?29:31.5);const as=CW/CH;if(as<1.6){const hf=2*Math.atan(Math.tan(vf*Math.PI/360)*1.6);const need=2*Math.atan(Math.tan(hf/2)/as),cap=46*Math.PI/180;if(need>cap){R3.dm=Math.min(2.2,Math.tan(need/2)/Math.tan(cap/2));vf=46}else{R3.dm=1;vf=need*180/Math.PI}}else R3.dm=1;cam.fov=vf}cam.updateProjectionMatrix()};
   R3.proj=(x,y,z)=>{tmpV.copy(W(x,y,z)).project(cam);return[(tmpV.x+1)/2*CW,(1-tmpV.y)/2*CH,tmpV.z<1]};
   // météo et moment de la journée
@@ -831,8 +835,9 @@ return;}
     q=c.createQuery();c.beginQuery(ex.TIME_ELAPSED_EXT,q);act=true}}
   /* fin de match : tout objet partagé entre deux matchs (textures, matériaux et géométries Ch38) garde un écouteur vers ce rendu ;
      dispose() le retire, sinon l'ancien rendu, sa scène et ses canvas restent en mémoire. Le canvas #gl est remplacé pour la même raison. */
-  R3.dispose=()=>{try{gl.jete=true;const vu=new Set(),jette=x=>{if(x&&x.dispose&&!vu.has(x)){vu.add(x);x.dispose()}},mat=m=>{for(const k in m)if(m[k]&&m[k].isTexture)jette(m[k]);jette(m.userData.kit);jette(m)};
+  R3.dispose=()=>{try{gl.jete=true;const vu=new Set(),jette=x=>{if(x&&x.dispose&&!vu.has(x)){vu.add(x);x.dispose()}},mat=m=>{for(const k in m)if(m[k]&&m[k].isTexture)jette(m[k]);for(const k in m.uniforms){const v=m.uniforms[k].value;if(v&&v.isTexture)jette(v)}jette(m.userData.kit);jette(m)};
       sc.traverse(o=>{jette(o.geometry);if(o.material)[].concat(o.material).forEach(mat)});hmLibere(mat);if(MX.mat)mat(MX.mat);jette(R3.envRT);
+      /* hors de portée du parcours de la scène : carte d'ombre et atlas du public (cibles de rendu) */jette(sun);(R3.fanRT||[]).forEach(jette);
       /* triangle plein écran commun à toutes les passes de Three.js */if(fx){fx.passes.forEach(jette);jette(fx)}
       rd.dispose();rd.forceContextLoss()}catch(e){console.warn('dispose',e)}
     const n=gl.cloneNode();n.width=n.height=1;gl.replaceWith(n)};
